@@ -20,3 +20,6 @@ vite.config.ts.timestamp-*
 
 # OS
 .DS_Store
+
+# Local agent working files, not part of the repository
+Claude outputs/
