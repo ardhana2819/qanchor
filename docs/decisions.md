@@ -18,17 +18,62 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
    * Testnet wallet tracker + faucet links (faucets not automated).
 2. Dummy data: Indonesian data (names, +62 phones, addresses, valid-format fake NIK/NPWP, dummy bank accounts), export CSV/JSON/SQL, seed, scenario presets.
 3. Lightweight QA flow: test cases, test runs (pass/fail/blocked + screenshot paste), Jira-format bug report generator, exploratory session notes, release summary.
-4. Generate from PRD: upload PDF/DOCX/MD or paste -> numbered editable requirements -> ambiguity detection as PM question list -> test cases (positive, negative, boundary, auto-injected blockchain edge cases) -> source quote per test case -> traceability matrix -> test run -> bug report.
-5. Demo mode: sample crypto PRD (e.g. "Withdraw USDT multi-network") with pre-generated results, usable without an API key.
+4. Generate from PRD: upload PDF/DOCX/MD or paste, copy prompts to ChatGPT and paste back results, review numbered requirements and PM questions, validate source-linked test cases, then use traceability, test runs, and bug reports.
+5. Demo mode: sample crypto PRD (e.g. "Withdraw USDT multi-network") with pre-generated results, usable without opening ChatGPT.
 
 ## Decision log
+
+### 2026-12-01: Confirm the PR and merge workflow
+
+* The owner approved packaging the Phase 3 plans and ChatGPT fixtures as one foundation PR. Later implementation tasks use the usual one-task, one-PR workflow.
+* Confirm commit, push, and PR creation with the owner after local verification. Monitor all expected PR checks, then ask separately to merge once they are green. Start the next task after merge and owner confirmation.
+
+### 2026-12-01: T-077 prompt grounding and initial limits
+
+* Evaluated the T-085 withdrawal fixture and a second synthetic PRD in the current ChatGPT chat. The second fixture preserved the contradictory one- and two-confirmation rules and raised separate PM questions for that conflict and the missing minimum. Its 8 requirements all had exact source excerpts. Six case drafts had supported expected results. The two drafts that depended on unresolved rules kept a null expected result.
+* Across both fixtures, the local probe checked 13 case drafts, 26 excerpts, and intact bare and fenced responses. The largest source was 1,753 UTF-16 code units and the largest response was 4,845. Record the initial ceilings as 12,000 source code units, 48,000 raw pasted response code units, and 24 records per collection. Local synthesized inputs checked the cutoff and the value above it. The ceilings are app validation budgets. ChatGPT output quality at the ceilings and repeatability in fresh chats were outside this evaluation.
+* Update the analysis prompt to retain both clauses when rules conflict. The case prompt asks for both excerpts and a null expected result where that conflict changes the outcome. Exact excerpt matching alone cannot establish semantic support, so retain QA review before saving. [Prompts and evaluation fixtures](phase-3-chatgpt-handoff.md)
+
+### 2026-12-01: T-085 manual ChatGPT handoff rehearsed
+
+* Rehearsed analysis and case drafting with one synthetic USDT withdrawal PRD in the current ChatGPT chat. The analysis found four requirements and one PM question about the unspecified minimum. After local requirement review, the case response contained four eligible drafts and one draft requiring clarification. No numeric minimum was assumed.
+* Proposed contract: one versioned JSON object per stage, with the stage and an opaque revision copied from the prompt. Accept bare JSON or one Markdown fence. Reject an incompatible envelope without replacing accepted work. Keep unsupported drafts visible for review with saving disabled.
+* A local contract probe checked 8 accepted paste variants, 16 rejected variants, and all 9 source excerpts. It disqualified a case with a fabricated excerpt or unknown requirement ID. This was a fixture-level check in the current chat, with no independent chat comparison or QAnchor importer UI. See [prompts and fixtures](phase-3-chatgpt-handoff.md). Broader quality and size tests are T-077.
+
+### 2026-12-01: Phase 3 moves to manual ChatGPT
+
+* The owner approved revising Phase 3 to preparation and import in QAnchor, with analysis and case drafting in ChatGPT. Use the existing ChatGPT Plus subscription as the only paid service. QAnchor remains browser-only and has no model API integration or credential setup.
+* Keep review and source matching, saved cases, coverage, and run handoff. The manual process has two stages so the owner can review and edit requirements before requesting cases. FR-168 and FR-169 replace FR-160 and FR-161. T-085 replaces T-076.
+* Confirm with the owner before making changes. Include the next action and any owner action needed in progress reports. This approval covers the documentation revision only.
+
+### 2026-12-01: T-076 browser spike (historical, superseded)
+
+* Used the production build served by Vite preview and a separate localhost mock provider. Chromium, Firefox, and WebKit passed all three scenarios each: browser CORS preflight and rejection, 429 and abort after dispatch, and confinement of the synthetic credential to the request header; document CSP across cold loads and client navigation; tab storage, opt-in persistence, and the existing backup UI round trip.
+* A tab credential survived reload and was absent from a separately opened tab. A synthetic persistent credential was visible in a newly opened tab, was absent from the downloaded v4 backup, remained unchanged after restoring that backup, and could be removed. The probe seeded browser storage directly. The Phase 3 credential UI and tab restore/duplication behaviour were outside this local result.
+* A temporary response header with a narrow `connect-src` blocked the mock origin on a cold load. Navigating to that route from the app shell kept the shell document and its broader permissions. Navigating away within the app after a cold load kept the narrower document policy. Route-only headers therefore cannot enforce a provider-only boundary through the current SPA navigation. See ADR-007.
+* An unauthenticated CORS preflight returned HTTP 200 for the production QAnchor origin. It contained neither API key nor PRD content. The historical spike ended before an authenticated request. The manual ChatGPT decision supersedes this work.
+
+### 2026-12-01: Phase 3 design approved
+
+* The owner approved design section 14. Place Generate from PRD under QA, keep PM questions beside requirements, and retain the reviewed requirement snapshot and cited excerpts with saved cases. Keep the complete draft in the open generator. In 3b, a linked case can reopen coverage using the saved snapshot.
+* The Phase 3 sections of `docs/architecture.md` and `docs/plan.md` contain the current approach, including the later move to manual ChatGPT.
+
+### 2026-12-01: Phase 3 PRD approved
+
+* The owner approved PRD section 11 (FR-160 to FR-167). Proceed to user flows and UI direction in `docs/design.md` section 14. Technical checks in PRD section 11.6 remain open.
+
+### 2026-12-01: Phase 3 discovery scope approved
+
+* Deliver Phase 3 in two slices. Slice 3a takes pasted text or Markdown through requirement and PM question review to saving selected test cases. Slice 3b adds file parsing, the traceability matrix, and the handoff to the existing run and bug report flow.
+* The initial scope included a direct model API with browser-held credentials. The later manual ChatGPT decision supersedes that approach.
+* The scope approval preceded review of the detailed requirements in section 11.
 
 ### 2026-11-12: Kickoff
 
 * Framework: Svelte 5 + SvelteKit (adapter-static, SPA) + TypeScript + Vite. Why: smallest runtime among options considered (React, Preact, vanilla), built-in routing and per-route code splitting.
 * Crypto libs: @noble/* and @scure/*. Why: small, audited, tree-shakeable; ethers and @solana/web3.js are much heavier.
 * Storage: IndexedDB via `idb`. Why: localStorage (~5 MB) can't hold screenshot blobs.
-* AI: Claude API, BYOK, generic provider interface, phase 3. Keys stay in the browser; UI must warn about it.
+* AI: the kickoff proposed a direct model API for Phase 3. Superseded by the 2026-12-01 manual ChatGPT decision.
 * Tx lookup: direct JSON-RPC to public RPCs, user-overridable URL. Public RPCs can rate-limit, so error states must be clear.
 * PRD parsing: pdfjs-dist + mammoth, lazy-loaded on the PRD page only (both are hundreds of KB).
 * Dummy data: own generator + small datasets + seeded PRNG instead of faker. Why: lighter, full control over NIK/NPWP/+62 rules.
@@ -834,6 +879,7 @@ Full context in `docs/architecture.md` (approved 2026-11-12). ADR-001 to ADR-010
 * Rejected: a fixed `connect-src` allowlist (breaks endpoint overrides).
 * Consequences: `connect-src` cannot block exfiltration to arbitrary https hosts; acceptable because no secret is ever stored (NFR-012) and no third-party script runs.
 * Amended by the T-004 spike (2026-11-12): `style-src-attr 'unsafe-inline'` is added, because SvelteKit's route announcer (and any Svelte template with a `style` attribute) sets inline style attributes. `<style>` elements stay `'self'`-only and scripts stay hash-only. See the T-004 entry for the verified behaviour.
+* Phase 3 review (T-076, 2026-12-01): a route-scoped response policy follows the document across SPA transitions. The manual ChatGPT workflow adds no model network access and requires no changes to the existing CSP.
 
 ### ADR-008: Hand-written validation for imports
 

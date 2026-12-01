@@ -1,0 +1,29 @@
+{
+	"version": 1,
+	"stage": "analysis",
+	"revision": "analysis-fixture-01",
+	"requirements": [
+		{
+			"statement": "Support Ethereum and Polygon withdrawals and reject other networks.",
+			"quote": "Users can withdraw USDT on Ethereum or Polygon. If any other network is submitted, show “Network not supported” and create no withdrawal."
+		},
+		{
+			"statement": "Limit withdrawals to 50 USDT and reject amounts above the maximum.",
+			"quote": "Allow amounts up to and including 50 USDT. If the amount exceeds 50 USDT, show “Amount exceeds maximum” and create no withdrawal."
+		},
+		{
+			"statement": "Display the quoted network fee before withdrawal confirmation.",
+			"quote": "Show the quoted network fee before the user confirms the withdrawal."
+		},
+		{
+			"statement": "Reject withdrawals below the product minimum.",
+			"quote": "Withdrawals below the product minimum must be rejected."
+		}
+	],
+	"questions": [
+		{
+			"requirementNumber": 4,
+			"question": "What is the minimum withdrawal amount in USDT for Ethereum and Polygon?"
+		}
+	]
+}

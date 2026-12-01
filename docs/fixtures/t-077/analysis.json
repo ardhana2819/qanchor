@@ -1,0 +1,49 @@
+{
+	"version": 1,
+	"stage": "analysis",
+	"revision": "analysis-t077-conflicts-01",
+	"requirements": [
+		{
+			"statement": "Support USDT withdrawals on Ethereum and Polygon and reject every other route.",
+			"quote": "Allow USDT withdrawals on Ethereum and Polygon. For all other network values show “Network not supported” and create no withdrawal."
+		},
+		{
+			"statement": "Show the chosen network accurately on the review screen.",
+			"quote": "Show the network selected on the review screen so the user can verify the route before confirming. The displayed network must match the selection on the preceding screen."
+		},
+		{
+			"statement": "Accept exactly 50 USDT and reject amounts above 50 USDT.",
+			"quote": "Accept amounts up to and including 50 USDT. When the amount exceeds 50 USDT, show “Amount exceeds maximum” and create no withdrawal."
+		},
+		{
+			"statement": "Reject below-minimum amounts before creating a withdrawal.",
+			"quote": "Reject an amount below the product withdrawal minimum. This applies before a withdrawal is created."
+		},
+		{
+			"statement": "Show the quoted fee separately from the withdrawal amount before confirmation.",
+			"quote": "Show the quoted network fee and identify it as a network fee before the user confirms the withdrawal. Treat the fee value and withdrawal amount as separate amounts in the review screen."
+		},
+		{
+			"statement": "The confirmation workflow says Ethereum withdrawals are Completed after one confirmation and Pending before it.",
+			"quote": "The confirmation workflow says that an Ethereum withdrawal moves to Completed after one network confirmation. Before reaching that threshold the withdrawal is Pending."
+		},
+		{
+			"statement": "The status acceptance checklist says Ethereum withdrawals remain Pending until two confirmations and are then Completed.",
+			"quote": "The status acceptance checklist says that an Ethereum withdrawal stays Pending until two network confirmations. At two confirmations it moves to Completed."
+		},
+		{
+			"statement": "A successful copy of the transaction reference displays the copy confirmation.",
+			"quote": "Expose “Transaction reference copied” after the user copies a displayed transaction reference. This message applies when the copy action succeeds."
+		}
+	],
+	"questions": [
+		{
+			"requirementNumber": 4,
+			"question": "What minimum USDT withdrawal amount applies to Ethereum and Polygon, and is it the same for both routes?"
+		},
+		{
+			"requirementNumber": 6,
+			"question": "Should Ethereum withdrawals become Completed after one network confirmation as the workflow says, or remain Pending until two as the status acceptance checklist says?"
+		}
+	]
+}

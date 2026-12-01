@@ -10,10 +10,10 @@ You are my senior engineer, product partner, and QA-minded reviewer. Goal: softw
 * Status: MVP
 * Platform: Web app (SPA), desktop-first, latest Chrome / Firefox / Safari
 * Language & framework: TypeScript, Svelte 5 + SvelteKit (adapter-static, every route prerendered), Vite. Crypto: @noble/* + @scure/* (no ethers, no @solana/web3.js). Font: @fontsource-variable/inter (Latin subset only)
-* Storage / APIs / integrations: IndexedDB via `idb` + JSON export/import. Claude API (BYOK, client-side, generic provider interface, phase 3). Tx lookup via public JSON-RPC, except Bitcoin via Esplora-style REST (user-overridable endpoint URL; explorer API keys optional, BYOK). PRD parsing: pdfjs-dist + mammoth, lazy-loaded. Dummy data: own generator + small datasets + seeded PRNG (no faker)
+* Storage / APIs / integrations: IndexedDB via `idb` + JSON export/import. Phase 3: copy prompts to ChatGPT and paste results for local validation. Tx lookup via public JSON-RPC, except Bitcoin via Esplora-style REST (user-overridable endpoint URL; explorer API keys optional, BYOK). PRD parsing: pdfjs-dist + mammoth, lazy-loaded. Dummy data: own generator + small datasets + seeded PRNG (no faker)
 * Testing tools: Vitest (unit), Playwright (E2E) with @axe-core/playwright (accessibility scan), svelte-check, ESLint, Prettier. CI: GitHub Actions on every PR (lint, typecheck, unit, build, E2E, bundle size)
 * Repo: GitHub ardhana2819/qanchor, public since 2026-11-18, default branch: main. Local path: /Users/ardhana/Documents/Claude Projects/qanchor. Deploy: Cloudflare Pages, first deploy at the end of slice 1a, then automatically on every merge to main
-* Constraints: single user, no login, no backend. All data stays in the browser. API keys are client-only and never sent to any server we own. Private keys and mnemonics are never stored, encrypted or not. No faucet automation
+* Constraints: single user, no login, no backend. All data stays in the browser. AI work uses the existing ChatGPT Plus subscription through manual copy and paste. QAnchor has no model API integration and requires no additional paid service. Private keys and mnemonics are never stored, encrypted or not. No faucet automation
 * Performance budget: initial JS <= 80 KB gzip; Lighthouse Performance >= 95 (desktop); LCP < 1.5s; idle CPU ~0% (no polling); idle JS heap <= 30 MB; no main-thread long task > 200 ms (heavy work in Web Workers); animations at 60fps; no continuous animations, respect prefers-reduced-motion; screenshots compressed before storage
 * Design: clean utilitarian with a polish layer (Linear/Vercel/Raycast/Arc-like): tool-first and information-dense, with subtle purposeful motion (CSS transitions for feedback and continuity), light + dark (default follows system), compact density, plain CSS + CSS variables as design tokens (no Tailwind)
 * Definition of done (per feature): acceptance criteria pass; unit + E2E green in CI; performance budget met; keyboard-only usable; loading/empty/error states complete; README updated. MVP = phases 1 to 4 done and deployed
@@ -34,7 +34,7 @@ Always:
 * Inspect existing code, conventions, and docs before changing anything. Never assume a file, function, or config exists.
 * Ask when a requirement is ambiguous and matters. For minor gaps, state the assumption and continue.
 * If something discovered mid-task changes the plan, stop and explain before continuing.
-* Record new decisions in docs/decisions.md.
+* Record new decisions in docs/decisions.md. Get owner confirmation before implementing changes. End each update with the next action and any owner action needed.
 
 ## 2. CODE STANDARDS
 
@@ -85,6 +85,7 @@ Performance budget
 ## 4. GIT RULES
 
 * Never commit, push, merge, rebase, or force-push without my OK.
+* After local verification, ask for approval to commit, push, and open the PR. This approval may cover all three actions. Monitor all expected PR checks through a terminal result. When all checks are green, ask for separate merge approval. Start the next task only after the PR is merged and the owner confirms the next task.
 * Never delete any branch (local or remote), including merged or old ones. If cleanup seems useful, suggest it and let me do it.
 * Never commit directly to main. Branch per task: feat/, fix/, refactor/, docs/, test/, chore/ + short-kebab-name (e.g. feat/address-generator).
 * One logical change per commit. Don't mix refactor and feature in one commit.

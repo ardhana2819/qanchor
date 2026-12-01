@@ -1,7 +1,7 @@
 # QAnchor: Handover
 
-* Date: 2026-11-29
-* State: Phase 1 (blockchain toolkit, dummy data) and Phase 2 (QA workspace) are complete, merged to `main`, and deployed to <https://qanchor.pages.dev>. Phases 3 and 4 are not started and have no FR IDs yet.
+* Date: 2026-12-01
+* State: Phase 1 (blockchain toolkit, dummy data) and Phase 2 (QA workspace) are complete, merged to `main`, and deployed to <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow. T-085 and T-077 are complete. Phase 4 has not started.
 
 ## Where things are
 
@@ -57,4 +57,4 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-Phase 3: generate test cases from a PRD (PDF, DOCX, Markdown) with ambiguity questions and a traceability matrix, through the user's own Claude API key. It starts with discovery and a PRD update that gives it FR IDs, as Phase 2 did (`CLAUDE.md` section 1). Phase 4 (demo mode) follows.
+The next proposed task is **T-078**, implementation of prompt construction and local import validation. Get owner confirmation before starting it. Use the [handoff brief and evaluation fixtures](phase-3-chatgpt-handoff.md), the [initial limits](prd.md#116-initial-prompt-and-import-limits), and the [Phase 3 implementation plan](plan.md#phase-3-implementation).

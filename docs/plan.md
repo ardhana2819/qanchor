@@ -1,15 +1,15 @@
 # QAnchor: Implementation Plan
 
 * Status: Phase 1 APPROVED (owner, 2026-11-12); slice 2a (M4) APPROVED (owner, 2026-11-19); slice 2b (M5) APPROVED (owner, 2026-11-24); slice 2c (M6) APPROVED (owner, 2026-11-27)
-* Scope: Phase 1 (slices 1a, 1b, 1c) and Phase 2 (slices 2a, 2b, 2c). Phases 3 and 4 have no FR IDs yet.
-* Sources: `docs/prd.md` v0.3, `docs/design.md` v0.3, `docs/architecture.md` v0.1, `docs/decisions.md`
+* Scope: Phases 1 and 2, plus the proposed Phase 3 implementation (M7 and M8). Phase 4 remains an outline.
+* Sources: `docs/prd.md`, `docs/design.md`, `docs/architecture.md`, `docs/decisions.md`
 * Date: 2026-11-12
 
 How this plan is used:
 
 * One task = one branch = one PR. Branch name: `<type>/t-xxx-short-name` (for example `feat/t-013-unit-converter`).
-* After approval, tasks are executed one at a time; work stops after each task until the owner says to continue.
-* Status values: `todo`, `in progress`, `done`, `blocked`. This file is updated in the same PR as the task.
+* After approval, tasks are executed one at a time. Verify locally, get approval to commit and publish the PR, and monitor all expected checks. Ask separately for merge approval after they are green. Start the next task only after merge and owner confirmation.
+* Status values: `todo`, `in progress`, `done`, `blocked`, `superseded`. This file is updated in the same PR as the task.
 * "Spike" tasks check an uncertain fact or technique before code depends on it. They are placed early on purpose.
 * Every task's definition of done also includes the general one in `CLAUDE.md` (CI green, keyboard usable, states complete, README updated where relevant). The column below lists only what is specific to the task.
 
@@ -24,6 +24,8 @@ How this plan is used:
 | M4 Slice 2a | Storage schema v2, test cases, test runs (no screenshots), QA navigation | Deployed; a run can be created and executed end to end |
 | M5 Slice 2b | Screenshots on results (schema v3, image worker), backup with screenshots, persistent storage, bug report dialog | Deployed; journey J-8 in `docs/design.md` works without the Phase 1 hooks |
 | M6 Slice 2c | Exploratory sessions (schema v4), release summary, checklist to test cases, test data in a step | **Phase 2 complete**: journeys J-10 to J-12 work on the live site |
+| M7 Slice 3a | Source review, ChatGPT prompt and result handoff, and saved PRD-linked cases | A pasted PRD leads to reviewed cases in Test Cases |
+| M8 Slice 3b | Document parsing, coverage, and run handoff | An uploaded PRD leads to the existing bug report flow |
 
 ## Task table
 
@@ -634,3 +636,32 @@ FR-121 AC-5 (Markdown pasted into Jira Cloud) is checked by hand by the owner (s
 * ~~Paste a Markdown bug report into the Jira Cloud editor once and say whether the headings and the numbered list render (FR-121 AC-5, after T-065); also paste the Jira markup golden output from T-058 (`src/lib/core/qa/fixtures/bug-report.jira.txt`) and say whether the escaped characters show as typed (T-057 could not read Atlassian's escaping rules). The results go to `docs/decisions.md`.~~ Done 2026-11-26: Markdown passes with backslash escapes visible; wiki markup is not read by Jira Cloud, so the option is now "Jira wiki" with a hint (`docs/decisions.md`). Wiki escaping on Jira Server/Data Center stays unverified.
 * In a real Chrome (not Playwright), open a bug report with two or more screenshots and choose Download all: say whether every file is saved and whether Chrome asks to allow automatic downloads (T-057, T-065). The result goes to `docs/decisions.md`.
 * Approve each task's merge, as agreed.
+
+## Phase 3 implementation
+
+Status: proposed. PRD section 11 and design section 14 were approved on 2026-12-01. The Phase 3 architecture is in section 11 of `docs/architecture.md`.
+
+### M7 Slice 3a
+
+| ID | Task | Requirements | Depends on | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- | --- |
+| T-076 | Original browser transport and credential spike | Superseded by the manual ChatGPT scope | none | Local tests are recorded in the decision log. The direct model request was retired. | superseded |
+| T-085 | Rehearse the manual ChatGPT prompt and import flow | FR-168, FR-169, NFR-030, NFR-031 | none | Rehearsed both prompts with synthetic input. Probed accepted and rejected paste formats, stage and revision, and source evidence. Recorded the proposed envelope, failure states, and fixtures in [the handoff brief](phase-3-chatgpt-handoff.md). | done |
+| T-077 | Evaluate prompts, response quality, and limits | FR-162 to FR-164, FR-168, FR-169, NFR-031 | T-085 | Compared the baseline and conflict fixtures, checked grounding and paste variants, tightened conflict instructions, and recorded initial source, paste, and record limits in PRD 11.6. See the decision log for the evaluation scope and measurements. | done |
+| T-078 | Implement prompt construction and local import validation | FR-162 to FR-164, FR-168, FR-169, NFR-030, NFR-031 | T-085, T-077 | Unit-test valid results, wrong stages, older revisions, unknown references, invalid quotes, malformed or oversized content, and persistence of accepted work on failure. | todo |
+| T-079 | Store analysis snapshots and save cases atomically. Add backup v5 | FR-165, NFR-016, NFR-026, NFR-031 | T-077, T-078 | Test upgrades and old backups, quote round trip, bad references, last-link deletion, batch rollback and capacity, and unchanged checklist saves. | todo |
+| T-080 | Ship Source, Requirements, and Test cases with prompt and import controls | FR-162 to FR-165, FR-168, FR-169, NFR-008 to NFR-010, NFR-030, NFR-031 | T-078, T-079 | Run J-9 through a saved case with pasted fixtures in all three browser projects. Test keyboard flow, manual clipboard fallback, invalid and stale results, and network silence. Verify build, bundle, shipped-FR traceability, and README. | todo |
+
+### M8 Slice 3b
+
+| ID | Task | Requirements | Depends on | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- | --- |
+| T-081 | Spike: PDF/DOCX extraction and parser budgets | FR-166, NFR-005, NFR-015, NFR-029 | T-077 for text limits | Verify same-origin worker and bundled assets under production CSP. Measure byte size, extraction quality, browser support, and main-thread activity on representative and invalid fixtures. Set accepted file and output limits. | todo |
+| T-082 | Connect file workers to the Source panel | FR-162, FR-166, NFR-019, NFR-029 | T-080, T-081 | Verify PDF, DOCX, and Markdown extraction, stale replies after reselect or navigation, wrong-format and over-limit files, and lazy loading. Run browser tests against the built app. | todo |
+| T-083 | Ship Coverage and New run handoff | FR-167, FR-110, FR-111, FR-120 | T-080 | Verify covered/uncovered rows, reopening 3a data, duplicate case links, deleted cases, the run selection limit, and a failed result opening the existing bug-report dialog. | todo |
+| T-084 | Verify and document Phase 3 | FR-162 to FR-169, NFR-001 to NFR-005, NFR-007 to NFR-011, NFR-029 to NFR-031 | T-082, T-083 | Extend traceability for all shipped Phase 3 FRs. Run three-browser E2E, a11y checks in both themes, build and bundle checks, idle request checks, and Chromium long-task traces near supported limits. Update README and verify J-9 on the deployed app using synthetic input. | todo |
+
+### Verification boundaries
+
+* Use synthetic PRDs and pasted fixtures. Manual rehearsal takes place in the existing ChatGPT Plus subscription. QAnchor tests run with local fixtures and no model requests. No extra paid service is part of the plan.
+* For T-077, score a case as usable only when its expected result is testable, its requirement resolves, and its quote matches the reviewed source. Review factual support independently of quote matching. The omission fixture must produce an actionable PM question without accepting a case that invents the missing minimum.

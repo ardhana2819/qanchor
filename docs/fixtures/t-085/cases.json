@@ -1,0 +1,77 @@
+{
+	"version": 1,
+	"stage": "cases",
+	"revision": "cases-fixture-01",
+	"cases": [
+		{
+			"title": "Show the quoted network fee before confirmation",
+			"kind": "positive",
+			"status": "ready",
+			"preconditions": "A Polygon withdrawal is ready for review with a quoted network fee.",
+			"steps": ["Open the withdrawal review before confirming."],
+			"expected": "The quoted network fee is visible before the withdrawal is confirmed.",
+			"sources": [
+				{
+					"requirementId": "R-03",
+					"quote": "Show the quoted network fee before the user confirms the withdrawal."
+				}
+			]
+		},
+		{
+			"title": "Do not reject the inclusive 50 USDT maximum",
+			"kind": "boundary",
+			"status": "ready",
+			"preconditions": "Use Ethereum and satisfy all other withdrawal requirements.",
+			"steps": ["Enter exactly 50 USDT.", "Submit the withdrawal amount for validation."],
+			"expected": "Maximum-amount validation accepts 50 USDT.",
+			"sources": [
+				{
+					"requirementId": "R-02",
+					"quote": "Allow amounts up to and including 50 USDT."
+				}
+			]
+		},
+		{
+			"title": "Reject 51 USDT as above the maximum",
+			"kind": "negative",
+			"status": "ready",
+			"preconditions": "Use Ethereum and satisfy all other withdrawal requirements.",
+			"steps": ["Enter 51 USDT.", "Submit the withdrawal."],
+			"expected": "The app shows “Amount exceeds maximum” and creates no withdrawal.",
+			"sources": [
+				{
+					"requirementId": "R-02",
+					"quote": "If the amount exceeds 50 USDT, show “Amount exceeds maximum” and create no withdrawal."
+				}
+			]
+		},
+		{
+			"title": "Reject a USDT withdrawal submitted on Solana",
+			"kind": "blockchain",
+			"status": "ready",
+			"preconditions": "The test environment can submit a network value outside the supported choices.",
+			"steps": ["Submit a USDT withdrawal with Solana as the network."],
+			"expected": "The app shows “Network not supported” and creates no withdrawal.",
+			"sources": [
+				{
+					"requirementId": "R-01",
+					"quote": "If any other network is submitted, show “Network not supported” and create no withdrawal."
+				}
+			]
+		},
+		{
+			"title": "Check rejection below the withdrawal minimum",
+			"kind": "boundary",
+			"status": "needs-clarification",
+			"preconditions": "Confirm the product minimum for the selected network.",
+			"steps": ["Select an amount that is below the confirmed product minimum."],
+			"expected": null,
+			"sources": [
+				{
+					"requirementId": "R-04",
+					"quote": "Withdrawals below the product minimum must be rejected."
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,132 @@
+{
+	"version": 1,
+	"stage": "cases",
+	"revision": "cases-t077-conflicts-01",
+	"cases": [
+		{
+			"title": "Reject unsupported Solana routing",
+			"kind": "blockchain",
+			"status": "ready",
+			"preconditions": "Use a simulated environment that can submit an unsupported network value.",
+			"steps": ["Submit a USDT withdrawal using Solana as the network."],
+			"expected": "The app shows “Network not supported” and creates no withdrawal.",
+			"sources": [
+				{
+					"requirementId": "R-01",
+					"quote": "Allow USDT withdrawals on Ethereum and Polygon. For all other network values show “Network not supported” and create no withdrawal."
+				}
+			]
+		},
+		{
+			"title": "Keep the Polygon route visible on review",
+			"kind": "positive",
+			"status": "ready",
+			"preconditions": "A Polygon withdrawal can reach the review screen.",
+			"steps": ["Select Polygon on the preceding screen.", "Open the review screen."],
+			"expected": "The network shown on the review screen is Polygon.",
+			"sources": [
+				{
+					"requirementId": "R-02",
+					"quote": "Show the network selected on the review screen so the user can verify the route before confirming. The displayed network must match the selection on the preceding screen."
+				}
+			]
+		},
+		{
+			"title": "Accept exactly 50 USDT at the upper boundary",
+			"kind": "boundary",
+			"status": "ready",
+			"preconditions": "Use a supported route and satisfy the remaining validation rules.",
+			"steps": ["Enter 50 USDT.", "Submit the amount for validation."],
+			"expected": "Maximum-amount validation accepts the withdrawal amount.",
+			"sources": [
+				{
+					"requirementId": "R-03",
+					"quote": "Accept amounts up to and including 50 USDT."
+				}
+			]
+		},
+		{
+			"title": "Reject 51 USDT before creating a withdrawal",
+			"kind": "negative",
+			"status": "ready",
+			"preconditions": "Use a supported route and satisfy the remaining validation rules.",
+			"steps": ["Enter 51 USDT.", "Submit the withdrawal."],
+			"expected": "The app shows “Amount exceeds maximum” and creates no withdrawal.",
+			"sources": [
+				{
+					"requirementId": "R-03",
+					"quote": "When the amount exceeds 50 USDT, show “Amount exceeds maximum” and create no withdrawal."
+				}
+			]
+		},
+		{
+			"title": "Show the network fee separately before confirmation",
+			"kind": "positive",
+			"status": "ready",
+			"preconditions": "A withdrawal with a fee quotation is available for review.",
+			"steps": [
+				"Open the review screen before confirming.",
+				"Inspect the fee and withdrawal amount."
+			],
+			"expected": "The quoted network fee is labelled and shown separately from the withdrawal amount.",
+			"sources": [
+				{
+					"requirementId": "R-05",
+					"quote": "Show the quoted network fee and identify it as a network fee before the user confirms the withdrawal. Treat the fee value and withdrawal amount as separate amounts in the review screen."
+				}
+			]
+		},
+		{
+			"title": "Show feedback after copying a transaction reference",
+			"kind": "positive",
+			"status": "ready",
+			"preconditions": "A transaction reference is displayed and clipboard access is allowed.",
+			"steps": ["Copy the displayed transaction reference."],
+			"expected": "The app shows “Transaction reference copied”.",
+			"sources": [
+				{
+					"requirementId": "R-08",
+					"quote": "Expose “Transaction reference copied” after the user copies a displayed transaction reference. This message applies when the copy action succeeds."
+				}
+			]
+		},
+		{
+			"title": "Verify an amount immediately below the withdrawal minimum",
+			"kind": "boundary",
+			"status": "needs-clarification",
+			"preconditions": "Obtain the confirmed minimum for the selected route.",
+			"steps": [
+				"Choose an amount below the confirmed minimum.",
+				"Submit the amount for validation."
+			],
+			"expected": null,
+			"sources": [
+				{
+					"requirementId": "R-04",
+					"quote": "Reject an amount below the product withdrawal minimum. This applies before a withdrawal is created."
+				}
+			]
+		},
+		{
+			"title": "Verify Ethereum status after one confirmation",
+			"kind": "blockchain",
+			"status": "needs-clarification",
+			"preconditions": "Use a simulated Ethereum withdrawal and confirm the authoritative threshold with the PM.",
+			"steps": [
+				"Advance the withdrawal to one network confirmation.",
+				"Inspect the displayed status."
+			],
+			"expected": null,
+			"sources": [
+				{
+					"requirementId": "R-06",
+					"quote": "The confirmation workflow says that an Ethereum withdrawal moves to Completed after one network confirmation. Before reaching that threshold the withdrawal is Pending."
+				},
+				{
+					"requirementId": "R-07",
+					"quote": "The status acceptance checklist says that an Ethereum withdrawal stays Pending until two network confirmations. At two confirmations it moves to Completed."
+				}
+			]
+		}
+	]
+}

@@ -1,9 +1,9 @@
 # QAnchor: Design Brief
 
-* Status: APPROVED (owner; v0.3 on 2026-11-12, v0.4 polish layer on 2026-11-13); v0.5 Phase 2 on 2026-11-19)
-* Version: 0.5
-* Date: 2026-11-13
-* Sources: `CLAUDE.md` (project context), `docs/prd.md` v0.3, `docs/decisions.md`
+* Status: Phase 1 APPROVED (owner, v0.3 on 2026-11-12, v0.4 on 2026-11-13); Phase 2 APPROVED (owner, v0.5 on 2026-11-19); Phase 3 direction APPROVED (owner, 2026-12-01; manual handoff revision in v0.7)
+* Version: 0.7
+* Date: 2026-12-01
+* Sources: `CLAUDE.md` (project context), `docs/prd.md`, `docs/decisions.md`
 * Visual direction: **B "Anchor"**, chosen by the owner on 2026-11-12; refined as **A "Anchor, refined"** (polish layer) on 2026-11-13 after the project rules moved to "polished & optimized" (`docs/decisions.md`)
 
 Changes in v0.4: references add Raycast and Arc; principle 2 allows subtle depth; new depth tokens and a `--duration-slow` / `--ease-spring` pair (section 2.3); a motion catalogue (section 2.4); button press and panel focus states (section 6); new owner decisions (section 12). Colours, type, spacing, layout, screens, flows, and copy are unchanged.
@@ -14,7 +14,7 @@ Conventions:
 * **[PROPOSAL]**: suggested by the designer, not yet approved.
 * **[ASSUMPTION]**: assumed, to be confirmed.
 * **[VERIFY]**: a fact that must be measured or checked before it is relied on.
-* Phase 2 is designed in section 13. Phases 3 and 4 have no FR IDs yet; their screens are a [PROPOSAL] at outline level only.
+* Phase 2 is designed in section 13. Phase 3 is designed in section 14. Phase 4 is an outline.
 
 ## 0. Input
 
@@ -165,7 +165,7 @@ Route names are [PROPOSAL] and are confirmed in the tech plan.
 
 Slice mapping: 1a = S-00, S-01, S-02, S-03, S-04, S-10 (theme and export/import), S-11. 1b = S-07, S-09. 1c = S-05, S-06, S-08, S-10 (endpoints).
 
-### Phases 2 to 4 (all [PROPOSAL], outline only; Phase 2 is detailed in section 13)
+### Phases 2 to 4 (overview; see sections 13 and 14)
 
 | ID | Screen | Purpose | PRD source |
 | --- | --- | --- | --- |
@@ -176,11 +176,10 @@ Slice mapping: 1a = S-00, S-01, S-02, S-03, S-04, S-10 (theme and export/import)
 | P2-05 | Bug report | Jira-format report pre-filled from a failed step | Phase 2 outline |
 | P2-06 | Session notes | Timeboxed exploratory session: charter, findings | Phase 2 outline |
 | P2-07 | Release summary | Run results rolled up per release | Phase 2 outline |
-| P3-01 | PRD generator | Stepper: input, requirements, PM questions, test cases, traceability | Phase 3 outline |
-| P3-02 | AI settings | API key section inside S-10, with the storage warning | Phase 3 outline |
+| P3-01 | Generate from PRD | Copy ChatGPT prompts, import results, review requirements and cases, and inspect coverage | FR-162 to FR-169 |
 | P4-01 | Demo mode | Sample PRD with pre-generated results; a banner marks demo data | Phase 4 outline |
 
-These reuse the Phase 1 shell, tokens, and components. They add two sidebar groups ("QA" and "Generate") and three components (stepper, screenshot thumbnail, result segmented control), which are designed when each phase gets its FR IDs.
+These reuse the Phase 1 shell, tokens, and components. Phase 2 adds the QA group. Section 14 places the Phase 3 generator in that group.
 
 ## 4. User flows
 
@@ -255,7 +254,7 @@ flowchart TD
 ### Later phases [PROPOSAL]
 
 * J-8 (Phase 2): detailed in section 13.2, with J-10 to J-12.
-* J-9 (Phase 3): paste or upload a PRD, edit the numbered requirements, review PM questions, generate test cases with source quotes, open the traceability matrix, start a run.
+* J-9 (Phase 3): see section 14.2 for the source review, case generation, and run handoff.
 
 ## 5. Layout per screen
 
@@ -671,3 +670,65 @@ All four items below were approved by the owner on 2026-11-19, as recommended.
 2. **Session clock resolution.** Recommended: minutes ("23 min elapsed · 37 min left"), updated once a minute while the page is visible. Why: timeboxes are planned in minutes, and a per-second timer keeps the page busy for the whole session (idle CPU rule, NFR-003). Alternative: `mm:ss`, updated every second while visible.
 3. **Bug report as a dialog.** Recommended: a large dialog on the run (P2-05). Why: the tester returns to the same case right after copying, and the report is not stored, so a page of its own adds a route without adding state. Alternative: its own route `/runs/report?id=&case=`.
 4. **Order of cases in a new run.** FR-110 AC-2 says "in the order of the selection". Recommended reading: the order of the case list (by key), whatever order they were ticked in. Why: predictable, and it matches how the cases are listed everywhere else. Alternative: the order in which they were ticked.
+
+## 14. Phase 3: Generate test cases from a PRD
+
+The owner approved the direction and its change to manual ChatGPT on 2026-12-01. Requirements are in PRD section 11.
+
+### 14.1 Screens and navigation
+
+| Entry | Slice | Behaviour |
+| --- | --- | --- |
+| QA → Generate from PRD | 3a | Open `/generate` at Source for a new draft. Place it beside Test cases in the existing QA group. |
+| Test case → PRD source | 3a | Show the saved requirement ID, supporting quote, and reviewed requirement wording in the existing case view. Show this section only for source-linked cases. |
+| Generate from PRD → Coverage | 3b | Open coverage for the current analysis. Reopen an analysis with saved cases through a linked case's PRD source section. |
+| Coverage → New run | 3b | Open the existing New run form with the selected saved cases preselected. |
+
+### 14.2 J-9: Review a PRD, save test cases, and run them
+
+1. **Source.** Paste text or Markdown. In 3b, choosing a file extracts editable text into the same field. Review what will go into the prompt.
+2. **Analysis handoff.** Preview and choose `Copy analysis prompt`. Run it in ChatGPT, return to QAnchor, paste the result, and choose `Import analysis`. The source stays visible, with a manual copy fallback if clipboard access fails. On success, focus the Requirements heading.
+3. **Requirements.** Scan numbered editable requirements. Open a source quote on the same row. Review PM questions in a secondary panel, linked to their requirement. If the PRD omits a withdrawal minimum, show a question linked to the withdrawal requirement. To use the answer in a case, amend the source and import a fresh analysis.
+4. **Test cases.** Preview and choose `Copy test case prompt`. Run it in ChatGPT and paste the result into `Import test cases`. Review drafts in a table with a selectable row, title, type, requirements, and source status. Expand a row to read its steps, expected results, and verified quotes. Invalid or unresolved drafts explain why they cannot be selected. Save selected rows and show the resulting case links. Saved rows display their `TC-` keys and cannot be saved again from that draft.
+5. **Coverage (3b).** Show one row per reviewed requirement, with linked case keys and a Covered or Uncovered label. An `Uncovered only` filter keeps gaps easy to find. A case linked to more than one requirement counts once in the run selection. Show the selected count and enforce the existing 500-case run limit. From checked saved cases, open New run. The user reviews the selection and enters run details there before creating the run. Reopening saved coverage and setting up the run are local actions. Failed results use the existing Create bug report dialog.
+
+### 14.3 Layout and interaction
+
+A compact progress indicator sits below the standard tool header. It identifies the current step and lets users return to available steps. The flow has three steps in 3a and adds Coverage in 3b. PM questions appear next to Requirements because they qualify the requirements under review. The primary action and its status sit below the active panel. The example shows the 3b desktop layout:
+
+```text
+Generate from PRD
+Source  /  Requirements (current)  /  Test cases  /  Coverage
+
+Requirements                                  PM questions
+R-01  Allow withdrawals on two networks       R-02  What is the minimum withdrawal?
+      [Edit requirement] [Show source]        [Go to R-02]
+R-02  Enforce the withdrawal minimum
+      [Edit requirement] [Show source]
+
+[Back to source]                                          [Copy test case prompt]
+```
+
+* Reuse the form panel, native text fields and checkboxes, Dialog, DataTable, StatusBadge, and PageState. Keep source quotes as plain wrapped text. Use the existing mono style for requirement and case IDs, with text labels accompanying status colours.
+* Below 640 px, stack PM questions under Requirements, allow controls and progress labels to wrap, and show case details as stacked fields. Keep progress and errors in reading order and let long quotes wrap.
+* Use the existing theme, focus ring, and reduced-motion settings. Limit motion to the existing panel and dialog feedback transitions. Use text for file parsing so status remains visible without continuous animation.
+* Mark progress with `aria-current="step"` and use native controls with accessible names. Focus the step heading after a forward transition, the relevant field after validation, and the invoking button after dismissing an overlay. Announce outcomes, save counts, and coverage-filter results in a polite live region. Name selection controls by their case title and ID when a key exists.
+
+### 14.4 States and copy
+
+| State | Example copy and recovery |
+| --- | --- |
+| Empty source | “Paste the PRD text or Markdown.” In 3b, also offer “Choose file”. |
+| Prompt ready | “Copy this prompt to ChatGPT, then paste its result here.” Show which source and reviewed requirements the prompt contains before copying. |
+| Clipboard unavailable | “Copy the prompt manually.” Keep it visible and selectable. |
+| Invalid or incomplete result | “Paste the complete ChatGPT result for this step.” Keep the pasted text and last accepted work so the user can correct or replace the result. |
+| Source or result over limit | Say which text or record limit was exceeded. Keep accepted work and offer to retry with a smaller PRD section. |
+| Source or requirement changed | Mark finished work “Out of date”. Offer the current stage prompt and identify stale imports without changing the accepted state. |
+| No valid drafts or save failure | Show why each affected draft is unavailable. On a batch save failure, retain selection and show one error beside Save. After saving, announce the count and link to the saved cases. |
+| File rejected | Show a specific problem such as “No selectable text found in this PDF. Paste the text instead.” Keep the current source and focus the error next to the file input. |
+| No covered requirements | Keep all requirement rows visible with the Uncovered label. Explain that the user can start a run after saving and selecting at least one linked test case. |
+
+### 14.5 Owner decisions
+
+1. **Keep unsaved PRD text in the open generator.** Warn before discarding unsaved work when leaving the page. Keep the reviewed requirement snapshot and cited excerpts when cases are saved, so a user can reopen coverage from a linked case in 3b. A 3a save should carry enough context for that handoff. Include the saved source links in workspace backups. The complete source draft and original file are not retained as part of that save. This supports returning to coverage without keeping a local archive of complete PRDs.
+2. **Group PM questions with Requirements and put the generator in QA.** This keeps the relationship between question and source visible, and the path from the generator to saved cases stays in the same navigation group.

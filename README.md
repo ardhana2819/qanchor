@@ -32,8 +32,8 @@ Interactive elements have accessible names, and dynamic output also carries a st
 ## Roadmap
 
 * Phase 2 (complete): test cases, test runs, screenshots, bug reports, persistent storage, exploratory sessions, release summaries, checklist to test cases, and test data in steps.
-* Phase 3: generate test cases from a PRD (PDF, DOCX, Markdown) with ambiguity questions and a traceability matrix, using your own Claude API key.
-* Phase 4: demo mode with a sample crypto PRD, usable without an API key.
+* Phase 3: copy prompts to ChatGPT and paste the results into QAnchor for local validation, requirement and test case review, and traceability.
+* Phase 4: demo mode with a sample crypto PRD and pre-generated results.
 * Later, not planned: an optional backend for team sharing, sync across devices, and an RPC proxy.
 
 ## Development

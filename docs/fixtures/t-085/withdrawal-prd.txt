@@ -1,0 +1,9 @@
+Synthetic PRD: USDT withdrawals
+
+Users can withdraw USDT on Ethereum or Polygon. If any other network is submitted, show “Network not supported” and create no withdrawal.
+
+Allow amounts up to and including 50 USDT. If the amount exceeds 50 USDT, show “Amount exceeds maximum” and create no withdrawal.
+
+Show the quoted network fee before the user confirms the withdrawal.
+
+Withdrawals below the product minimum must be rejected.
