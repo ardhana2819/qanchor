@@ -1,14 +1,14 @@
 # QAnchor: Product Requirements Document
 
-* Status: Phase 1 (sections 1 to 9) APPROVED (owner, 2026-11-12); Phase 2 (section 10) APPROVED (owner, 2026-11-19)
-* Version: 0.4
-* Date: 2026-11-12
+* Status: Phase 1 APPROVED (owner, 2026-11-12); Phase 2 APPROVED (owner, 2026-11-19); Phase 3 (section 11) APPROVED (owner, 2026-12-01)
+* Version: 0.6
+* Date: 2026-12-01
 * Sources: `CLAUDE.md` (project context), `docs/decisions.md` (agreed features, kickoff decisions, PRD reviews 1 and 2)
 
 Conventions used in this document:
 
 * Every requirement in sections 1 to 9 is approved. Items that were proposals or assumptions in earlier drafts were approved as a block in review 2. Section 10 (Phase 2) was approved the same way on 2026-11-19.
-* **[VERIFY]**: a factual detail that must be confirmed against a primary source before the related code ships. All are listed in [section 9.3](#93-to-verify-before-implementation). Approval of this PRD does not make these facts true.
+* **[VERIFY]**: a factual detail that must be confirmed before the related code ships. See sections 9.3, 10.7, and 11.6 for phase-specific checks.
 * **OQ-nn**: a reference to an entry in [Open questions](#9-open-questions).
 * Requirement IDs: `US-` user story, `FR-` functional requirement, `NFR-` non-functional requirement, `EC-` edge case. IDs are stable from this version on; retired IDs are not reused (FR-013 is retired).
 
@@ -20,13 +20,13 @@ QAnchor is a browser-only web app that makes manual QA work easier, with a focus
 
 It is not another TestRail/Qase clone. The differentiator is (a) a blockchain toolkit that produces the awkward test data crypto features need (valid and deliberately invalid addresses, amount edge cases, unit conversions, tx and calldata inspection), and (b) later, a test case generator that understands the crypto domain.
 
-The app has no backend and no login. All data stays in the browser (IndexedDB) and can be exported/imported as JSON. It never displays or stores private keys or mnemonics.
+The app has no backend and no login. Workspace records are stored in the browser (IndexedDB) and can be exported and imported as JSON. In Phase 3, the user copies selected text to ChatGPT and pastes results back for local validation (FR-168, FR-169). The app never displays or stores wallet private keys or mnemonics.
 
 The MVP is built in four phases:
 
 1. Blockchain toolkit + dummy data (this PRD, full detail)
 2. Test cases, test runs, bug reports (outline)
-3. PRD generator (outline)
+3. Generate test cases from a PRD (draft requirements in section 11)
 4. Demo mode (outline)
 
 The app is deployed to Cloudflare Pages at the end of slice 1a and redeployed on every merge to `main` from then on, so a live link exists early (NFR-021).
@@ -45,7 +45,7 @@ The app is deployed to Cloudflare Pages at the end of slice 1a and redeployed on
 
 * Replacing a full test management system (TestRail, Qase, Testmo).
 * Multi-user collaboration, accounts, sync, or any backend.
-* Handling real funds or storing secrets. QAnchor never displays or stores private keys or mnemonics.
+* Handling real funds or storing wallet private keys or mnemonics.
 * Signing or broadcasting transactions. Phase 1 is read-only toward every chain.
 * Faucet automation (links only).
 * Mobile-first layout. Desktop-first; small screens must not break but are not optimized.
@@ -53,7 +53,7 @@ The app is deployed to Cloudflare Pages at the end of slice 1a and redeployed on
 ## 3. Target user
 
 * Primary: the owner, a manual QA engineer who tests crypto/fintech products (deposit, withdraw, swap, staking, stock features) and needs test data and checklists daily. Single user.
-* Secondary (from the first deploy at the end of slice 1a): interviewers or peers who open the live link for a few minutes. They have no API key and no context, so the app must be understandable without setup.
+* Secondary (from the first deploy at the end of slice 1a): interviewers or peers who open the live link for a few minutes. The app must be understandable without setup or project context.
 
 The primary user is comfortable with crypto terms (EIP-55, bech32, decimals, calldata), so the UI explains *why a sample is invalid* but does not teach blockchain basics.
 
@@ -90,16 +90,15 @@ Phase 1 is delivered in three slices, each ending in a working, tested state:
 * Routing note: pages for user-created records (one test case, one run) have IDs unknown at build time and cannot be prerendered. They use IDs carried in the query string (ADR-011, FR-090 AC-2).
 * Detailed in [section 10](#10-requirements-phase-2) (approved): FR-090 to FR-151, slices 2a, 2b, 2c.
 
-### Phase 3: PRD generator (outline)
+### Phase 3: Generate test cases from a PRD
 
-* Input: upload PDF/DOCX/MD or paste text (pdfjs-dist + mammoth, lazy-loaded on this page only).
-* Output chain: numbered editable requirements -> ambiguity detection as a PM question list -> test cases (positive, negative, boundary, auto-injected blockchain edge cases) -> source quote per test case -> traceability matrix -> test run -> bug report.
-* Claude API, BYOK, client-side, behind a generic provider interface. The UI must warn that the key is stored in the browser. This is the first and only secret the app stores; the "never stores private keys or mnemonics" statement stays true, but the wording of NFR-012 must be revisited then.
-* Requirement IDs to be assigned when this phase is detailed.
+* Slice 3a: paste text or Markdown, copy prompts to ChatGPT, import and review requirements, PM questions, and source-linked test cases, then save selected cases to the QA workspace.
+* Slice 3b: add local PDF and DOCX parsing, Markdown file upload, and a traceability matrix that leads into the existing run and bug report workflow.
+* Detailed in [section 11](#11-requirements-phase-3) (approved).
 
 ### Phase 4: Demo mode (outline)
 
-* Demo mode: a sample crypto PRD (e.g. "Withdraw USDT multi-network") with pre-generated results, usable without an API key.
+* Demo mode: a sample crypto PRD (e.g. "Withdraw USDT multi-network") with pre-generated results, usable without opening ChatGPT.
 * Deployment already exists from slice 1a; this phase adds no deploy work.
 * MVP is done when phases 1 to 4 are done and deployed.
 
@@ -445,7 +444,7 @@ Targets NFR-001 to NFR-006 come from the performance budget in `CLAUDE.md`. They
 | NFR-008 | Keyboard-only usable: every action reachable and operable, visible focus, logical focus order, focus moved to errors/dialogs. | E2E keyboard paths per tool. |
 | NFR-009 | WCAG 2.1 AA for contrast, labels, and status announcements in both themes. | Automated a11y scan in E2E plus manual check. |
 | NFR-010 | Every view implements loading, empty, error, success, and disabled states where applicable. | E2E per tool; review checklist. |
-| NFR-011 | Privacy: no backend, no analytics (including the hosting provider's), no third-party scripts, fonts, or trackers. The only outbound requests are user-initiated calls to the configured chain endpoints. | E2E asserting the request allowlist. |
+| NFR-011 | Privacy: no backend, no analytics (including the hosting provider's), no third-party scripts, fonts, or trackers. Runtime requests to external services are user-initiated calls to configured chain endpoints. Phase 3 prompts and imports are local actions (NFR-030). | E2E asserting the requests made by each user action. |
 | NFR-012 | The app never displays, exports, or persists a private key or mnemonic. Key material created while deriving an address is discarded immediately and never appears in the UI, storage, exports, URLs, logs, or network requests. | Storage schema review; E2E that generates addresses, then inspects the DOM, IndexedDB, localStorage, and all recorded requests. |
 | NFR-013 | Key generation uses the Web Crypto CSPRNG. The seeded PRNG is used only for dummy data, never for keys. | Unit test and code review. |
 | NFR-014 | Crypto correctness: every encoder/validator is tested against published test vectors (EIP-55, BIP-173, BIP-350, Base58Check, and ABI encoding). | Unit tests. |
@@ -855,3 +854,116 @@ Values picked to make the acceptance criteria testable, not measured; revise wit
 * Rich text or Markdown rendering inside test cases; text is plain.
 * Zip download of attachments (FR-122 AC-2).
 * Requirement traceability matrix (Phase 3).
+
+## 11. Requirements (Phase 3)
+
+Status: the owner approved the two-slice scope and its change to manual ChatGPT on 2026-12-01. Section 11.6 lists checks still open.
+
+### 11.1 Slices
+
+| Slice | Content | Requirements | Ends with |
+| --- | --- | --- | --- |
+| 3a | Paste text or Markdown, copy ChatGPT prompts, validate results, and save selected cases | FR-162 to FR-165, FR-168, FR-169 | A QA engineer can turn a pasted PRD into reusable, source-linked cases |
+| 3b | Upload PDF, DOCX, or Markdown, inspect requirement coverage, and start a run | FR-166, FR-167 | A QA engineer can follow an uploaded PRD through a failed result to the existing bug report |
+
+### 11.2 User stories
+
+| ID | Story |
+| --- | --- |
+| US-020 | As a QA engineer, I want to review editable requirements and questions raised by a PRD so I can clarify missing behaviour with the PM. |
+| US-021 | As a QA engineer, I want source-linked test case suggestions I can review and save so I can use them in the existing QA workspace. |
+| US-022 | As a QA engineer, I want to see which requirements still lack cases and start a run with covered cases so I can plan and execute tests. |
+
+### 11.3 Functional requirements
+
+**FR-160: retired.** Model API credential setup was removed when Phase 3 moved to ChatGPT copy and paste.
+
+**FR-161: retired.** Direct model API request handling was replaced by FR-168 and FR-169.
+
+**FR-162: Paste and review a PRD** (US-020)
+
+* AC-1: Given plain text or Markdown, When I paste it, Then I can review and correct the text the app will analyse. Markup renders as text, and pasting starts no external request.
+* AC-2: Given blank input or input above the supported limit, When I try to prepare an analysis prompt, Then a validation error explains how to correct it.
+* AC-3: Given analysis already exists, When I replace or edit the analysed source, Then the app marks its draft requirements and cases out of date and requires fresh analysis before saving more generated cases. Previously saved cases retain the source excerpts they were saved with.
+
+**FR-163: Review requirements and ambiguity questions** (US-020, US-021)
+
+* AC-1: Given a valid analysis response, When results open, Then requirements have numbered IDs within the analysis and show excerpts from the reviewed source. I can edit requirement wording before generation and the references still identify the same requirements.
+* AC-2: Given the source leaves a behaviour ambiguous, When analysis reports the ambiguity, Then the PM question identifies the missing decision and its related requirement. For example, an unspecified withdrawal minimum produces a question instead of a numeric expected result.
+* AC-3: Given generated case drafts exist, When I edit their requirements, Then those drafts can no longer be saved until test cases have been generated against the edited requirements.
+
+**FR-164: Generate and review source-linked test cases** (US-021)
+
+* AC-1: Given reviewed requirements, When I import a valid test case response for the current revision, Then I can inspect the proposed steps, expected results, case types, and requirement references before saving. Positive, negative, and boundary cases are proposed where supported. Blockchain suggestions apply to relevant requirements and identify any unresolved precondition or expected behaviour.
+* AC-2: Given a proposed case, When its response is validated, Then every claimed requirement ID resolves and each cited excerpt matches the analysed source text after whitespace normalization. A case with a missing or invalid reference is identified and cannot be saved.
+* AC-3: Given a pending PM question would determine an expected result, When a suggestion addresses that behaviour, Then it is marked as requiring clarification and cannot be saved. Once the user adds the confirmed decision to the source, they can review the revised requirements and generate a grounded case.
+
+**FR-165: Save selected cases to the QA workspace** (US-021)
+
+* AC-1: Given reviewed, valid drafts, When I select cases and save them, Then only selected cases are written, they receive normal `TC-` keys, and I can open them through the existing Test Cases page. Each saved case retains its requirement references and verified source excerpts across reloads.
+* AC-2: Given a save would exceed the workspace limit or a write fails, When I save the selection, Then the app explains the error, the batch writes nothing, and the selection is preserved for correction or retry. Repeated clicks while saving do not create duplicate cases.
+* AC-3: Given a backup contains generated cases, When I restore it, Then the saved cases retain their source links. Backups made before Phase 3 remain supported, and existing manually created cases still open without source links.
+
+**FR-166: Import a PRD file for local text review** (US-020)
+
+* AC-1: Given a supported PDF with extractable text, DOCX, or Markdown file, When I open it, Then the app extracts text in the browser for review through FR-162. The original file stays in the browser.
+* AC-2: Given an unsupported, corrupt, password-protected, oversized, or image-only file, When I try to open it, Then the app explains the failure, preserves any existing draft, and offers the paste workflow.
+* AC-3: Given documents of different formats are selected in succession, When a superseded parser finishes late, Then only the latest selection may replace the displayed text.
+
+**FR-167: Inspect requirement coverage and start a test run** (US-022)
+
+* AC-1: Given an analysis with both covered and uncovered requirements, When I open its traceability matrix, Then every reviewed requirement appears, showing its saved case links or an uncovered state. A draft suggestion and a deleted case do not count as coverage. Coverage means case availability, independent of test execution.
+* AC-2: Given coverage is available, When I choose cases and start a run, Then the existing run setup opens with those cases selected. It creates the usual run snapshots and uses the existing failed result and bug report flow (FR-110, FR-111, FR-120).
+* AC-3: Given a run exists, When a linked case is edited or deleted, Then the run preserves the snapshot it executed and the matrix reflects the current availability of the linked case.
+
+**FR-168: Prepare prompts for ChatGPT** (US-020, US-021)
+
+* AC-1: Given valid reviewed source text, When I choose Copy analysis prompt, Then I can inspect the prompt and copy it to ChatGPT myself. QAnchor makes no network request. The prompt includes the current analysis revision and response format.
+* AC-2: Given accepted analysis and reviewed requirements, When I choose Copy test case prompt, Then I can inspect and copy a prompt with the source, reviewed requirements, unresolved questions, current case revision, and response format.
+* AC-3: Given clipboard access fails, When I try to copy, Then the prompt stays selectable and the UI explains how to copy it manually.
+
+**FR-169: Paste and validate a ChatGPT result** (US-020, US-021)
+
+* AC-1: Given a prompt for the current stage and revision, When I paste a valid response and choose Import result, Then the app validates it and displays it for review. Importing a response saves no test cases.
+* AC-2: Given empty, malformed, oversized, wrong-stage, or stale content, When I import it, Then a local error describes the issue and preserves the source, previously accepted work, and pasted text for correction.
+* AC-3: Given I change the source or reviewed requirements, When I try to import a response for the affected earlier revision, Then the app rejects that response and offers the current prompt. A source edit invalidates analysis and test case prompts. A requirement edit invalidates only the test case prompt.
+
+### 11.4 Non-functional requirements
+
+| ID | Requirement | Verification |
+| --- | --- | --- |
+| NFR-027 | Retired. Model API transport was removed. | Replaced by NFR-030. |
+| NFR-028 | Retired. Phase 3 has no API key. | Replaced by NFR-030. |
+| NFR-029 | Input files are parsed locally. Load only the selected format parser on demand, and move work that could block the UI into a worker. The initial JavaScript budget and 200 ms main-thread limit still apply. | Bundle check, E2E for lazy loading, and Chromium performance traces with representative limit fixtures. |
+| NFR-030 | QAnchor prepares prompts and validates pasted results locally. The user moves text between QAnchor and ChatGPT. Phase 3 requires no model API, extra subscription, or backend. | Three-browser E2E asserting no model network requests across source, prompt, import, save, and coverage actions. |
+| NFR-031 | Treat pasted model output as untrusted text. Validate the versioned response shape and bounds before accepting records. Show fields as text and retain only the reviewed requirement snapshot, accepted case data, and verified excerpts in durable workspace data. | Unit tests for invalid and oversized data, E2E with markup-like text and an export/restore round trip. |
+
+### 11.5 Edge cases
+
+| ID | Edge case | Expected handling |
+| --- | --- | --- |
+| EC-040 | A generated excerpt does not occur in the analysed source. | The affected draft cannot be saved (FR-164 AC-2). |
+| EC-041 | A PRD leaves behaviour unspecified, such as a minimum withdrawal amount. | Show a PM question and keep unsupported expected results out of saved cases (FR-163 AC-2, FR-164 AC-3). |
+| EC-042 | Retired. The generator no longer sends asynchronous model requests. | Replaced by EC-045. |
+| EC-043 | A PDF contains scanned images only. | Explain that no selectable text could be extracted and offer paste (FR-166 AC-2). |
+| EC-044 | A requirement's last linked case is deleted. | Show the requirement as uncovered and preserve any existing run snapshot (FR-167). |
+| EC-045 | A pasted result came from an earlier source or requirement revision. | Reject it and offer the current prompt (FR-169 AC-3). |
+
+### 11.6 Initial prompt and import limits
+
+| Input | Initial limit |
+| --- | --- |
+| Reviewed source text | 12,000 UTF-16 code units |
+| Raw pasted response, including surrounding whitespace or one code fence | 48,000 UTF-16 code units |
+| Parsed requirements, PM questions, or case drafts | 24 per collection |
+
+Use the raw paste size before parsing and the record limits before accepting a response. Show which limit was exceeded and offer the current draft for retry. For a longer PRD, suggest preparing separate sections. Phase 2 limits in section 10.5 apply to saveable cases. T-077 measured shorter fixtures and probed the validation cutoffs locally. T-078 implements the checks and T-080 verifies them in the UI.
+
+* **[VERIFY] Parser limits:** measure extractable PDFs and DOCX fixtures near the supported source limit, including text order and main-thread activity. Set the file size limit before final acceptance tests.
+* The approved retention and coverage flow is in design section 14.5. Architecture section 11.2 proposes how to represent its saved requirement snapshots and source links in backup and restore.
+
+### 11.7 Out of scope (Phase 3)
+
+* OCR, automatic test execution, and organisation or team features.
+* Direct model integration, model API keys, or additional paid services.
+* A sample PRD with pre-generated results usable without opening ChatGPT (Phase 4).

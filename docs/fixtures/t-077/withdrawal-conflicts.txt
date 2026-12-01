@@ -1,0 +1,27 @@
+# Synthetic PRD: USDT withdrawal routing and confirmation
+
+This fixture describes a fictional wallet. The examples are QA scenarios for a simulated environment. Network names identify routes in the product. The PRD does not require submitting transactions to a real chain.
+
+## Supported routes
+
+Allow USDT withdrawals on Ethereum and Polygon. For all other network values show “Network not supported” and create no withdrawal. A supported network alone does not guarantee that the withdrawal can be submitted because amount and confirmation rules still apply.
+
+Show the network selected on the review screen so the user can verify the route before confirming. The displayed network must match the selection on the preceding screen.
+
+## Amount and fee
+
+Accept amounts up to and including 50 USDT. When the amount exceeds 50 USDT, show “Amount exceeds maximum” and create no withdrawal. This rule applies equally to Ethereum and Polygon.
+
+Reject an amount below the product withdrawal minimum. This applies before a withdrawal is created.
+
+Show the quoted network fee and identify it as a network fee before the user confirms the withdrawal. Treat the fee value and withdrawal amount as separate amounts in the review screen.
+
+## Confirmation workflow
+
+The confirmation workflow says that an Ethereum withdrawal moves to Completed after one network confirmation. Before reaching that threshold the withdrawal is Pending.
+
+## Status acceptance checks
+
+The status acceptance checklist says that an Ethereum withdrawal stays Pending until two network confirmations. At two confirmations it moves to Completed.
+
+Expose “Transaction reference copied” after the user copies a displayed transaction reference. This message applies when the copy action succeeds.
