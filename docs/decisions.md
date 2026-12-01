@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-01: T-078 local ChatGPT prompt and result validation
+
+* Add the pure `lib/core/prd` draft workflow. It renders the approved manual prompts, checks JSON stage and revision, and validates pasted records without network, storage, or UI dependencies. The draft ID is supplied by the route when it opens.
+* Source edits invalidate both stages, even when the edit is later reverted. Requirement edits and accepted reanalysis invalidate case results. Stale results remain available for review. A rejected import returns a typed error and leaves the draft unchanged.
+* Restore matched excerpts from the original source, including its whitespace. An analysis with an invalid quote or question reference is rejected as a whole. Structurally valid case drafts remain visible with their blocking issues, and reusable QA rules check case field lengths and expected results. The validator checks literal evidence and references. Semantic support for the expected result still receives QA review.
+
 ### 2026-12-01: Confirm the PR and merge workflow
 
 * The owner approved packaging the Phase 3 plans and ChatGPT fixtures as one foundation PR. Later implementation tasks use the usual one-task, one-PR workflow.
