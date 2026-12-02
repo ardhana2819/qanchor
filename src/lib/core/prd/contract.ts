@@ -36,6 +36,16 @@ export interface Analysis {
 	readonly questions: readonly PmQuestion[];
 }
 
+export interface PrdAnalysisSnapshot extends Analysis {
+	readonly id: string;
+}
+
+export interface PrdCaseProvenance {
+	readonly analysisId: string;
+	readonly draftKey: string;
+	readonly sources: readonly CaseSource[];
+}
+
 export interface CaseSource {
 	readonly requirementId: string;
 	readonly quote: string;

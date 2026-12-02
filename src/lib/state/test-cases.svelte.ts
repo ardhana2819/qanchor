@@ -1,6 +1,6 @@
 import type { TestCase } from '#lib/core/qa/types.ts';
 import { CASES_MAX } from '#lib/core/qa/validation.ts';
-import { err, ok, type Result } from '#lib/core/result.ts';
+import { err, type Result } from '#lib/core/result.ts';
 import type { NewCase, StorageErrorCode } from '#lib/storage/db.ts';
 import { storage } from './storage.svelte.ts';
 
@@ -61,17 +61,10 @@ class TestCases {
 		if (!existing) return err('failed');
 		const db = await storage.connect();
 		if (!db) return err('unavailable');
-		const record: TestCase = {
-			...fields,
-			id,
-			number: existing.number,
-			createdAt: existing.createdAt,
-			updatedAt: Date.now()
-		};
-		const written = await db.putAll('testCases', [record]);
+		const written = await db.updateCase(id, fields, Date.now());
 		if (!written.ok) return written;
-		this.list = this.list.map((c) => (c.id === id ? record : c));
-		return ok(record);
+		this.list = this.list.map((c) => (c.id === id ? written.value : c));
+		return written;
 	}
 
 	/** Deletes a case; runs keep their snapshot of it (FR-102 AC-2, FR-110 AC-3). */
@@ -81,7 +74,7 @@ class TestCases {
 		const deleted = await db.deleteOne('testCases', id);
 		if (!deleted.ok) return deleted;
 		this.list = this.list.filter((c) => c.id !== id);
-		return ok(undefined);
+		return deleted;
 	}
 }
 

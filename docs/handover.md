@@ -1,7 +1,7 @@
 # QAnchor: Handover
 
-* Date: 2026-12-01
-* State: Phase 1 (blockchain toolkit, dummy data) and Phase 2 (QA workspace) are complete, merged to `main`, and deployed to <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow. T-085, T-077, and T-078 are complete. Phase 4 has not started.
+* Date: 2026-12-02
+* State: Phase 1 (blockchain toolkit, dummy data) and Phase 2 (QA workspace) are complete, merged to `main`, and deployed to <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow. T-085 and T-077 through T-079 are complete. Phase 4 has not started.
 
 ## Where things are
 
@@ -57,4 +57,4 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-The next proposed task is **T-079**, storage for reviewed analyses and selected cases, including backup and restore. Start after the T-078 PR is merged and the owner confirms. Use the [handoff brief and evaluation fixtures](phase-3-chatgpt-handoff.md), the [initial limits](prd.md#116-initial-prompt-and-import-limits), and the [Phase 3 implementation plan](plan.md#phase-3-implementation).
+The next proposed task is **T-080**, the Source, Requirements, and Test cases UI and three-browser coverage for J-9. Start after the T-079 PR is merged and the owner confirms. Use the [handoff brief and evaluation fixtures](phase-3-chatgpt-handoff.md), the [initial limits](prd.md#116-initial-prompt-and-import-limits), and the [Phase 3 implementation plan](plan.md#phase-3-implementation).

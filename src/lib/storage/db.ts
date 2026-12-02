@@ -5,6 +5,8 @@ import {
 	type StoreKey,
 	type StoreValue
 } from 'idb';
+import type { PrdDraft } from '#lib/core/prd/draft.ts';
+import { CASES_MAX } from '#lib/core/qa/validation.ts';
 import { checkCount, screenshotMeta, SCREENSHOTS_MAX } from '#lib/core/qa/screenshots.ts';
 import type {
 	Finding,
@@ -17,6 +19,7 @@ import type {
 } from '#lib/core/qa/types.ts';
 import { err, ok, type Result } from '#lib/core/result.ts';
 import { runMigrations } from './migrations.ts';
+import type { PrdCaseBatch, SavedPrdAnalysis } from './prd-cases.ts';
 import {
 	BACKUP_STORE_NAMES,
 	DB_NAME,
@@ -44,6 +47,9 @@ export type StorageErrorCode = 'unavailable' | 'quota' | 'closed' | 'failed';
  */
 export type ScreenshotWriteError = StorageErrorCode | 'limit' | 'missing';
 
+export type CaseWriteError = StorageErrorCode | 'limit';
+export type PrdCaseWriteError = CaseWriteError | 'invalid-selection';
+
 export interface Storage {
 	readAll<S extends StoreName>(
 		store: S
@@ -63,15 +69,19 @@ export interface Storage {
 	 * written with the case in one transaction, so two tabs never assign the same key, and a
 	 * deleted case's key is never given out again.
 	 */
-	createCase(fields: NewCase, now: number): Promise<Result<TestCase, StorageErrorCode>>;
+	createCase(fields: NewCase, now: number): Promise<Result<TestCase, CaseWriteError>>;
 	/**
 	 * Saves new test cases with consecutive keys in one transaction, as createCase does for one
 	 * (FR-150, NFR-026): either every case is saved or none is.
 	 */
-	createCases(
-		fields: readonly NewCase[],
+	createCases(fields: readonly NewCase[], now: number): Promise<Result<TestCase[], CaseWriteError>>;
+	updateCase(id: string, fields: NewCase, now: number): Promise<Result<TestCase, StorageErrorCode>>;
+	savePrdCases(
+		draft: PrdDraft,
+		selected: readonly number[],
 		now: number
-	): Promise<Result<TestCase[], StorageErrorCode>>;
+	): Promise<Result<TestCase[], PrdCaseWriteError>>;
+	readPrdAnalysis(id: string): Promise<Result<SavedPrdAnalysis | null, StorageErrorCode>>;
 	/**
 	 * Saves a result with the screenshots added before it was first saved (plan finding F-7), in
 	 * one transaction: the result's screenshot count, the limit check, and the writes happen
@@ -129,7 +139,7 @@ export interface Storage {
 }
 
 /** What a new case supplies; the key, id, and timestamps are assigned on save. */
-export type NewCase = Omit<TestCase, 'id' | 'number' | 'createdAt' | 'updatedAt'>;
+export type NewCase = Omit<TestCase, 'id' | 'number' | 'createdAt' | 'updatedAt' | 'provenance'>;
 
 export interface OpenOptions {
 	/** Another tab opened a newer schema, or the browser closed the database (EC-003). */
@@ -161,15 +171,40 @@ export async function openStorage(
 }
 
 function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
-	const createCases: Storage['createCases'] = async (fields, now) => {
+	async function writeCases(
+		fields: readonly (NewCase & Pick<TestCase, 'provenance'>)[],
+		now: number,
+		snapshot?: PrdCaseBatch['snapshot']
+	): Promise<Result<TestCase[], PrdCaseWriteError>> {
 		if (fields.length === 0) return ok([]);
+		const transaction = db.transaction(['testCases', 'meta', 'prdAnalyses'], 'readwrite');
+		transaction.done.catch(() => {});
+		const cases = transaction.objectStore('testCases');
+		const meta = transaction.objectStore('meta');
+		const analyses = transaction.objectStore('prdAnalyses');
 		try {
-			const transaction = db.transaction(['testCases', 'meta'], 'readwrite');
-			// If the read below fails, commit() never awaits done; its rejection is the same error.
-			transaction.done.catch(() => {});
-			const meta = transaction.objectStore('meta');
+			const caseCount = await cases.count();
+			const existingSnapshot = snapshot ? await analyses.get(snapshot.id) : undefined;
+			if (existingSnapshot && JSON.stringify(existingSnapshot) !== JSON.stringify(snapshot)) {
+				transaction.abort();
+				return err('invalid-selection');
+			}
+			const saved = await Promise.all(
+				fields.map((item) =>
+					item.provenance ? cases.index('byDraftKey').get(item.provenance.draftKey) : undefined
+				)
+			);
+			const pending = fields.filter((_, index) => !saved[index]);
+			if (!pending.length) {
+				await transaction.done;
+				return ok(saved.filter((item) => item !== undefined));
+			}
+			if (caseCount + pending.length > CASES_MAX) {
+				transaction.abort();
+				return err('limit');
+			}
 			const counter = (await meta.get('caseCounter'))?.value ?? 0;
-			const records: TestCase[] = fields.map((item, i) => ({
+			const records: TestCase[] = pending.map((item, i) => ({
 				...item,
 				id: crypto.randomUUID(),
 				number: counter + i + 1,
@@ -177,11 +212,24 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 				updatedAt: now
 			}));
 			await commit(transaction, () => {
+				if (snapshot && !existingSnapshot) void track(analyses.add(snapshot));
 				void track(meta.put({ key: 'caseCounter', value: counter + records.length }));
-				// add, not put: a key already taken fails the unique index and rolls back the counter.
-				for (const record of records) void track(transaction.objectStore('testCases').add(record));
+				for (const record of records) void track(cases.add(record));
 			});
-			return ok(records);
+			let next = 0;
+			return ok(saved.map((item) => item ?? records[next++]));
+		} catch (error) {
+			abortUnlessDone(transaction);
+			return err(classify(error));
+		}
+	}
+
+	const createCases: Storage['createCases'] = async (fields, now) => {
+		try {
+			const result = await writeCases(fields, now);
+			return result.ok
+				? result
+				: err(result.error === 'invalid-selection' ? 'failed' : result.error);
 		} catch (error) {
 			return err(classify(error));
 		}
@@ -189,6 +237,52 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 
 	return {
 		createCases,
+
+		async savePrdCases(draft, selected, now) {
+			try {
+				const { preparePrdBatch } = await import('./prd-cases.ts');
+				const batch = await preparePrdBatch(draft, selected);
+				return batch
+					? await writeCases(batch.fields, now, batch.snapshot)
+					: err('invalid-selection');
+			} catch (error) {
+				return err(classify(error));
+			}
+		},
+
+		async readPrdAnalysis(id) {
+			try {
+				const transaction = db.transaction(['prdAnalyses', 'testCases']);
+				const [snapshot, cases] = await Promise.all([
+					transaction.objectStore('prdAnalyses').get(id),
+					transaction.objectStore('testCases').index('byAnalysis').getAll(id),
+					transaction.done
+				]);
+				return ok(snapshot ? { snapshot, cases: cases.sort((a, b) => a.number - b.number) } : null);
+			} catch (error) {
+				return err(classify(error));
+			}
+		},
+
+		async updateCase(id, fields, now) {
+			try {
+				const transaction = db.transaction('testCases', 'readwrite');
+				transaction.done.catch(() => {});
+				const existing = await transaction.store.get(id);
+				if (!existing) {
+					await transaction.done;
+					return err('failed');
+				}
+				const record = { ...existing, ...fields, updatedAt: now };
+				await commit(transaction, () => {
+					void track(transaction.store.put(record));
+				});
+				return ok(record);
+			} catch (error) {
+				return err(classify(error));
+			}
+		},
+
 		async readAll(store) {
 			try {
 				return ok(await db.getAll(store));
@@ -211,7 +305,20 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 
 		async deleteOne(store, key) {
 			try {
-				await db.delete(store, key);
+				if (store === 'testCases') {
+					const transaction = db.transaction(['testCases', 'prdAnalyses'], 'readwrite');
+					transaction.done.catch(() => {});
+					const cases = transaction.objectStore('testCases');
+					const record = await cases.get(key as string);
+					const analysisId = record?.provenance?.analysisId;
+					const last = analysisId && (await cases.index('byAnalysis').count(analysisId)) === 1;
+					await commit(transaction, () => {
+						void track(cases.delete(key as string));
+						if (last) void track(transaction.objectStore('prdAnalyses').delete(analysisId));
+					});
+				} else {
+					await db.delete(store, key);
+				}
 				return ok(undefined);
 			} catch (error) {
 				return err(classify(error));
@@ -383,6 +490,7 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 					wallets,
 					faucets,
 					testCases,
+					prdAnalyses,
 					runs,
 					results,
 					sessions,
@@ -393,6 +501,7 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 					transaction.objectStore('wallets').getAll(),
 					transaction.objectStore('faucets').getAll(),
 					transaction.objectStore('testCases').getAll(),
+					transaction.objectStore('prdAnalyses').getAll(),
 					transaction.objectStore('runs').getAll(),
 					transaction.objectStore('results').getAll(),
 					transaction.objectStore('sessions').getAll(),
@@ -405,6 +514,7 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 					wallets,
 					faucets,
 					testCases,
+					prdAnalyses,
 					runs,
 					results,
 					sessions,

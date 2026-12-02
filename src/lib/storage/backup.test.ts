@@ -122,6 +122,7 @@ const fileScreenshot = {
 };
 
 const data: BackupData = {
+	prdAnalyses: [],
 	settings: { theme: 'dark' },
 	endpoints: [{ networkId: 'eth-sepolia', url: 'https://rpc.example.dev' }],
 	wallets: [{ ...wallet }],
@@ -144,7 +145,7 @@ const withData = (patch: Record<string, unknown>) =>
 /** What parseBackup returns for `data`. */
 const parsedFile = (d: BackupData = data) => ({
 	app: 'qanchor',
-	schemaVersion: 4,
+	schemaVersion: 5,
 	exportedAt: '2026-11-13T10:00:00.000Z',
 	data: d
 });
@@ -153,7 +154,7 @@ describe('createBackup', () => {
 	it('carries app, schema version, export time, and data (FR-003 AC-1)', () => {
 		expect(createBackup(data, NOW)).toEqual({
 			app: 'qanchor',
-			schemaVersion: 4,
+			schemaVersion: 5,
 			exportedAt: '2026-11-13T10:00:00.000Z',
 			data: { ...data, screenshots: [fileScreenshot] }
 		});
@@ -168,6 +169,7 @@ describe('parseBackup', () => {
 
 	it('accepts a backup with no records', () => {
 		const empty = {
+			prdAnalyses: [],
 			settings: { theme: 'system' },
 			endpoints: [],
 			wallets: [],
@@ -196,8 +198,8 @@ describe('parseBackup', () => {
 		['another app', json({ version: '12.4.1', metamask: {} }), { code: 'not-qanchor' }],
 		[
 			'a newer schema (EC-020)',
-			json(file({ schemaVersion: 5 })),
-			{ code: 'newer-version', version: 5 }
+			json(file({ schemaVersion: 6 })),
+			{ code: 'newer-version', version: 6 }
 		],
 		['schema version 0', json(file({ schemaVersion: 0 })), { code: 'unsupported-version' }],
 		['schema version as text', json(file({ schemaVersion: '2' })), { code: 'unsupported-version' }],
@@ -754,7 +756,7 @@ describe('backup v4: sessions and findings (FR-091 AC-2, AC-5)', () => {
 
 describe('version steps (plan note N-1)', () => {
 	it('has one step for every version after 1', () => {
-		expect(Object.keys(UPGRADES).map(Number)).toEqual([2, 3, 4]);
+		expect(Object.keys(UPGRADES).map(Number)).toEqual([2, 3, 4, 5]);
 	});
 
 	it('each step adds what its version introduced and keeps the rest', () => {
@@ -780,19 +782,143 @@ describe('version steps (plan note N-1)', () => {
 			results: [],
 			screenshots: [],
 			sessions: [],
-			findings: []
+			findings: [],
+			prdAnalyses: []
 		});
 		expect(upgradeData({ runs: [1] }, 2)).toEqual({
 			runs: [1],
 			screenshots: [],
 			sessions: [],
-			findings: []
+			findings: [],
+			prdAnalyses: [],
+			testCases: undefined
 		});
 		expect(upgradeData({ screenshots: [1] }, 3)).toEqual({
 			screenshots: [1],
 			sessions: [],
-			findings: []
+			findings: [],
+			prdAnalyses: [],
+			testCases: undefined
 		});
-		expect(upgradeData({ sessions: [1] }, 4)).toEqual({ sessions: [1] });
+		expect(
+			upgradeData({ sessions: [1], testCases: [{ provenance: {}, title: 'Retained' }] }, 4)
+		).toEqual({ sessions: [1], prdAnalyses: [], testCases: [{ title: 'Retained' }] });
+	});
+});
+
+describe('backup v5 PRD provenance (FR-165 AC-3, NFR-031)', () => {
+	const requirement = { id: 'R-01', statement: 'Review the fee', quote: 'Show the fee.' };
+	const analysis = { id: 'draft:cases:2', requirements: [requirement], questions: [] };
+	const provenance = {
+		analysisId: analysis.id,
+		draftKey: 'a'.repeat(64),
+		sources: [{ requirementId: requirement.id, quote: 'Show the　fee.' }]
+	};
+	const caseWithLink = { ...testCase, provenance };
+	const input = (patch: Record<string, unknown>) =>
+		json(
+			withData({
+				prdAnalyses: [analysis],
+				testCases: [caseWithLink],
+				...patch
+			})
+		);
+
+	it('accepts linked excerpts and drops fields outside the backup contract', () => {
+		const parsed = parseBackup(
+			input({
+				prdAnalyses: [{ ...analysis, source: 'Full original file' }],
+				testCases: [{ ...caseWithLink, provenance: { ...provenance, rawResponse: 'Raw response' } }]
+			})
+		);
+		expect(parsed.ok && parsed.value.data.prdAnalyses).toEqual([analysis]);
+		expect(parsed.ok && parsed.value.data.testCases).toEqual([caseWithLink]);
+	});
+
+	it('upgrades v4 while ignoring v5-only data', () => {
+		const legacy = JSON.parse(input({}));
+		legacy.schemaVersion = 4;
+		const parsed = parseBackup(json(legacy));
+		expect(parsed.ok && parsed.value.data.prdAnalyses).toEqual([]);
+		expect(parsed.ok && parsed.value.data.testCases).toEqual([testCase]);
+	});
+
+	it.each([
+		['missing analysis', { prdAnalyses: [] }, 'belongs to no PRD analysis'],
+		[
+			'unknown requirement',
+			{
+				testCases: [
+					{
+						...caseWithLink,
+						provenance: {
+							...provenance,
+							sources: [{ requirementId: 'R-99', quote: 'Missing' }]
+						}
+					}
+				]
+			},
+			'unknown PRD requirement'
+		],
+		['unlinked analysis', { testCases: [testCase] }, 'no linked test case'],
+		[
+			'duplicate analysis',
+			{
+				prdAnalyses: [analysis, analysis],
+				testCases: [
+					caseWithLink,
+					{
+						...testCase,
+						id: 'another',
+						number: testCase.number + 1
+					}
+				]
+			},
+			'duplicate PRD analysis IDs'
+		],
+		[
+			'duplicate requirement',
+			{ prdAnalyses: [{ ...analysis, requirements: [requirement, requirement] }] },
+			'duplicate requirement IDs'
+		],
+		[
+			'duplicate draft key',
+			{
+				testCases: [caseWithLink, { ...caseWithLink, id: 'another', number: testCase.number + 1 }]
+			},
+			'duplicate PRD draft key'
+		],
+		[
+			'bad question link',
+			{
+				prdAnalyses: [{ ...analysis, questions: [{ requirementId: 'R-99', question: 'Missing?' }] }]
+			},
+			'question for an unknown requirement'
+		],
+		[
+			'oversized requirement list',
+			{ prdAnalyses: [{ ...analysis, requirements: Array(25).fill(requirement) }] },
+			'invalid number'
+		],
+		[
+			'empty quote',
+			{
+				testCases: [
+					{
+						...caseWithLink,
+						provenance: {
+							...provenance,
+							sources: [{ requirementId: requirement.id, quote: '  ' }]
+						}
+					}
+				]
+			},
+			'empty quote'
+		]
+	])('rejects %s before restore', (_, patch, message) => {
+		expect(parseBackup(input(patch))).toMatchObject({
+			ok: false,
+			error: { code: 'invalid', detail: expect.stringContaining(message) }
+		});
 	});
 });

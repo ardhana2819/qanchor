@@ -2,6 +2,15 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDB } from 'idb';
+import {
+	createPrdDraft,
+	editPrdRequirement,
+	importPrdResult,
+	preparePrdPrompt,
+	updatePrdSource
+} from '#lib/core/prd/draft.ts';
+import { CASES_MAX } from '#lib/core/qa/validation.ts';
+import { createBackup, parseBackup } from './backup.ts';
 import { snapshotCase } from '#lib/core/qa/run.ts';
 import type {
 	Finding,
@@ -40,6 +49,7 @@ function rawDatabase(): Promise<IDBDatabase> {
 }
 
 const EMPTY: StoredRecords = {
+	prdAnalyses: [],
 	endpoints: [],
 	wallets: [],
 	faucets: [],
@@ -103,7 +113,7 @@ afterEach(() => {
 });
 
 describe('openStorage', () => {
-	it('creates the schema v4 stores and their indexes', async () => {
+	it('creates the schema v5 stores and their indexes', async () => {
 		await open();
 		const raw = await rawDatabase();
 
@@ -113,6 +123,7 @@ describe('openStorage', () => {
 			'faucets',
 			'findings',
 			'meta',
+			'prdAnalyses',
 			'results',
 			'runs',
 			'screenshots',
@@ -126,6 +137,10 @@ describe('openStorage', () => {
 		expect(wallets.index('byNetworkAddress').keyPath).toEqual(['networkId', 'address']);
 		const byNumber = tx.objectStore('testCases').index('byNumber');
 		expect([byNumber.keyPath, byNumber.unique]).toEqual(['number', true]);
+		const byDraftKey = tx.objectStore('testCases').index('byDraftKey');
+		expect([byDraftKey.keyPath, byDraftKey.unique]).toEqual(['provenance.draftKey', true]);
+		expect(tx.objectStore('testCases').index('byAnalysis').keyPath).toBe('provenance.analysisId');
+		expect(tx.objectStore('prdAnalyses').keyPath).toBe('id');
 		expect(tx.objectStore('results').keyPath).toEqual(['runId', 'caseNumber']);
 		expect(tx.objectStore('results').indexNames.length).toBe(0);
 		expect(tx.objectStore('runs').keyPath).toBe('id');
@@ -171,7 +186,7 @@ describe('openStorage', () => {
 			screenshots: [{ id: 's1', owner: ['result', 'r1', 1] }]
 		});
 		const raw = await rawDatabase();
-		expect(raw.version).toBe(4);
+		expect(raw.version).toBe(DB_VERSION);
 		raw.close();
 	});
 
@@ -930,7 +945,8 @@ describe('backup v3 records (FR-091 AC-2, AC-3, EC-032)', () => {
 				results: 1,
 				sessions: 0,
 				findings: 0,
-				screenshots: 2
+				screenshots: 2,
+				prdAnalyses: 0
 			}
 		});
 	});
@@ -1169,5 +1185,220 @@ describe('sessions and findings (FR-130, FR-131, plan finding F-14)', () => {
 		expect([await count('sessions'), await count('findings'), await count('screenshots')]).toEqual([
 			0, 0, 0
 		]);
+	});
+});
+
+describe('PRD analysis storage and backup v5 (T-079, FR-165)', () => {
+	function draftWithCases() {
+		const source = 'Allow withdrawals.\nShow the fee.\nAsk for confirmation.';
+		let draft = updatePrdSource(createPrdDraft('storage-fixture'), source);
+		const analysis = {
+			version: 1,
+			stage: 'analysis',
+			revision: 'storage-fixture:analysis:1',
+			requirements: source.split('\n').map((quote) => ({ statement: quote, quote })),
+			questions: [{ requirementNumber: 3, question: 'When should confirmation appear?' }]
+		};
+		const next = importPrdResult(draft, 'analysis', JSON.stringify(analysis));
+		if (!next.ok) throw new Error('Analysis fixture rejected');
+		draft = next.value;
+		const cases = analysis.requirements.map(({ quote }, index) => ({
+			title: quote,
+			kind: 'positive',
+			preconditions: '',
+			steps: ['Open the withdrawal review.'],
+			status: index === 2 ? 'needs-clarification' : 'ready',
+			expected: index === 2 ? null : quote,
+			sources: [{ requirementId: `R-0${index + 1}`, quote }]
+		}));
+		const result = importPrdResult(
+			draft,
+			'cases',
+			JSON.stringify({
+				version: 1,
+				stage: 'cases',
+				revision: 'storage-fixture:cases:2',
+				cases
+			})
+		);
+		if (!result.ok) throw new Error('Case fixture rejected');
+		return result.value;
+	}
+
+	it('upgrades a real v4 database without adding provenance to older cases', async () => {
+		const v4 = await openDB<QAnchorDB>(DB_NAME, 4, {
+			upgrade: (db, oldVersion, _, tx) => runMigrations(db, tx, oldVersion, 4)
+		});
+		const legacy = { ...newCase('Existing'), id: 'old', number: 4, createdAt: 1, updatedAt: 1 };
+		await v4.put('testCases', legacy);
+		await v4.put('meta', { key: 'caseCounter', value: 4 });
+		v4.close();
+
+		const storage = await open();
+		expect(await storage.readAll('testCases')).toEqual({ ok: true, value: [legacy] });
+		expect(await storage.readAll('prdAnalyses')).toEqual({ ok: true, value: [] });
+		const manual = await storage.createCase(newCase('Manual'), 2);
+		expect(manual.ok && manual.value.number).toBe(5);
+	});
+
+	it('saves selected cases, deduplicates retries across connections, and restores their quotes', async () => {
+		const first = await open();
+		const second = await open();
+		const draft = draftWithCases();
+		const [created, repeated] = await Promise.all([
+			first.savePrdCases(draft, [1, 0, 1], 2),
+			second.savePrdCases(draft, [1, 0], 2)
+		]);
+		expect(created.ok && created.value.map((item) => item.number)).toEqual([1, 2]);
+		expect(repeated).toEqual(created);
+		if (!created.ok) throw new Error('Save failed');
+		const id = created.value[0].provenance!.analysisId;
+		const saved = await first.readPrdAnalysis(id);
+		expect(saved).toMatchObject({
+			ok: true,
+			value: {
+				snapshot: { requirements: [{ id: 'R-01' }, { id: 'R-02' }, { id: 'R-03' }] },
+				cases: [{ provenance: { sources: [{ quote: 'Show the fee.' }] } }, { number: 2 }]
+			}
+		});
+
+		const records = await first.readRecords();
+		if (!records.ok) throw new Error('Read failed');
+		const file = createBackup({ ...records.value, settings: { theme: 'system' } }, new Date(2));
+		const parsed = parseBackup(JSON.stringify(file));
+		if (!parsed.ok) throw new Error('Backup failed');
+		expect(parsed.value.data.prdAnalyses).toEqual(records.value.prdAnalyses);
+		expect(JSON.stringify(file)).not.toContain(
+			'Allow withdrawals.\\nShow the fee.\\nAsk for confirmation.'
+		);
+		await first.replaceRecords(EMPTY);
+		expect(await first.readPrdAnalysis(id)).toEqual({ ok: true, value: null });
+		expect(await first.replaceRecords(parsed.value.data)).toEqual({ ok: true, value: undefined });
+		expect(await first.readPrdAnalysis(id)).toEqual(saved);
+	});
+
+	it('rejects invalid and stale selections before writing an analysis', async () => {
+		const storage = await open();
+		const draft = draftWithCases();
+		for (const selected of [[], [99], [0, 2], [0.5]]) {
+			expect(await storage.savePrdCases(draft, selected, 2)).toEqual({
+				ok: false,
+				error: 'invalid-selection'
+			});
+		}
+		expect(await storage.savePrdCases(updatePrdSource(draft, 'New text'), [0], 2)).toEqual({
+			ok: false,
+			error: 'invalid-selection'
+		});
+		expect(await storage.readRecords()).toEqual({ ok: true, value: EMPTY });
+	});
+
+	it('reuses a reordered paste and saves changed requirements as a new snapshot', async () => {
+		const storage = await open();
+		const draft = draftWithCases();
+		const first = await storage.savePrdCases(draft, [0], 2);
+		if (!first.ok) throw new Error('Save failed');
+		const cases = draft.cases!.value;
+		const paste = (working: typeof draft, ordered = cases) => {
+			const prompt = preparePrdPrompt(working, 'cases');
+			if (!prompt.ok) throw new Error('Prompt failed');
+			const imported = importPrdResult(
+				working,
+				'cases',
+				JSON.stringify({
+					stage: 'cases',
+					version: 1,
+					revision: prompt.value.revision,
+					cases: ordered
+				})
+			);
+			if (!imported.ok) throw new Error('Import failed');
+			return imported.value;
+		};
+		expect(await storage.savePrdCases(paste(draft, [...cases].reverse()), [2], 3)).toEqual(first);
+
+		const edited = editPrdRequirement(draft, 'R-01', 'Allow the withdrawal workflow.');
+		if (!edited.ok) throw new Error('Edit failed');
+		const second = await storage.savePrdCases(paste(edited.value), [0], 4);
+		expect(second.ok && second.value[0].number).toBe(2);
+		expect(await storage.readAll('prdAnalyses')).toMatchObject({
+			ok: true,
+			value: [
+				{ requirements: [{ statement: 'Allow withdrawals.' }, {}, {}] },
+				{ requirements: [{ statement: 'Allow the withdrawal workflow.' }, {}, {}] }
+			]
+		});
+	});
+
+	it('preserves edited case provenance and deletes the snapshot with its last link', async () => {
+		const storage = await open();
+		const saved = await storage.savePrdCases(draftWithCases(), [0, 1], 2);
+		if (!saved.ok) throw new Error('Save failed');
+		const [first, second] = saved.value;
+		const id = first.provenance!.analysisId;
+		await storage.putAll('runs', [{ ...run('saved-run'), cases: [snapshotCase(second)] }]);
+
+		const updated = await storage.updateCase(first.id, newCase('Edited'), 3);
+		expect(updated).toMatchObject({
+			ok: true,
+			value: { title: 'Edited', provenance: first.provenance }
+		});
+		await storage.deleteOne('testCases', first.id);
+		expect(await storage.readPrdAnalysis(id)).toMatchObject({
+			ok: true,
+			value: { cases: [second] }
+		});
+		await storage.deleteOne('testCases', second.id);
+		expect(await storage.readPrdAnalysis(id)).toEqual({ ok: true, value: null });
+		expect(await storage.updateCase(second.id, newCase('Stale edit'), 4)).toEqual({
+			ok: false,
+			error: 'failed'
+		});
+		expect(await storage.readAll('runs')).toMatchObject({
+			ok: true,
+			value: [{ cases: [snapshotCase(second)] }]
+		});
+	});
+
+	it('rolls back the snapshot, counter, and all cases after a key collision', async () => {
+		const storage = await open();
+		await storage.putAll('testCases', [
+			{ ...newCase('Collision'), id: 'existing', number: 2, createdAt: 1, updatedAt: 1 }
+		]);
+		const before = await storage.readRecords();
+		expect(await storage.savePrdCases(draftWithCases(), [0, 1], 2)).toEqual({
+			ok: false,
+			error: 'failed'
+		});
+		expect(await storage.readRecords()).toEqual(before);
+		const next = await storage.createCase(newCase('Next'), 3);
+		expect(next.ok && next.value.number).toBe(1);
+	});
+
+	it('checks batch capacity against committed data and shares the limit with ordinary saves', async () => {
+		const storage = await open();
+		const second = await open();
+		await storage.putAll(
+			'testCases',
+			Array.from({ length: CASES_MAX - 1 }, (_, i) => ({
+				...newCase('Existing'),
+				id: `old-${i}`,
+				number: i + 10,
+				createdAt: 1,
+				updatedAt: 1
+			}))
+		);
+		const draft = draftWithCases();
+		expect(await storage.savePrdCases(draft, [0, 1], 2)).toEqual({ ok: false, error: 'limit' });
+		expect(await storage.readAll('prdAnalyses')).toEqual({ ok: true, value: [] });
+
+		const results = await Promise.all([
+			storage.savePrdCases(draft, [0], 2),
+			second.createCases([newCase('Checklist')], 2)
+		]);
+		expect(results.filter((item) => item.ok)).toHaveLength(1);
+		expect(results.find((item) => !item.ok)).toEqual({ ok: false, error: 'limit' });
+		const counts = await storage.countRecords();
+		expect(counts.ok && counts.value.testCases).toBe(CASES_MAX);
 	});
 });

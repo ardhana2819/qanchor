@@ -7,6 +7,7 @@ import { appOpened } from './helpers.ts';
 // src/lib/storage/backup.test.ts; this checks the page against real IndexedDB.
 
 interface Records {
+	prdAnalyses: Record<string, unknown>[];
 	endpoints: { networkId: string; url: string }[];
 	wallets: Record<string, unknown>[];
 	faucets: Record<string, unknown>[];
@@ -20,6 +21,7 @@ interface Records {
 }
 
 const STORES = [
+	'prdAnalyses',
 	'endpoints',
 	'wallets',
 	'faucets',
@@ -30,7 +32,15 @@ const STORES = [
 	'findings',
 	'screenshots'
 ] as const;
-const NO_QA = { testCases: [], runs: [], results: [], sessions: [], findings: [], screenshots: [] };
+const NO_QA = {
+	prdAnalyses: [],
+	testCases: [],
+	runs: [],
+	results: [],
+	sessions: [],
+	findings: [],
+	screenshots: []
+};
 
 const testCase = {
 	id: 'c1',
@@ -89,6 +99,7 @@ const wallet = (id: string, label: string) => ({
 });
 
 const STORED: Records = {
+	prdAnalyses: [],
 	endpoints: [],
 	wallets: Array.from({ length: 12 }, (_, i) => wallet(`s${i}`, `Stored ${i + 1}`)),
 	faucets: [
@@ -246,7 +257,7 @@ test('Export downloads every record with the schema version and the theme (FR-00
 
 	expect(download.suggestedFilename()).toMatch(/^qanchor-backup-\d{4}-\d{2}-\d{2}\.json$/);
 	const file = JSON.parse(await readFile((await download.path())!, 'utf8'));
-	expect(file).toMatchObject({ app: 'qanchor', schemaVersion: 4 });
+	expect(file).toMatchObject({ app: 'qanchor', schemaVersion: 5 });
 	expect(Date.parse(file.exportedAt)).not.toBeNaN();
 	const records = Object.fromEntries(STORES.map((name) => [name, file.data[name]])) as Records;
 	expect(sortById(records)).toEqual(sortById(STORED));
@@ -287,7 +298,7 @@ test('import shows stored-now against after-import counts, then replaces everyth
 
 	await expect(page.getByText('Import complete', { exact: true }).first()).toBeVisible();
 	await expect(page.getByRole('main')).toContainText(
-		'Imported 3 wallets, 1 endpoint override, 0 faucet links, 0 test cases, 0 test runs, 0 results, 0 sessions, 0 findings, 0 screenshots, and the theme setting.'
+		'Imported 3 wallets, 1 endpoint override, 0 faucet links, 0 PRD analyses, 0 test cases, 0 test runs, 0 results, 0 sessions, 0 findings, 0 screenshots, and the theme setting.'
 	);
 	expect(sortById(await readRecords(page))).toEqual(
 		sortById({
@@ -319,7 +330,7 @@ test('an export imports back to the same data (round trip)', async ({ page }) =>
 	await dialog(page).getByRole('button', { name: 'Replace all data' }).click();
 
 	await expect(page.getByRole('main')).toContainText(
-		'Imported 12 wallets, 0 endpoint overrides, 1 faucet link, 1 test case, 1 test run, 1 result'
+		'Imported 12 wallets, 0 endpoint overrides, 1 faucet link, 0 PRD analyses, 1 test case, 1 test run, 1 result'
 	);
 	expect(sortById(await readRecords(page))).toEqual(sortById(STORED));
 });
@@ -456,8 +467,8 @@ const BAD_FILES: [string, string, string][] = [
 	],
 	[
 		'qanchor-backup-2027-01-15.json',
-		JSON.stringify({ ...BACKUP, schemaVersion: 5 }),
-		'Unknown schema version 5. This backup comes from a newer version of QAnchor.'
+		JSON.stringify({ ...BACKUP, schemaVersion: 6 }),
+		'Unknown schema version 6. This backup comes from a newer version of QAnchor.'
 	],
 	[
 		'qanchor-backup-hand-edited.json',
@@ -572,4 +583,47 @@ test('the import confirmation has no WCAG 2.1 AA violations', async ({ page }) =
 	);
 
 	expect(await scan(page)).toEqual([]);
+});
+
+test('backup v5 restores PRD analysis and linked case excerpts (T-079, FR-165 AC-3)', async ({
+	page
+}) => {
+	const analysis = {
+		id: 'synthetic-prd:cases:2',
+		requirements: [{ id: 'R-01', statement: 'Review the fee', quote: 'Show the fee.' }],
+		questions: []
+	};
+	const linkedCase = {
+		...testCase,
+		provenance: {
+			analysisId: analysis.id,
+			draftKey: 'a'.repeat(64),
+			sources: [{ requirementId: 'R-01', quote: 'Show the fee.' }]
+		}
+	};
+	await openSettings(page, { ...STORED, prdAnalyses: [analysis], testCases: [linkedCase] });
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Export backup' }).click()
+	]);
+	const contents = await readFile((await download.path())!, 'utf8');
+	expect(JSON.parse(contents)).toMatchObject({
+		schemaVersion: 5,
+		data: { prdAnalyses: [analysis], testCases: [linkedCase] }
+	});
+
+	await chooseFile(page, 'legacy-v1.json', JSON.stringify(BACKUP));
+	await dialog(page).getByRole('button', { name: 'Replace all data' }).click();
+	await expect(page.getByText('Import complete', { exact: true }).first()).toBeVisible();
+	expect((await readRecords(page)).prdAnalyses).toEqual([]);
+
+	await chooseFile(page, 'prd-v5.json', contents);
+	await expect(dialog(page).getByRole('row').filter({ hasText: 'PRD analyses' })).toHaveText(
+		/PRD analyses\s*0\s*1/
+	);
+	await dialog(page).getByRole('button', { name: 'Replace all data' }).click();
+	await expect(page.getByTestId('settings-outcome')).toContainText('1 PRD analysis');
+	const restored = await readRecords(page);
+	expect(restored.prdAnalyses).toEqual([analysis]);
+	expect(restored.testCases).toEqual([linkedCase]);
 });
