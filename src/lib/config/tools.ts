@@ -97,6 +97,13 @@ export const tools: readonly ToolEntry[] = [
 		icon: 'cases'
 	},
 	{
+		route: '/generate',
+		name: 'Generate from PRD',
+		description: 'Review requirements, prepare ChatGPT prompts, and save source-linked test cases.',
+		group: 'QA',
+		icon: 'checklist'
+	},
+	{
 		route: '/runs',
 		name: 'Test runs',
 		description:

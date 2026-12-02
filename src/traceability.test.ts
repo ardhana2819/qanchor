@@ -78,3 +78,25 @@ describe('Phase 2 traceability', () => {
 		expect(untested(requirements)).toEqual([]);
 	});
 });
+
+describe('Phase 3 slice 3a traceability', () => {
+	const requirements = requirementsBetween(
+		'### 11.3 Functional requirements',
+		'### 11.4 Non-functional requirements'
+	).filter(({ title, id }) => !/^retired/i.test(title) && !['FR-166', 'FR-167'].includes(id));
+
+	it('reads the shipped slice 3a requirement list from the PRD', () => {
+		expect(requirements.map(({ id }) => id)).toEqual([
+			'FR-162',
+			'FR-163',
+			'FR-164',
+			'FR-165',
+			'FR-168',
+			'FR-169'
+		]);
+	});
+
+	it('names each shipped slice 3a requirement in at least one test', () => {
+		expect(untested(requirements)).toEqual([]);
+	});
+});
