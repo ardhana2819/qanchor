@@ -954,12 +954,14 @@ Status: the owner approved the two-slice scope and its change to manual ChatGPT 
 | Input | Initial limit |
 | --- | --- |
 | Reviewed source text | 12,000 UTF-16 code units |
+| PDF source file | 5 MiB and 50 pages |
+| DOCX source file | 2 MiB |
 | Raw pasted response, including surrounding whitespace or one code fence | 48,000 UTF-16 code units |
 | Parsed requirements, PM questions, or case drafts | 24 per collection |
 
 Use the raw paste size before parsing and the record limits before accepting a response. Show which limit was exceeded and offer the current draft for retry. For a longer PRD, suggest preparing separate sections. Phase 2 limits in section 10.5 apply to saveable cases. T-077 measured shorter fixtures and probed the validation cutoffs locally. T-078 implements the checks and T-080 verifies them in the UI.
 
-* **[VERIFY] Parser limits:** measure extractable PDFs and DOCX fixtures near the supported source limit, including text order and main-thread activity. Set the file size limit before final acceptance tests.
+* The 12,000-code-unit source limit also applies to extracted text. Reject over-limit files or text, keep the existing draft, and offer paste so the user can choose a smaller section. See the [T-081 parser evaluation](decisions.md#2026-12-02-t-081-local-document-parser-evaluation).
 * The approved retention and coverage flow is in design section 14.5. Architecture section 11.2 proposes how to represent its saved requirement snapshots and source links in backup and restore.
 
 ### 11.7 Out of scope (Phase 3)
