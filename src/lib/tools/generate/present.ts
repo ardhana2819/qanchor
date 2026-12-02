@@ -1,5 +1,43 @@
-import type { CaseIssue, ImportError } from '#lib/core/prd/contract.ts';
+import { SOURCE_MAX, type CaseIssue, type ImportError } from '#lib/core/prd/contract.ts';
+import { FILE_MAX, PDF_PAGE_MAX, prdFormat, type PrdFileError } from '#lib/core/prd/file-import.ts';
 import { errorsByField } from '#lib/tools/cases/draft.ts';
+
+export function fileImportMessage(error: PrdFileError, name: string): string {
+	const format = prdFormat(name);
+	switch (error) {
+		case 'format':
+			return 'Choose a valid PDF, DOCX, or UTF-8 Markdown file, or paste the text below.';
+		case 'size': {
+			const limit =
+				format === 'md'
+					? `${FILE_MAX.md.toLocaleString('en')} bytes`
+					: format === 'pdf'
+						? '5 MiB'
+						: '2 MiB';
+			return `This file exceeds ${limit}. Choose a smaller file or paste a section below.`;
+		}
+		case 'corrupt':
+			return 'This document could not be read. Try a new copy or paste the text below.';
+		case 'protected':
+			return format === 'pdf'
+				? 'This PDF is password-protected. Choose an unlocked copy or paste the text below.'
+				: 'This file may be password-protected or an older Word format. Choose an unlocked DOCX or paste the text below.';
+		case 'empty':
+			return format === 'pdf'
+				? 'No selectable text found in this PDF. Paste the text below.'
+				: 'No text found in this file. Choose another file or paste the text below.';
+		case 'pages':
+			return `This PDF exceeds ${PDF_PAGE_MAX} pages. Choose a smaller file or paste a section below.`;
+		case 'expanded':
+			return 'This DOCX expands beyond the import limit. Choose a smaller file or paste a section below.';
+		case 'text-limit':
+			return importMessage({ kind: 'source-too-long', max: SOURCE_MAX });
+		case 'timeout':
+			return 'This file took too long to read. Try a smaller file or paste a section below.';
+		case 'unavailable':
+			return 'File reading is unavailable. Try selecting the file again or paste the text below.';
+	}
+}
 
 export function importMessage(error: ImportError): string {
 	switch (error.kind) {

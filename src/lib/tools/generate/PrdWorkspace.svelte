@@ -13,6 +13,7 @@
 	} from '#lib/core/prd/draft.ts';
 	import type { TestCase } from '#lib/core/qa/types.ts';
 	import { TEXT_MAX } from '#lib/core/qa/validation.ts';
+	import { createPrdFileJobs } from '#lib/workers/prd-file-jobs.ts';
 	import { storage } from '#lib/state/storage.svelte.ts';
 	import { SAVE_ERRORS } from '#lib/tools/cases/present.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -24,7 +25,7 @@
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import PrdHandoff from './PrdHandoff.svelte';
 	import PrdResults from './PrdResults.svelte';
-	import { importMessage } from './present.ts';
+	import { fileImportMessage, importMessage } from './present.ts';
 
 	type Step = 'source' | 'requirements' | 'cases';
 	const steps: readonly { id: Step; label: string }[] = [
@@ -53,6 +54,13 @@
 	let discardOpen = $state(false);
 	let pendingUrl: URL | null = null;
 	let leaving = false;
+	const fileJobs = createPrdFileJobs();
+	let fileInput = $state<HTMLInputElement>();
+	let filePending = $state(false);
+	let fileStatus = $state('');
+	let fileError = $state('');
+	let fileErrorBox = $state<HTMLDivElement>();
+	let fileRevision = 0;
 
 	const analysis = $derived(currentAnalysis(draft));
 	const allCases = $derived(draft.cases?.value ?? []);
@@ -66,6 +74,7 @@
 	onMount(() => {
 		draft = createPrdDraft(crypto.randomUUID());
 		ready = true;
+		return cancelFileImport;
 	});
 
 	beforeNavigate((nav) => {
@@ -80,6 +89,7 @@
 		if (!pendingUrl) return;
 		leaving = true;
 		discardOpen = false;
+		cancelFileImport();
 		try {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit supplied the resolved URL.
 			await goto(pendingUrl);
@@ -89,6 +99,7 @@
 	}
 
 	async function go(next: Step): Promise<void> {
+		if (step === 'source' && next !== 'source' && filePending) cancelFileImport();
 		step = next;
 		await tick();
 		heading?.focus();
@@ -98,6 +109,43 @@
 		draft = updatePrdSource(draft, source);
 		analysisError = '';
 		editing = null;
+	}
+
+	function cancelFileImport(): void {
+		fileJobs.cancel();
+		fileRevision++;
+		filePending = false;
+		fileStatus = '';
+		fileError = '';
+	}
+
+	function editSource(source: string): void {
+		cancelFileImport();
+		changeSource(source);
+	}
+
+	async function chooseFile(input: HTMLInputElement): Promise<void> {
+		const file = input.files?.[0];
+		if (!file) return;
+		input.value = '';
+		const revision = ++fileRevision;
+		filePending = true;
+		fileStatus = `Reading ${file.name}…`;
+		fileError = '';
+		const result = await fileJobs.read(file);
+		if (revision !== fileRevision || !result) return;
+		filePending = false;
+		if (result.ok) {
+			changeSource(result.value);
+			fileStatus = `Read ${file.name}. Review the extracted text below.`;
+			return;
+		}
+		fileStatus = '';
+		fileError = fileImportMessage(result.error, file.name);
+		await tick();
+		if (revision === fileRevision && !discardOpen) {
+			fileErrorBox?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+		}
 	}
 
 	function accept(stage: Stage): void {
@@ -223,12 +271,34 @@
 	<h2 tabindex="-1" bind:this={heading}>Source</h2>
 	<div class="source-panel">
 		<div class="source-input">
+			<div class="choose-file">
+				<input
+					type="file"
+					accept=".pdf,.docx,.md,.markdown"
+					aria-label="PRD file"
+					hidden
+					bind:this={fileInput}
+					onchange={(event) => chooseFile(event.currentTarget)}
+				/>
+				<Button
+					disabled={!ready}
+					aria-describedby={`${uid}-file-formats`}
+					onclick={() => fileInput?.click()}>Choose file</Button
+				>
+				<span id={`${uid}-file-formats`}>PDF, DOCX, or Markdown</span>
+			</div>
+			<p class="file-status" class:visually-hidden={!fileStatus} role="status">{fileStatus}</p>
+			{#if fileError}
+				<div bind:this={fileErrorBox}>
+					<Callout variant="danger" role="alert">{fileError}</Callout>
+				</div>
+			{/if}
 			<Field
 				label="PRD text or Markdown"
 				error={analysisPrompt && !analysisPrompt.ok && draft.source.trim()
 					? importMessage(analysisPrompt.error)
 					: undefined}
-				hint="Paste and review the text you want to include in the prompt."
+				hint="Paste or review the text you want to include in the prompt."
 			>
 				{#snippet children(control)}
 					<Textarea
@@ -237,7 +307,7 @@
 						rows={7}
 						grow
 						value={draft.source}
-						oninput={(event) => changeSource(event.currentTarget.value)}
+						oninput={(event) => editSource(event.currentTarget.value)}
 					/>
 				{/snippet}
 			</Field>
@@ -417,11 +487,28 @@
 		font-size: var(--text-md);
 	}
 	.source-input {
+		display: grid;
+		gap: var(--space-3);
 		padding: var(--space-4);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		box-shadow: var(--shadow-panel);
+	}
+	.choose-file {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+	.choose-file span,
+	.file-status {
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+	.file-status {
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 	.source-panel,
 	.results {

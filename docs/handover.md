@@ -57,4 +57,4 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-The next task is **T-082**, connecting PDF, DOCX, and Markdown import to the Source panel. Start after the T-081 PR is merged and the owner confirms. Use the [parser evaluation](decisions.md#2026-12-02-t-081-local-document-parser-evaluation), the [initial limits](prd.md#116-initial-prompt-and-import-limits), and the [Phase 3 implementation plan](plan.md#phase-3-implementation).
+The next task is **T-083**, adding the Coverage panel and the handoff to New run. Start after the T-082 PR is merged and the owner confirms. Use [FR-167](prd.md#113-functional-requirements), the [coverage journey](design.md#142-j-9-review-a-prd-save-test-cases-and-run-them), and the [Phase 3 implementation plan](plan.md#phase-3-implementation).

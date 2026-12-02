@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+import { pdfAssets } from './scripts/pdf-assets.ts';
 
 // SvelteKit hashes only the inline scripts it generates itself. The theme script in
 // src/app.html is ours, so its hash is computed here from that file (ADR-007, T-004).
@@ -23,7 +24,9 @@ const commitId = process.env.CF_PAGES_COMMIT_SHA?.slice(0, 7) || 'dev';
 
 export default defineConfig({
 	define: { __COMMIT_ID__: JSON.stringify(commitId) },
+	worker: { format: 'es' },
 	plugins: [
+		pdfAssets(),
 		sveltekit({
 			compilerOptions: {
 				// Runes mode everywhere except dependencies (ADR-002).
