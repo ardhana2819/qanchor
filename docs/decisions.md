@@ -23,6 +23,13 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-02: T-080 PRD generator workspace (slice 3a)
+
+* Add the prerendered `/generate` tool under QA. It keeps the source and pasted responses in route-local state, permits review of stale results, and warns before leaving with a draft. Analysis and test case prompts have separate paste fields and revision checks.
+* Reuse the shared clipboard write with an inline fallback for the PRD prompt. On clipboard failure the preview receives focus and remains selectable. The common shell clipboard dialog retains its behaviour for other tools.
+* Review eligible cases and save the selected batch through IndexedDB. A successful save shows the case key on each mapped row, including identical selections that refer to one saved record. Case edits show the stored requirement wording and quote when a source link exists.
+* Coverage, run preselection, and file upload are scheduled in slice 3b. The PRD workflow sends no AI requests from QAnchor.
+
 ### 2026-12-02: T-079 PRD analysis storage and backup v5
 
 * IndexedDB v5 adds the `prdAnalyses` store and two case indexes for analysis lookup and draft identity. Existing cases have no provenance. Standard case edits preserve the latest stored provenance and stop if another tab deleted the case. Deleting a last linked case deletes its snapshot in the same transaction and keeps any run snapshots.

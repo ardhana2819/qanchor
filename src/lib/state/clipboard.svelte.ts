@@ -16,13 +16,19 @@ class ClipboardState {
 	 * Copies the exact value, with nothing added, and toasts `message` (design section 7, e.g.
 	 * "Copied as Markdown"). Returns whether the clipboard took it.
 	 */
-	async copy(value: string, message = 'Copied'): Promise<boolean> {
+	async copy(
+		value: string,
+		message = 'Copied',
+		fallback: 'dialog' | 'inline' = 'dialog'
+	): Promise<boolean> {
 		try {
 			await navigator.clipboard.writeText(value);
 		} catch {
 			// navigator.clipboard is undefined outside secure contexts, so that lands here too.
-			this.value = value;
-			this.failed = true;
+			if (fallback === 'dialog') {
+				this.value = value;
+				this.failed = true;
+			}
 			return false;
 		}
 		notify.showToast(message);

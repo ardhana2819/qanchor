@@ -30,6 +30,7 @@
 		SAVE_ERRORS
 	} from './present.ts';
 	import StepsEditor from './StepsEditor.svelte';
+	import PrdSource from './PrdSource.svelte';
 
 	// Test case editor (design 13.3 P2-02; FR-100, FR-102). `/cases/new` and `/cases/edit?id=`;
 	// the ID is read after mount (T-047), so the prerendered page holds only the loading state.
@@ -323,6 +324,7 @@
 				{/snippet}
 			</FooterBar>
 		</FormPanel>
+		{#if record?.provenance}<PrdSource provenance={record.provenance} />{/if}
 	</div>
 {/if}
 

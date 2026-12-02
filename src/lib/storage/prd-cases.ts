@@ -6,6 +6,7 @@ import type { NewCase } from './db.ts';
 export interface PrdCaseBatch {
 	snapshot: PrdAnalysisSnapshot;
 	fields: (NewCase & { provenance: PrdCaseProvenance })[];
+	selectedKeys: string[];
 }
 
 export interface SavedPrdAnalysis {
@@ -49,6 +50,7 @@ export async function preparePrdBatch(
 	);
 	return {
 		snapshot: { id: analysisId, ...analysis },
+		selectedKeys: fields.map((item) => item.provenance.draftKey),
 		fields: [...new Map(fields.map((item) => [item.provenance.draftKey, item])).values()]
 	};
 }

@@ -5,6 +5,7 @@ import {
 	type StoreKey,
 	type StoreValue
 } from 'idb';
+import type { PrdAnalysisSnapshot } from '#lib/core/prd/contract.ts';
 import type { PrdDraft } from '#lib/core/prd/draft.ts';
 import { CASES_MAX } from '#lib/core/qa/validation.ts';
 import { checkCount, screenshotMeta, SCREENSHOTS_MAX } from '#lib/core/qa/screenshots.ts';
@@ -82,6 +83,7 @@ export interface Storage {
 		now: number
 	): Promise<Result<TestCase[], PrdCaseWriteError>>;
 	readPrdAnalysis(id: string): Promise<Result<SavedPrdAnalysis | null, StorageErrorCode>>;
+	readPrdSnapshot(id: string): Promise<Result<PrdAnalysisSnapshot | null, StorageErrorCode>>;
 	/**
 	 * Saves a result with the screenshots added before it was first saved (plan finding F-7), in
 	 * one transaction: the result's screenshot count, the limit check, and the writes happen
@@ -242,9 +244,19 @@ function wrap(db: IDBPDatabase<QAnchorDB>): Storage {
 			try {
 				const { preparePrdBatch } = await import('./prd-cases.ts');
 				const batch = await preparePrdBatch(draft, selected);
-				return batch
-					? await writeCases(batch.fields, now, batch.snapshot)
-					: err('invalid-selection');
+				if (!batch) return err('invalid-selection');
+				const written = await writeCases(batch.fields, now, batch.snapshot);
+				if (!written.ok) return written;
+				const saved = new Map(written.value.map((item) => [item.provenance!.draftKey, item]));
+				return ok(batch.selectedKeys.map((key) => saved.get(key)!));
+			} catch (error) {
+				return err(classify(error));
+			}
+		},
+
+		async readPrdSnapshot(id) {
+			try {
+				return ok((await db.get('prdAnalyses', id)) ?? null);
 			} catch (error) {
 				return err(classify(error));
 			}
