@@ -1,3 +1,12 @@
+import {
+	RECORDS_MAX,
+	SOURCE_MAX,
+	type CaseSource,
+	type PmQuestion,
+	type PrdAnalysisSnapshot,
+	type PrdCaseProvenance,
+	type Requirement
+} from '#lib/core/prd/contract.ts';
 import { networkById } from '#lib/config/networks.ts';
 import { parseEndpointUrl } from '#lib/core/endpoint-url.ts';
 import { formatKey } from '#lib/core/qa/keys.ts';
@@ -28,6 +37,8 @@ import {
 } from '#lib/core/qa/types.ts';
 import {
 	caseErrors,
+	CASES_MAX,
+	TEXT_MAX,
 	findingErrors,
 	resultErrors,
 	runErrors,
@@ -37,7 +48,7 @@ import {
 } from '#lib/core/qa/validation.ts';
 import { err, ok, type Result } from '#lib/core/result.ts';
 import type { ThemePreference } from '#lib/state/theme.svelte.ts';
-import type { EndpointOverride, Faucet, Wallet } from './schema.ts';
+import type { EndpointOverride, Faucet, StoredRecords, Wallet } from './schema.ts';
 
 // The backup file (FR-003, docs/architecture.md section 3.2) and its hand-written import guards
 // (ADR-008). Guards build fresh records from known fields only, so unknown fields in a file are
@@ -48,22 +59,13 @@ export const APP_ID = 'qanchor';
 /**
  * The backup format version, the file's `schemaVersion`. It follows the database schema only
  * when the backup content changes. Version 2 adds test cases, runs, and results (FR-091 AC-2),
- * version 3 screenshots, version 4 sessions and findings; older files are upgraded in memory by
+ * version 3 screenshots, version 4 sessions and findings, and version 5 PRD snapshots; older files are upgraded in memory by
  * UPGRADES (AC-3).
  */
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 
-export interface BackupData {
+export interface BackupData extends StoredRecords {
 	settings: { theme: ThemePreference };
-	endpoints: EndpointOverride[];
-	wallets: Wallet[];
-	faucets: Faucet[];
-	testCases: TestCase[];
-	runs: Run[];
-	results: TestResult[];
-	sessions: Session[];
-	findings: Finding[];
-	screenshots: Screenshot[];
 }
 
 /** A screenshot as the file carries it: the image as base64, and no size, which the bytes give. */
@@ -343,7 +345,11 @@ const testCaseGuard: Guard<TestCase> = (value, name) => {
 		createdAt: () => time(value, 'createdAt', name),
 		updatedAt: () => time(value, 'updatedAt', name)
 	});
-	return times.ok ? ok({ ...shared.value, ...times.value }) : times;
+	if (!times.ok) return times;
+	const record = { ...shared.value, ...times.value };
+	if (value.provenance === undefined) return ok(record);
+	const provenance = provenanceGuard(value.provenance, name);
+	return provenance.ok ? ok({ ...record, provenance: provenance.value }) : provenance;
 };
 
 const runGuard: Guard<Run> = (value, name) => {
@@ -652,6 +658,114 @@ function ownerLabel(owner: ScreenshotOwner, runNames: ReadonlyMap<string, string
 	return ` ("${formatKey(owner[2])}")${run === undefined ? '' : ` in run "${run}"`}`;
 }
 
+// ---- PRD snapshots and case links (backup v5) --------------------------------------------------
+
+function boundedText(
+	record: Shape,
+	key: string,
+	name: string,
+	max: number
+): Result<string, string> {
+	const field = text(record, key, name);
+	if (!field.ok) return field;
+	return field.value.length <= max
+		? field
+		: err(`${name} has a ${key} longer than ${max} characters.`);
+}
+
+const caseSourceGuard: Guard<CaseSource> = (value, name) =>
+	isObject(value)
+		? fields<CaseSource>({
+				requirementId: () => text(value, 'requirementId', name),
+				quote: () => boundedText(value, 'quote', name, SOURCE_MAX)
+			})
+		: err(`${name} is not a record.`);
+
+const requirementGuard: Guard<Requirement> = (value, name) =>
+	isObject(value)
+		? fields<Requirement>({
+				id: () => text(value, 'id', name),
+				statement: () => boundedText(value, 'statement', name, TEXT_MAX),
+				quote: () => boundedText(value, 'quote', name, SOURCE_MAX)
+			})
+		: err(`${name} is not a record.`);
+
+const questionGuard: Guard<PmQuestion> = (value, name) =>
+	isObject(value)
+		? fields<PmQuestion>({
+				requirementId: () => text(value, 'requirementId', name),
+				question: () => boundedText(value, 'question', name, TEXT_MAX)
+			})
+		: err(`${name} is not a record.`);
+
+const provenanceGuard: Guard<PrdCaseProvenance> = (value, name) => {
+	if (!isObject(value)) return err(`${name} has invalid PRD provenance.`);
+	if (typeof value.draftKey !== 'string' || !/^[a-f0-9]{64}$/u.test(value.draftKey)) {
+		return err(`${name} has no valid PRD draft key.`);
+	}
+	const analysisId = text(value, 'analysisId', name);
+	if (!analysisId.ok) return analysisId;
+	const sources = list(value.sources, `${name}, PRD source`, 'sources', caseSourceGuard);
+	if (!sources.ok) return sources;
+	if (sources.value.length === 0) return err(`${name} has no PRD sources.`);
+	return ok({ analysisId: analysisId.value, draftKey: value.draftKey, sources: sources.value });
+};
+
+const analysisGuard: Guard<PrdAnalysisSnapshot> = (value, name) => {
+	if (!isObject(value)) return err(`${name} is not a record.`);
+	if (
+		!Array.isArray(value.requirements) ||
+		value.requirements.length < 1 ||
+		value.requirements.length > RECORDS_MAX ||
+		!Array.isArray(value.questions) ||
+		value.questions.length > RECORDS_MAX
+	) {
+		return err(`${name} has an invalid number of requirements or questions.`);
+	}
+	const snapshot = fields<PrdAnalysisSnapshot>({
+		id: () => text(value, 'id', name),
+		requirements: () =>
+			list(value.requirements, `${name}, requirement`, 'requirements', requirementGuard),
+		questions: () => list(value.questions, `${name}, question`, 'questions', questionGuard)
+	});
+	if (!snapshot.ok) return snapshot;
+	const ids = new Set(snapshot.value.requirements.map((item) => item.id));
+	if (ids.size !== snapshot.value.requirements.length)
+		return err(`${name} has duplicate requirement IDs.`);
+	if (snapshot.value.questions.some((item) => !ids.has(item.requirementId))) {
+		return err(`${name} has a question for an unknown requirement.`);
+	}
+	return snapshot;
+};
+
+function checkPrdLinks(snapshots: PrdAnalysisSnapshot[], cases: TestCase[]): string | null {
+	const requirements = new Map(
+		snapshots.map((item) => [
+			item.id,
+			new Set(item.requirements.map((requirement) => requirement.id))
+		])
+	);
+	if (requirements.size !== snapshots.length) return 'The file has duplicate PRD analysis IDs.';
+	const used = new Set<string>();
+	const draftKeys = new Set<string>();
+	for (const item of cases) {
+		const provenance = item.provenance;
+		if (!provenance) continue;
+		const ids = requirements.get(provenance.analysisId);
+		const label = formatKey(item.number);
+		if (!ids) return `${label} belongs to no PRD analysis in the file.`;
+		if (provenance.sources.some((source) => !ids.has(source.requirementId))) {
+			return `${label} links to an unknown PRD requirement.`;
+		}
+		if (draftKeys.has(provenance.draftKey)) return `${label} has a duplicate PRD draft key.`;
+		draftKeys.add(provenance.draftKey);
+		used.add(provenance.analysisId);
+	}
+	return used.size === snapshots.length
+		? null
+		: 'The file has a PRD analysis with no linked test case.';
+}
+
 // ---- Version steps (plan note N-1) --------------------------------------------------------------
 
 /**
@@ -662,7 +776,19 @@ function ownerLabel(owner: ScreenshotOwner, runNames: ReadonlyMap<string, string
 export const UPGRADES: Readonly<Record<number, (data: Shape) => Shape>> = {
 	2: (data) => ({ ...data, testCases: [], runs: [], results: [] }),
 	3: (data) => ({ ...data, screenshots: [] }),
-	4: (data) => ({ ...data, sessions: [], findings: [] })
+	4: (data) => ({ ...data, sessions: [], findings: [] }),
+	5: (data) => ({
+		...data,
+		prdAnalyses: [],
+		testCases: Array.isArray(data.testCases)
+			? data.testCases.map((item: unknown) => {
+					if (!isObject(item) || !Object.hasOwn(item, 'provenance')) return item;
+					const record = { ...item };
+					delete record.provenance;
+					return record;
+				})
+			: data.testCases
+	})
 };
 
 /** Brings a file's data from `version` to BACKUP_VERSION. */
@@ -706,8 +832,18 @@ export function parseBackup(json: string): Result<BackupFile, ImportError> {
 		faucets: () => list(data.faucets, 'Faucet link', 'faucets', faucetGuard)
 	});
 	if (!checked.ok) return err({ code: 'invalid', detail: checked.error });
+	if (Array.isArray(data.testCases) && data.testCases.length > CASES_MAX) {
+		return err({ code: 'invalid', detail: `The file has more than ${CASES_MAX} test cases.` });
+	}
 	const phase2 = phase2Lists(data);
 	if (!phase2.ok) return err({ code: 'invalid', detail: phase2.error });
+	if (Array.isArray(data.prdAnalyses) && data.prdAnalyses.length > phase2.value.testCases.length) {
+		return err({ code: 'invalid', detail: 'The file has more PRD analyses than test cases.' });
+	}
+	const analyses = list(data.prdAnalyses, 'PRD analysis', 'prdAnalyses', analysisGuard);
+	if (!analyses.ok) return err({ code: 'invalid', detail: analyses.error });
+	const prdProblem = checkPrdLinks(analyses.value, phase2.value.testCases);
+	if (prdProblem) return err({ code: 'invalid', detail: prdProblem });
 	const sessions = sessionLists(data);
 	if (!sessions.ok) return err({ code: 'invalid', detail: sessions.error });
 	const screenshots = list(
@@ -733,7 +869,8 @@ export function parseBackup(json: string): Result<BackupFile, ImportError> {
 			...checked.value,
 			...phase2.value,
 			...sessions.value,
-			screenshots: screenshots.value
+			screenshots: screenshots.value,
+			prdAnalyses: analyses.value
 		}
 	});
 }

@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-02: T-079 PRD analysis storage and backup v5
+
+* IndexedDB v5 adds the `prdAnalyses` store and two case indexes for analysis lookup and draft identity. Existing cases have no provenance. Standard case edits preserve the latest stored provenance and stop if another tab deleted the case. Deleting a last linked case deletes its snapshot in the same transaction and keeps any run snapshots.
+* Save selected, current, eligible drafts through the existing case allocation transaction. An analysis revision is immutable after its first save. A SHA-256 key over the revision, case fields, and verified excerpts makes retries and reordered imports idempotent. Concurrent writes share the existing 5,000-case capacity in IndexedDB. The case counter and analysis writes roll back together.
+* Backup v5 carries validated analysis and source records. Upgrades from v1–v4 carry no PRD provenance. The importer rejects dangling links, duplicate analysis or draft keys, and invalid bounds before replacing IndexedDB. Settings includes the analysis count. Prompt generation and case review UI ship in T-080.
+
 ### 2026-12-01: T-078 local ChatGPT prompt and result validation
 
 * Add the pure `lib/core/prd` draft workflow. It renders the approved manual prompts, checks JSON stage and revision, and validates pasted records without network, storage, or UI dependencies. The draft ID is supplied by the route when it opens.

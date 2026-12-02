@@ -46,6 +46,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
 		// Findings have their own store so two tabs adding to one session keep both (EC-033).
 		const findings = db.createObjectStore('findings', { keyPath: 'id' });
 		findings.createIndex('bySession', 'sessionId');
+	},
+	5: (db, transaction) => {
+		db.createObjectStore('prdAnalyses', { keyPath: 'id' });
+		const cases = transaction.objectStore('testCases');
+		cases.createIndex('byAnalysis', 'provenance.analysisId');
+		cases.createIndex('byDraftKey', 'provenance.draftKey', { unique: true });
 	}
 };
 

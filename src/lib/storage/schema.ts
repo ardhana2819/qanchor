@@ -1,3 +1,4 @@
+import type { PrdAnalysisSnapshot } from '#lib/core/prd/contract.ts';
 import type { DBSchema } from 'idb';
 import type {
 	Finding,
@@ -8,11 +9,11 @@ import type {
 	TestResult
 } from '#lib/core/qa/types.ts';
 
-// IndexedDB schema v4 (docs/architecture.md section 3.1, ADR-014, ADR-015, plan findings F-8, F-14). No store and no
+// IndexedDB schema v5 (docs/architecture.md section 3.1, ADR-014, ADR-015, plan findings F-8, F-14). No store and no
 // field holds a private key or mnemonic (FR-071 AC-2, NFR-012).
 
 export const DB_NAME = 'qanchor';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 /** A user override of a network's default endpoint; defaults live in code (FR-041). */
 export interface EndpointOverride {
@@ -50,7 +51,12 @@ export interface QAnchorDB extends DBSchema {
 	endpoints: { key: string; value: EndpointOverride };
 	wallets: { key: string; value: Wallet; indexes: { byNetworkAddress: [string, string] } };
 	faucets: { key: string; value: Faucet };
-	testCases: { key: string; value: TestCase; indexes: { byNumber: number } };
+	prdAnalyses: { key: string; value: PrdAnalysisSnapshot };
+	testCases: {
+		key: string;
+		value: TestCase;
+		indexes: { byNumber: number; byAnalysis: string; byDraftKey: string };
+	};
 	runs: { key: string; value: Run };
 	results: { key: [string, number]; value: TestResult };
 	meta: { key: string; value: CaseCounter };
@@ -67,6 +73,7 @@ export type StoreName =
 	| 'endpoints'
 	| 'wallets'
 	| 'faucets'
+	| 'prdAnalyses'
 	| 'testCases'
 	| 'runs'
 	| 'results'
@@ -85,6 +92,7 @@ export const BACKUP_STORE_NAMES: readonly BackupStoreName[] = [
 	'endpoints',
 	'wallets',
 	'faucets',
+	'prdAnalyses',
 	'testCases',
 	'runs',
 	'results',
@@ -98,6 +106,7 @@ export interface StoredRecords {
 	endpoints: EndpointOverride[];
 	wallets: Wallet[];
 	faucets: Faucet[];
+	prdAnalyses: PrdAnalysisSnapshot[];
 	testCases: TestCase[];
 	runs: Run[];
 	results: TestResult[];

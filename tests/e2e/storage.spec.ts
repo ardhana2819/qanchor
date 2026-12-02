@@ -28,11 +28,12 @@ function rawOpen(page: Page, version?: number) {
 	);
 }
 
-const V4_STORES = [
+const V5_STORES = [
 	'endpoints',
 	'faucets',
 	'findings',
 	'meta',
+	'prdAnalyses',
 	'results',
 	'runs',
 	'screenshots',
@@ -63,11 +64,11 @@ function storeCounts(page: Page) {
 	);
 }
 
-test('a normal visit opens schema v4 and shows no banner', async ({ page }) => {
+test('a normal visit opens schema v5 and shows no banner', async ({ page }) => {
 	await page.goto('/');
 	await appOpened(page);
 
-	expect(await rawOpen(page)).toEqual({ version: 4, stores: V4_STORES });
+	expect(await rawOpen(page)).toEqual({ version: 5, stores: V5_STORES });
 	await expect(unavailableBanner(page)).toBeHidden();
 	await expect(outdatedBanner(page)).toBeHidden();
 });
@@ -137,7 +138,7 @@ test('a schema upgrade in another tab asks this tab to reload (EC-003)', async (
 	const other = await context.newPage();
 	await other.goto('/');
 	// The other tab only completes its upgrade if this tab closes its connection.
-	expect(await rawOpen(other, 5)).toMatchObject({ version: 5 });
+	expect(await rawOpen(other, 6)).toMatchObject({ version: 6 });
 
 	await expect(outdatedBanner(page)).toBeVisible();
 	await expect(page.getByText('Reload this tab to keep saving your changes.')).toBeVisible();
@@ -147,7 +148,7 @@ test('a schema upgrade in another tab asks this tab to reload (EC-003)', async (
 	]);
 });
 
-test('a v1 database from Phase 1 upgrades to v4 with every record kept (FR-091 AC-1)', async ({
+test('a v1 database from Phase 1 upgrades to v5 with every record kept (FR-091 AC-1)', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -203,11 +204,12 @@ test('a v1 database from Phase 1 upgrades to v4 with every record kept (FR-091 A
 	await page.goto('/wallets');
 	await expect(page.getByText('QA main').first()).toBeVisible();
 
-	expect(await rawOpen(page)).toEqual({ version: 4, stores: V4_STORES });
+	expect(await rawOpen(page)).toEqual({ version: 5, stores: V5_STORES });
 	expect(await storeCounts(page)).toEqual({
 		endpoints: 1,
 		faucets: 1,
 		meta: 0,
+		prdAnalyses: 0,
 		results: 0,
 		runs: 0,
 		screenshots: 0,
@@ -218,7 +220,7 @@ test('a v1 database from Phase 1 upgrades to v4 with every record kept (FR-091 A
 	});
 });
 
-test('a v2 database from slice 2a upgrades to v4 with every record kept (NFR-016)', async ({
+test('a v2 database from slice 2a upgrades to v5 with every record kept (NFR-016)', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -313,11 +315,12 @@ test('a v2 database from slice 2a upgrades to v4 with every record kept (NFR-016
 	await page.goto('/runs');
 	await expect(page.getByRole('link', { name: 'Upgrade smoke' })).toBeVisible();
 
-	expect(await rawOpen(page)).toEqual({ version: 4, stores: V4_STORES });
+	expect(await rawOpen(page)).toEqual({ version: 5, stores: V5_STORES });
 	expect(await storeCounts(page)).toEqual({
 		endpoints: 1,
 		faucets: 1,
 		meta: 1,
+		prdAnalyses: 0,
 		results: 1,
 		runs: 1,
 		screenshots: 0,
@@ -328,7 +331,7 @@ test('a v2 database from slice 2a upgrades to v4 with every record kept (NFR-016
 	});
 });
 
-test('a v3 database from slice 2b upgrades to v4 with its screenshots kept (NFR-016)', async ({
+test('a v3 database from slice 2b upgrades to v5 with its screenshots kept (NFR-016)', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -413,7 +416,7 @@ test('a v3 database from slice 2b upgrades to v4 with its screenshots kept (NFR-
 	await page.goto('/runs');
 	await expect(page.getByRole('link', { name: 'Slice 2b run' })).toBeVisible();
 
-	expect(await rawOpen(page)).toEqual({ version: 4, stores: V4_STORES });
+	expect(await rawOpen(page)).toEqual({ version: 5, stores: V5_STORES });
 	expect(await storeCounts(page)).toMatchObject({
 		runs: 1,
 		results: 1,

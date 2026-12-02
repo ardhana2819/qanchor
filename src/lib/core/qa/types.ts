@@ -1,3 +1,4 @@
+import type { PrdCaseProvenance } from '../prd/contract.ts';
 import type { ScreenshotType } from './screenshots.ts';
 
 // Records of the QA features (PRD section 10, ADR-015, architecture section 3.1 schema v3).
@@ -32,6 +33,7 @@ export interface TestCase {
 	expected: string;
 	tags: string[];
 	priority: Priority;
+	provenance?: PrdCaseProvenance;
 	createdAt: number;
 	updatedAt: number;
 }

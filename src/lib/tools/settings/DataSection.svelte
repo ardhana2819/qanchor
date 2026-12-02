@@ -203,6 +203,7 @@
 			many: 'endpoint overrides'
 		},
 		{ label: 'Faucet links', key: 'faucets', one: 'faucet link', many: 'faucet links' },
+		{ label: 'PRD analyses', key: 'prdAnalyses', one: 'PRD analysis', many: 'PRD analyses' },
 		{ label: 'Test cases', key: 'testCases', one: 'test case', many: 'test cases' },
 		{ label: 'Test runs', key: 'runs', one: 'test run', many: 'test runs' },
 		{ label: 'Results', key: 'results', one: 'result', many: 'results' },
