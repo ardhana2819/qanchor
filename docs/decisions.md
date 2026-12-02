@@ -23,6 +23,13 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-02: T-082 local PRD file import
+
+* Open PDF, DOCX, or UTF-8 Markdown from Source and place editable text in the existing draft. Load only the selected PDF or DOCX worker. Markdown decoding has a 48,003-byte input limit, including an optional BOM. Preserve Markdown whitespace and normalize line endings for the source field.
+* The PDF worker reads one page at a time and fetches bundled character maps and fonts from the same origin. The DOCX worker checks actual ZIP expansion with JSZip before Mammoth extracts plain text. The DOCX decoded limit is 16 MiB. Terminate a worker after its result or a 10-second timeout.
+* A newer selection, manual source edit, or leaving Source while it is reading cancels the previous import. An error keeps the current draft and offers the existing paste workflow. A successful text change uses the same revision rules as a manual edit.
+* In three local Chromium runs per format against the built Source panel, the near-limit T-081 fixtures finished in 179–182 ms for PDF and 98–180 ms for DOCX. No main-thread long tasks were observed during those imports. The initial bundle remained 50.87 KB gzip. The PDF worker scripts totalled about 512 KB gzip and the DOCX worker about 95 KB gzip, loaded after the matching file is picked.
+
 ### 2026-12-02: T-081 local document parser evaluation
 
 * Use initial source limits of 5 MiB and 50 pages for PDF, 2 MiB for DOCX, and the existing 12,000 UTF-16 code units for extracted text. The spike used a production-mode Vite build served locally with the CSP from QAnchor's static build. It ran PDF.js 6.5.438 and Mammoth 1.13.0 in format-specific module workers. It transferred file bytes to the selected worker and returned only bounded plain text or a failure.

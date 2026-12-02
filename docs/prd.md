@@ -955,7 +955,8 @@ Status: the owner approved the two-slice scope and its change to manual ChatGPT 
 | --- | --- |
 | Reviewed source text | 12,000 UTF-16 code units |
 | PDF source file | 5 MiB and 50 pages |
-| DOCX source file | 2 MiB |
+| DOCX source file | 2 MiB compressed and 16 MiB total decoded ZIP entries |
+| Markdown source file | 48,003 bytes, UTF-8 with optional BOM |
 | Raw pasted response, including surrounding whitespace or one code fence | 48,000 UTF-16 code units |
 | Parsed requirements, PM questions, or case drafts | 24 per collection |
 
