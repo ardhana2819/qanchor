@@ -190,6 +190,7 @@ test.describe('Test runs list (FR-113)', () => {
 		const qa = page.getByRole('navigation', { name: 'Main' }).getByRole('region', { name: 'QA' });
 		await expect(qa.getByRole('link')).toHaveText([
 			'Test cases',
+			'Generate from PRD',
 			'Test runs',
 			'Sessions',
 			'Releases'
