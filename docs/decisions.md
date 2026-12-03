@@ -23,6 +23,13 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-03: T-088 Phase 4 release verification
+
+* Extend the automated requirement check to FR-170 through FR-172. The built app passed all 57 targeted E2E checks in Chromium, Firefox, and WebKit, including demo isolation, backup export, and the existing PRD generator and file import flows. The local unit suite passed all 1,671 tests.
+* Verified J-13 on production build `f5c987a` in an isolated Chrome session. The simulated failure at exactly 50 USDT produced a demo bug report and reset returned to Source. The direct demo used only same-origin GETs and opened no IndexedDB database. The local static build measured 51.35 KB gzip initial JS on `/` and 70.75 KB on `/demo`.
+* Lighthouse 13.7.0 desktop measured a Performance score of 100 and total blocking time of 0 ms in each of three production runs per route. LCP was 251–253 ms on `/` and 256–277 ms on `/demo` (rounded). On Chrome 158, 10-second idle samples issued zero requests. Source and Coverage used 24.67 ms and 9.77 ms of renderer task time and 2.80 MiB and 3.15 MiB of JS heap after forced GC, respectively.
+* The production sample concurrent with local tests recorded main-thread long tasks of 153 and 199 ms. Three isolated repeats recorded no tasks of 50 ms or more. These are lab samples on one machine.
+
 ### 2026-12-03: T-087 demo integration
 
 * Keep Coverage read-only and put the run checklist below it so a case linked to several requirements has one selection control. On narrow screens, stack the requirement and its linked cases. Returning to a run with the same selection resumes the current simulation.
