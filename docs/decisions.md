@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-03: T-084 Phase 3 verification
+
+* Extend traceability to all eight shipped Phase 3 functional requirements (FR-162 through FR-169). The browser suite covers J-9 from PRD import to a failed run result and bug report, zero requests during 10 seconds of idle Source and saved Coverage, and only same-origin requests without uploads throughout J-9. Markup-like pasted content stays literal through review and backup restore. Backups keep saved requirements and verified quotes while omitting unsaved source and response content.
+* Verified J-9 and the backup round trip with synthetic data in isolated Chromium sessions on production build `01d7563`. The static build's initial JS was 50.92 KB gzip against the 80 KB budget. Lighthouse 13.7.0 desktop scored 100 on each of three runs per page. LCP ranged from 245–335 ms on `/` and 249–257 ms on `/generate`, against a 1,500 ms budget. Total blocking time was 0 ms in each run.
+* On production `/generate`, Chrome reported 2.56 MB of used JS heap after forced garbage collection and 5.08 ms of renderer main-thread task time over a 10-second idle sample, with zero requests. The T-081 near-limit fixtures returned 11,399 UTF-16 code units from the 5,229,142-byte PDF and 11,665 from the 2,034,873-byte DOCX. The longest traced renderer main-thread tasks were 6.1 ms (PDF) and 27.9 ms (DOCX) at normal speed, and 17.8 ms and 78.2 ms at 4× CPU throttling. These are local lab samples on one machine.
+
 ### 2026-12-03: T-083 coverage and New run handoff
 
 * Show every reviewed requirement in Coverage. Count only cases currently linked in IndexedDB. A case linked to several requirements shares one selection, capped at the same 500 cases as New run. Refresh coverage on entry, when the window regains focus, and before handoff. Keep the requirements visible if the last linked case is deleted while coverage is open.

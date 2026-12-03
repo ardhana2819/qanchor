@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { appOpened, putRecords, readStore, scanA11y, testCase } from './helpers.ts';
 
 const fixture = (name: string) =>
@@ -245,9 +246,12 @@ const coverageRow = (page: Page, requirement: string) =>
 		.getByRole('row')
 		.filter({ has: page.getByRole('rowheader', { name: new RegExp(requirement) }) });
 
-test('coverage uses saved cases once and hands off to run and bug report (FR-167 AC-1, AC-2, AC-3, FR-110, FR-111, FR-120)', async ({
-	page
+test('coverage uses saved cases once and hands off to run and bug report (FR-167 AC-1, AC-2, AC-3, FR-110, FR-111, FR-120, NFR-011, NFR-030)', async ({
+	page,
+	context
 }) => {
+	const requests: Request[] = [];
+	context.on('request', (request) => requests.push(request));
 	await open(page);
 	await page.getByLabel('PRD file', { exact: true }).setInputFiles({
 		name: 'withdrawal-prd.md',
@@ -332,6 +336,13 @@ test('coverage uses saved cases once and hands off to run and bug report (FR-167
 	await expect(page.getByTestId('run-step').first()).toContainText(
 		'Open the withdrawal review before confirming.'
 	);
+	const origin = new URL(page.url()).origin;
+	expect(requests.length).toBeGreaterThan(0);
+	expect(
+		requests
+			.filter((request) => new URL(request.url()).origin !== origin || request.method() !== 'GET')
+			.map((request) => [request.method(), request.url()])
+	).toEqual([]);
 });
 
 test('reopens stored coverage and enforces the 500-case selection limit (FR-167, FR-110)', async ({
@@ -373,4 +384,100 @@ test('reopens stored coverage and enforces the 500-case selection limit (FR-167,
 		coverage(page).getByRole('checkbox', { name: 'Select TC-501 Case 501', exact: true })
 	).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Start run' })).toBeEnabled();
+});
+
+test('source and saved coverage are idle after loading (NFR-003, NFR-030)', async ({ page }) => {
+	test.slow();
+	await open(page);
+	const id = 'idle-coverage';
+	const requirement = { ...analysis.requirements[0], id: 'R-01' };
+	await putRecords(page, 'prdAnalyses', [{ id, requirements: [requirement], questions: [] }]);
+	await putRecords(page, 'testCases', [
+		testCase(1, {
+			provenance: {
+				analysisId: id,
+				draftKey: 'idle-case',
+				sources: [{ requirementId: requirement.id, quote: requirement.quote }]
+			}
+		})
+	]);
+	const second = await page.context().newPage();
+	await second.goto(`/generate?analysis=${id}`);
+	await expect(coverage(second)).toContainText('Covered');
+	await Promise.all([page.waitForLoadState('networkidle'), second.waitForLoadState('networkidle')]);
+
+	const requests: string[] = [];
+	page.context().on('request', (request) => requests.push(request.url()));
+	await page.waitForTimeout(10_000);
+	expect(requests).toEqual([]);
+});
+
+test('renders pasted markup as text and restores only saved PRD records (FR-165 AC-3, NFR-031)', async ({
+	page,
+	browser
+}) => {
+	const markup = '<strong data-prd-marker="requirement">Review the network fee</strong>';
+	const draftMarker = 'Source-only marker outside approved quotes.';
+	const responseMarker = 'Unused paste metadata that must not be exported.';
+	await open(page);
+	await sourceField(page).fill(`${source}\n\n${draftMarker}`);
+	const requirements = analysis.requirements.map((item: { statement: string }, index: number) =>
+		index === 2 ? { ...item, statement: markup } : item
+	);
+	await analysisPaste(page).fill(
+		await response(page, { ...analysis, requirements, unused: responseMarker })
+	);
+	await page.getByRole('button', { name: 'Import analysis' }).click();
+	await expect(page.getByText(markup, { exact: true })).toBeVisible();
+	await expect(page.locator('[data-prd-marker]')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Continue to test cases' }).click();
+	await importCases(page);
+	await select(page, 0).check();
+	await page.getByRole('button', { name: 'Save selected cases' }).click();
+	await expect(page.getByRole('link', { name: 'Open TC-1' })).toBeVisible();
+
+	await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
+	await page
+		.getByRole('dialog', { name: 'Discard this PRD draft?' })
+		.getByRole('button', { name: 'Discard draft' })
+		.click();
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Export backup' }).click()
+	]);
+	const path = (await download.path())!;
+	const text = await readFile(path, 'utf8');
+	expect(text).not.toContain(draftMarker);
+	expect(text).not.toContain(responseMarker);
+	const backup = JSON.parse(text);
+	expect(backup.data.testCases).toHaveLength(1);
+	expect(backup.data.prdAnalyses).toHaveLength(1);
+	expect(backup.data.prdAnalyses[0].requirements[2].statement).toBe(markup);
+	expect(backup.data.testCases[0].provenance.sources[0].quote).toBe(
+		cases.cases[0].sources[0].quote
+	);
+
+	const restored = await browser.newContext({ baseURL: new URL(page.url()).origin });
+	try {
+		const fresh = await restored.newPage();
+		await fresh.goto('/settings');
+		await expect(fresh.getByRole('button', { name: 'Import backup…' })).toBeEnabled();
+		expect(await readStore(fresh, 'prdAnalyses')).toEqual([]);
+		await fresh.getByLabel('Backup file to import').setInputFiles(path);
+		await fresh
+			.getByRole('dialog', { name: 'Replace all data?' })
+			.getByRole('button', { name: 'Replace all data' })
+			.click();
+		await expect(fresh.getByText('Import complete', { exact: true }).first()).toBeVisible();
+		await fresh.goto(`/cases/edit?id=${encodeURIComponent(backup.data.testCases[0].id)}`);
+		await expect(fresh.getByRole('region', { name: 'PRD source' })).toContainText(
+			cases.cases[0].sources[0].quote
+		);
+		await fresh.getByRole('link', { name: 'Open PRD coverage' }).click();
+		await expect(coverageRow(fresh, 'R-03')).toContainText(markup);
+		await expect(coverageRow(fresh, 'R-03')).toContainText('Covered');
+		await expect(fresh.locator('[data-prd-marker]')).toHaveCount(0);
+	} finally {
+		await restored.close();
+	}
 });
