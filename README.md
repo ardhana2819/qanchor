@@ -38,6 +38,8 @@ Interactive elements have accessible names, and dynamic output also carries a st
 
 QAnchor parses files and validates pasted results locally. Backup exports include saved requirements, test cases, and verified quotes. Draft source text and raw ChatGPT responses stay out of the backup.
 
+Choose **Try demo** in Generate from PRD to open the sample USDT withdrawal PRD in a new tab. Review its prepared results and coverage, then simulate a run and bug report. The demo state resets when its page is reloaded or left. Workspace records and backup exports are unaffected.
+
 ## Roadmap
 
 * Phase 2 (complete): test cases, test runs, screenshots, bug reports, persistent storage, exploratory sessions, release summaries, checklist to test cases, and test data in steps.

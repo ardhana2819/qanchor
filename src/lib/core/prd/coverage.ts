@@ -1,8 +1,11 @@
 import type { TestCase } from '../qa/types.ts';
 import type { Requirement } from './contract.ts';
 
-export function coverageRows(requirements: readonly Requirement[], cases: readonly TestCase[]) {
-	const linked = new Map<string, TestCase[]>();
+export function coverageRows<T extends Pick<TestCase, 'provenance'>>(
+	requirements: readonly Requirement[],
+	cases: readonly T[]
+) {
+	const linked = new Map<string, T[]>();
 	for (const item of cases) {
 		const ids = new Set(item.provenance?.sources.map((source) => source.requirementId));
 		for (const id of ids) {

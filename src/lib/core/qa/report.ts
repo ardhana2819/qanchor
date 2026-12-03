@@ -80,7 +80,11 @@ export function parseSteps(text: string): string[][] {
  * steps 1 to n and step n's expected result, or the case's when step n has none; no step, "Not
  * step-specific" (0), or a step the case no longer has gives every step and the case's.
  */
-export function buildBugReport(run: Run, item: CaseSnapshot, result: TestResult): BugReport {
+export function buildBugReport(
+	run: Pick<Run, 'name' | 'release' | 'environment'>,
+	item: CaseSnapshot,
+	result: Pick<TestResult, 'failedStep' | 'actual' | 'notes'>
+): BugReport {
 	const n = result.failedStep;
 	const failed = n !== null && n >= 1 && n <= item.steps.length ? n : null;
 	const steps = failed === null ? item.steps : item.steps.slice(0, failed);

@@ -98,7 +98,7 @@
 
 	<div class="column">
 		<main id="main" tabindex="-1">
-			<StorageBanner />
+			{#if page.route.id !== '/demo'}<StorageBanner />{/if}
 			{@render children()}
 		</main>
 

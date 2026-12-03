@@ -27,6 +27,7 @@
 	import PrdHandoff from './PrdHandoff.svelte';
 	import PrdCoverage from './PrdCoverage.svelte';
 	import PrdResults from './PrdResults.svelte';
+	import PrdSteps from './PrdSteps.svelte';
 	import { fileImportMessage, importMessage } from './present.ts';
 
 	type Step = 'source' | 'requirements' | 'cases' | 'coverage';
@@ -73,6 +74,12 @@
 	const casesPrompt = $derived(ready ? preparePrdPrompt(draft, 'cases') : null);
 	const dirty = $derived(Boolean(draft.source || analysisPaste || casePaste));
 	const canOpenCases = $derived(Boolean(analysis?.requirements.length || draft.cases));
+	const disabledSteps: Record<Step, boolean> = $derived({
+		source: saving,
+		requirements: saving || !draft.analysis,
+		cases: saving || !canOpenCases || editing !== null,
+		coverage: saving || !analysis?.requirements.length || editing !== null
+	});
 
 	onMount(() => {
 		draft = createPrdDraft(crypto.randomUUID());
@@ -257,24 +264,12 @@
 	}
 </script>
 
-<nav aria-label="PRD generator steps">
-	<ol class="progress">
-		{#each steps as item (item.id)}
-			<li>
-				<Button
-					size="sm"
-					variant={step === item.id ? 'secondary' : 'ghost'}
-					aria-current={step === item.id ? 'step' : undefined}
-					disabled={saving ||
-						(item.id === 'requirements' && !draft.analysis) ||
-						(item.id === 'cases' && (!canOpenCases || editing !== null)) ||
-						(item.id === 'coverage' && (!analysis?.requirements.length || editing !== null))}
-					onclick={() => go(item.id)}>{item.label}</Button
-				>
-			</li>
-		{/each}
-	</ol>
-</nav>
+<PrdSteps
+	label="PRD generator steps"
+	steps={steps.map((item) => ({ ...item, disabled: disabledSteps[item.id] }))}
+	current={step}
+	onStep={go}
+/>
 
 <p class="visually-hidden" role="status">{announcement}</p>
 
@@ -488,14 +483,6 @@
 </Dialog>
 
 <style>
-	.progress {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin: 0 0 var(--space-5);
-		padding: 0;
-		list-style: none;
-	}
 	h2 {
 		margin: 0 0 var(--space-4);
 		font-size: var(--text-lg);

@@ -15,21 +15,28 @@
 
 	let {
 		cases,
-		saved,
-		selected,
-		disabled,
-		onSelect
+		saved = [],
+		selected = [],
+		disabled = false,
+		onSelect,
+		caption = 'Draft test cases'
 	}: {
 		cases: readonly ImportedCase[];
-		saved: readonly (TestCase | undefined)[];
-		selected: readonly number[];
-		disabled: boolean;
-		onSelect: (index: number, checked: boolean) => void;
+		saved?: readonly (TestCase | undefined)[];
+		selected?: readonly number[];
+		disabled?: boolean;
+		onSelect?: (index: number, checked: boolean) => void;
+		caption?: string;
 	} = $props();
 
 	const rows = $derived(cases.map((item, index): Row => ({ item, index, saved: saved[index] })));
-	const columns: Column<Row>[] = [
-		{ key: 'select', label: 'Select', value: () => '', cell: selection },
+	const selectionColumn: Column<Row> = {
+		key: 'select',
+		label: 'Select',
+		value: () => '',
+		cell: selection
+	};
+	const detailColumns: Column<Row>[] = [
 		{ key: 'case', label: 'Test case', value: ({ item }) => item.title, cell: details },
 		{
 			key: 'requirements',
@@ -49,7 +56,7 @@
 		aria-label={`Select ${item.title}`}
 		checked={selected.includes(index)}
 		disabled={disabled || !!record || item.issues.length > 0}
-		onchange={(event) => onSelect(index, event.currentTarget.checked)}
+		onchange={(event) => onSelect?.(index, event.currentTarget.checked)}
 	/>
 {/snippet}
 
@@ -94,9 +101,9 @@
 {/snippet}
 
 <DataTable
-	caption="Draft test cases"
+	{caption}
 	{rows}
-	{columns}
+	columns={onSelect ? [selectionColumn, ...detailColumns] : detailColumns}
 	rowKey={(row) => String(row.index)}
 	enter={false}
 />

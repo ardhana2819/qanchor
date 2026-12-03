@@ -12,6 +12,8 @@
 		 * case). Pass a `resolve()`d path; `disabled` and `loading` do not apply.
 		 */
 		href?: string;
+		target?: HTMLAnchorAttributes['target'];
+		rel?: HTMLAnchorAttributes['rel'];
 		children: Snippet;
 	}
 
@@ -22,6 +24,8 @@
 		disabled = false,
 		type = 'button',
 		href,
+		target,
+		rel,
 		children,
 		...rest
 	}: Props = $props();
@@ -29,7 +33,7 @@
 
 {#if href}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved path -->
-	<a {...rest as HTMLAnchorAttributes} {href} class="button {variant} {size}">
+	<a {...rest as HTMLAnchorAttributes} {href} {target} {rel} class="button {variant} {size}">
 		{@render children()}
 	</a>
 {:else}
