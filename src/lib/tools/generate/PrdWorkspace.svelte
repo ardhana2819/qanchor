@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
 	import type { Stage } from '#lib/core/prd/contract.ts';
 	import {
@@ -24,14 +25,16 @@
 	import FormPanel from '#lib/ui/FormPanel.svelte';
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import PrdHandoff from './PrdHandoff.svelte';
+	import PrdCoverage from './PrdCoverage.svelte';
 	import PrdResults from './PrdResults.svelte';
 	import { fileImportMessage, importMessage } from './present.ts';
 
-	type Step = 'source' | 'requirements' | 'cases';
+	type Step = 'source' | 'requirements' | 'cases' | 'coverage';
 	const steps: readonly { id: Step; label: string }[] = [
 		{ id: 'source', label: 'Source' },
 		{ id: 'requirements', label: 'Requirements' },
-		{ id: 'cases', label: 'Test cases' }
+		{ id: 'cases', label: 'Test cases' },
+		{ id: 'coverage', label: 'Coverage' }
 	];
 	const uid = $props.id();
 
@@ -52,7 +55,7 @@
 	let saveError = $state('');
 	let announcement = $state('');
 	let discardOpen = $state(false);
-	let pendingUrl: URL | null = null;
+	let pendingNavigation: { url: string | URL; state?: App.PageState } | null = null;
 	let leaving = false;
 	const fileJobs = createPrdFileJobs();
 	let fileInput = $state<HTMLInputElement>();
@@ -81,21 +84,28 @@
 		if (leaving || (!dirty && !saving)) return;
 		nav.cancel();
 		if (saving || nav.willUnload || !nav.to) return;
-		pendingUrl = nav.to.url;
+		pendingNavigation = { url: nav.to.url };
 		discardOpen = true;
 	});
 
 	async function discard(): Promise<void> {
-		if (!pendingUrl) return;
+		if (!pendingNavigation) return;
+		const { url, state } = pendingNavigation;
+		pendingNavigation = null;
 		leaving = true;
 		discardOpen = false;
 		cancelFileImport();
 		try {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit supplied the resolved URL.
-			await goto(pendingUrl);
+			await goto(url, { state });
 		} finally {
 			leaving = false;
 		}
+	}
+
+	function startRun(ids: string[]): void {
+		pendingNavigation = { url: resolve('/runs/new'), state: { runCaseIds: ids } };
+		discardOpen = true;
 	}
 
 	async function go(next: Step): Promise<void> {
@@ -257,7 +267,8 @@
 					aria-current={step === item.id ? 'step' : undefined}
 					disabled={saving ||
 						(item.id === 'requirements' && !draft.analysis) ||
-						(item.id === 'cases' && (!canOpenCases || editing !== null))}
+						(item.id === 'cases' && (!canOpenCases || editing !== null)) ||
+						(item.id === 'coverage' && (!analysis?.requirements.length || editing !== null))}
 					onclick={() => go(item.id)}>{item.label}</Button
 				>
 			</li>
@@ -398,7 +409,7 @@
 			>
 		{/snippet}
 	</FooterBar>
-{:else}
+{:else if step === 'cases'}
 	<h2 tabindex="-1" bind:this={heading}>Test cases</h2>
 	{#if draft.cases && !activeCases}
 		<Callout variant="warning" title="Test cases are out of date"
@@ -459,6 +470,13 @@
 			</FooterBar>
 		</div>
 	{/if}
+{:else}
+	<h2 tabindex="-1" bind:this={heading}>Coverage</h2>
+	<PrdCoverage
+		analysisId={activeCases ? draft.cases?.revision : undefined}
+		draftAnalysis={analysis}
+		onRun={startRun}
+	/>
 {/if}
 
 <Dialog bind:open={discardOpen} title="Discard this PRD draft?" destructive>

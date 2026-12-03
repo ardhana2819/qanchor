@@ -44,6 +44,7 @@ export function putRecords(
 		| 'wallets'
 		| 'faucets'
 		| 'testCases'
+		| 'prdAnalyses'
 		| 'runs'
 		| 'results'
 		| 'sessions'

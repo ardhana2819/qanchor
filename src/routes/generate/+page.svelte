@@ -1,5 +1,16 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import PrdCoverage from '#lib/tools/generate/PrdCoverage.svelte';
 	import PrdWorkspace from '#lib/tools/generate/PrdWorkspace.svelte';
+	import Button from '#lib/ui/Button.svelte';
+
+	let mounted = $state(false);
+	const analysisId = $derived(mounted ? page.url.searchParams.get('analysis') : null);
+	onMount(() => {
+		mounted = true;
+	});
 </script>
 
 <svelte:head>
@@ -11,7 +22,15 @@
 	<p>Review a PRD, use ChatGPT prompts, and save source-linked test cases.</p>
 </header>
 
-<PrdWorkspace />
+{#if analysisId}
+	<div class="saved">
+		<h2>Coverage</h2>
+		<Button href={resolve('/generate')}>New PRD draft</Button>
+	</div>
+	{#key analysisId}<PrdCoverage {analysisId} />{/key}
+{:else}
+	<PrdWorkspace />
+{/if}
 
 <style>
 	header {
@@ -26,5 +45,17 @@
 	p {
 		margin: var(--space-1) 0 0;
 		color: var(--color-text-muted);
+	}
+	.saved {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin-block-end: var(--space-4);
+	}
+	h2 {
+		margin: 0;
+		font-size: var(--text-lg);
 	}
 </style>

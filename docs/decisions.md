@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-03: T-083 coverage and New run handoff
+
+* Show every reviewed requirement in Coverage. Count only cases currently linked in IndexedDB. A case linked to several requirements shares one selection, capped at the same 500 cases as New run. Refresh coverage on entry, when the window regains focus, and before handoff. Keep the requirements visible if the last linked case is deleted while coverage is open.
+* Open a saved analysis from the PRD source section of a linked case. Pass deduplicated case IDs in client-side navigation state. New run resolves them against current cases, reports missing selections, and keeps its existing run snapshots and bug-report flow. Leaving a live PRD draft for New run uses the existing discard confirmation.
+* The owner wants to finish Phase 3 and Phase 4 before doing their manual acceptance pass. Keep automated verification and the per-task PR and merge approval workflow. Triage bugs and improvements after the manual pass and handle independent fixes in parallel where practical.
+
 ### 2026-12-02: T-082 local PRD file import
 
 * Open PDF, DOCX, or UTF-8 Markdown from Source and place editable text in the existing draft. Load only the selected PDF or DOCX worker. Markdown decoding has a 48,003-byte input limit, including an optional BOM. Preserve Markdown whitespace and normalize line endings for the source field.
