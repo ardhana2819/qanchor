@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PrdAnalysisSnapshot, PrdCaseProvenance } from '#lib/core/prd/contract.ts';
 	import { storage } from '#lib/state/storage.svelte.ts';
 
@@ -34,7 +35,14 @@
 	{#if loading}<p role="status">Loading reviewed requirements…</p>
 	{:else if !snapshot}<p>
 			Reviewed requirement wording is unavailable. The saved quotes are shown below.
-		</p>{/if}
+		</p>
+	{:else}
+		<p>
+			<a href={resolve(`/generate?analysis=${encodeURIComponent(snapshot.id)}`)}
+				>Open PRD coverage</a
+			>
+		</p>
+	{/if}
 	{#each provenance.sources as source, index (index)}
 		<div>
 			<p>

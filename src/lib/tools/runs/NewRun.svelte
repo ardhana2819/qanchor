@@ -3,6 +3,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import {
 		EMPTY_FILTER,
 		filterCases,
@@ -52,11 +53,13 @@
 	let attempted = $state(false);
 	let creating = $state(false);
 	let saveError = $state('');
+	let loadingCases = $state(true);
+	let missing = $state(0);
 
 	const status = $derived(
 		testCases.status === 'unavailable' || runs.status === 'unavailable'
 			? 'unavailable'
-			: testCases.status === 'ready' && runs.status === 'ready'
+			: !loadingCases && testCases.status === 'ready' && runs.status === 'ready'
 				? 'ready'
 				: 'loading'
 	);
@@ -71,7 +74,14 @@
 	const releaseListId = `${uid}-releases`;
 
 	onMount(() => {
-		void testCases.load();
+		const requested = new Set(page.state.runCaseIds);
+		void testCases.load().then(() => {
+			for (const item of testCases.list) {
+				if (requested.has(item.id)) selected.add(item.id);
+			}
+			missing = requested.size - selected.size;
+			loadingCases = false;
+		});
 		void runs.load();
 	});
 
@@ -182,6 +192,13 @@
 	</span>
 {/snippet}
 
+{#if status === 'ready' && missing}
+	<Callout variant="info">
+		{missing}
+		{missing === 1 ? 'test case was' : 'test cases were'} unavailable. Review the current selection before
+		creating the run.
+	</Callout>
+{/if}
 {#if status === 'loading'}
 	<p class="muted" data-testid="new-run-loading">Loading test cases…</p>
 {:else if status === 'unavailable'}

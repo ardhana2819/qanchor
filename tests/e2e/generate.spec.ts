@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { appOpened, scanA11y } from './helpers.ts';
+import { appOpened, putRecords, readStore, scanA11y, testCase } from './helpers.ts';
 
 const fixture = (name: string) =>
 	readFileSync(new URL(`../../docs/fixtures/t-085/${name}`, import.meta.url), 'utf8');
@@ -230,5 +230,147 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.getByRole('button', { name: 'Continue to test cases' }).click();
 		await importCases(page);
 		expect(await scanA11y(page)).toEqual([]);
+		await select(page, 0).check();
+		await page.getByRole('button', { name: 'Save selected cases' }).click();
+		await expect(page.getByRole('link', { name: 'Open TC-1' })).toHaveCount(1);
+		await steps(page).getByRole('button', { name: 'Coverage' }).click();
+		await expect(coverage(page)).toHaveCount(1);
+		expect(await scanA11y(page)).toEqual([]);
 	});
 }
+
+const coverage = (page: Page) => page.getByRole('table', { name: 'Requirement coverage' });
+const coverageRow = (page: Page, requirement: string) =>
+	coverage(page)
+		.getByRole('row')
+		.filter({ has: page.getByRole('rowheader', { name: new RegExp(requirement) }) });
+
+test('coverage uses saved cases once and hands off to run and bug report (FR-167 AC-1, AC-2, AC-3, FR-110, FR-111, FR-120)', async ({
+	page
+}) => {
+	await open(page);
+	await page.getByLabel('PRD file', { exact: true }).setInputFiles({
+		name: 'withdrawal-prd.md',
+		mimeType: 'text/markdown',
+		buffer: Buffer.from(source)
+	});
+	await expect(sourceField(page)).toHaveValue(source);
+	await analysisPaste(page).fill(await response(page, analysis));
+	await page.getByRole('button', { name: 'Import analysis' }).click();
+	await steps(page).getByRole('button', { name: 'Coverage' }).click();
+	await expect(page.getByRole('heading', { name: 'Coverage', exact: true })).toBeFocused();
+	await expect(coverage(page).getByText('Uncovered', { exact: true })).toHaveCount(4);
+	await expect(page.getByRole('button', { name: 'Start run' })).toBeDisabled();
+	await steps(page).getByRole('button', { name: 'Test cases' }).click();
+	const linked = {
+		...cases.cases[0],
+		sources: [...cases.cases[0].sources, ...cases.cases[1].sources]
+	};
+	await importCases(page, { ...cases, cases: [linked, cases.cases[2], cases.cases[3]] });
+	await select(page, 0).check();
+	await select(page, 2).check();
+	await page.getByRole('button', { name: 'Save selected cases' }).click();
+	await expect(page.getByRole('link', { name: 'Open TC-1' })).toBeVisible();
+	await steps(page).getByRole('button', { name: 'Coverage' }).click();
+	await expect(coverageRow(page, 'R-01')).toContainText('Uncovered');
+	await expect(coverageRow(page, 'R-02')).toContainText('Covered');
+	await expect(coverageRow(page, 'R-03')).toContainText('Covered');
+	await coverageRow(page, 'R-02')
+		.getByRole('checkbox', { name: /^Select TC-1 / })
+		.check();
+	await expect(coverageRow(page, 'R-03').getByRole('checkbox')).toBeChecked();
+	await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
+	await coverageRow(page, 'R-02')
+		.getByRole('checkbox', { name: /^Select TC-2 / })
+		.check();
+
+	await page.getByRole('checkbox', { name: 'Uncovered only' }).check();
+	await expect(coverage(page).getByRole('rowheader')).toHaveCount(2);
+	await expect(page.getByText('2 selected', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Start run' }).click();
+	const discard = page.getByRole('dialog', { name: 'Discard this PRD draft?' });
+	await expect(discard).toBeVisible();
+	const stored = await readStore<{ id: string; number: number }>(page, 'testCases');
+	const editor = await page.context().newPage();
+	const remove = async (number: number) => {
+		await editor.goto(`/cases/edit?id=${stored.find((item) => item.number === number)!.id}`);
+		await editor.getByRole('button', { name: 'Delete', exact: true }).click();
+		await editor
+			.getByRole('dialog', { name: `Delete TC-${number}?` })
+			.getByRole('button', { name: 'Delete' })
+			.click();
+		await expect(editor).toHaveURL(/\/cases$/);
+	};
+	await remove(2);
+	await discard.getByRole('button', { name: 'Discard draft' }).click();
+	await expect(page).toHaveURL(/\/runs\/new$/);
+	await expect(page.getByRole('checkbox', { name: 'Select TC-1', exact: true })).toBeChecked();
+	await expect(page.getByTestId('new-run-selected')).toHaveText('1 selected');
+	await expect(page.getByText('1 test case was unavailable.', { exact: false })).toBeVisible();
+	await page.getByRole('button', { name: 'Create run' }).click();
+
+	await page.getByRole('radio', { name: 'Fail', exact: true }).check();
+	await page.getByTestId('run-actual').fill('The withdrawal review hides the quoted fee.');
+	await page.getByRole('button', { name: 'Save result' }).click();
+	await page.getByRole('button', { name: 'Create bug report' }).click();
+	await expect(page.getByTestId('bug-report-actual')).toHaveValue(
+		'The withdrawal review hides the quoted fee.'
+	);
+	await page.getByTestId('bug-report-close').click();
+
+	const record = stored.find((item) => item.number === 1)!;
+	const casesPage = await page.context().newPage();
+	await casesPage.goto(`/cases/edit?id=${record.id}`);
+	await casesPage.getByRole('link', { name: 'Open PRD coverage' }).click();
+	await expect(coverageRow(casesPage, 'R-03')).toContainText('Covered');
+	await casesPage.reload();
+	await expect(coverageRow(casesPage, 'R-03')).toContainText('Covered');
+
+	await remove(1);
+	await casesPage.evaluate(() => window.dispatchEvent(new Event('focus')));
+	await expect(coverage(casesPage).getByText('Uncovered', { exact: true })).toHaveCount(4);
+	await expect(page.getByTestId('run-step').first()).toContainText(
+		'Open the withdrawal review before confirming.'
+	);
+});
+
+test('reopens stored coverage and enforces the 500-case selection limit (FR-167, FR-110)', async ({
+	page
+}) => {
+	await open(page);
+	const id = 'saved-analysis';
+	const requirement = { ...analysis.requirements[0], id: 'R-01' };
+	await putRecords(page, 'prdAnalyses', [{ id, requirements: [requirement], questions: [] }]);
+	await putRecords(
+		page,
+		'testCases',
+		Array.from({ length: 501 }, (_, index) =>
+			testCase(index + 1, {
+				provenance: {
+					analysisId: id,
+					draftKey: String(index),
+					sources: [{ requirementId: requirement.id, quote: requirement.quote }]
+				}
+			})
+		)
+	);
+	await page.goto(`/generate?analysis=${id}`);
+	const more = page.getByRole('button', { name: 'Show more test cases for R-01' });
+	await expect(more).toBeEnabled();
+	await page.evaluate(async () => {
+		const button = document.querySelector<HTMLButtonElement>(
+			'button[aria-label="Show more test cases for R-01"]'
+		)!;
+		while (!button.disabled) {
+			button.click();
+			await Promise.resolve();
+		}
+		for (const input of document.querySelectorAll<HTMLInputElement>('table input[type=checkbox]'))
+			input.click();
+	});
+	await expect(page.getByText('500 selected · Run limit reached', { exact: true })).toBeVisible();
+	await expect(
+		coverage(page).getByRole('checkbox', { name: 'Select TC-501 Case 501', exact: true })
+	).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Start run' })).toBeEnabled();
+});

@@ -33,7 +33,7 @@ Interactive elements have accessible names, and dynamic output also carries a st
 ## Roadmap
 
 * Phase 2 (complete): test cases, test runs, screenshots, bug reports, persistent storage, exploratory sessions, release summaries, checklist to test cases, and test data in steps.
-* Phase 3: paste or open a PRD and use the manual ChatGPT handoff to save source-linked cases. PDF import supports selectable text in files up to 5 MiB and 50 pages. DOCX files can be up to 2 MiB. Review up to 12,000 UTF-16 code units of imported or pasted text. If import fails, paste a smaller section. Coverage and New run handoff are planned in slice 3b.
+* Phase 3: paste or open a PRD and use the manual ChatGPT handoff to save source-linked cases. Open Coverage to see which requirements have saved cases or to start a run with selected cases. PDF import supports selectable text in files up to 5 MiB and 50 pages. DOCX files can be up to 2 MiB. Review up to 12,000 UTF-16 code units of imported or pasted text. If import fails, paste a smaller section.
 * Phase 4: demo mode with a sample crypto PRD and pre-generated results.
 * Later, not planned: an optional backend for team sharing, sync across devices, and an RPC proxy.
 

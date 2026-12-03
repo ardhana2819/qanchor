@@ -6,6 +6,7 @@ declare global {
 		interface PageState {
 			/** Tx lookup hands its input data to the calldata decoder (FR-053). */
 			calldata?: string;
+			runCaseIds?: string[];
 		}
 	}
 
