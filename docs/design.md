@@ -14,7 +14,7 @@ Conventions:
 * **[PROPOSAL]**: suggested by the designer, not yet approved.
 * **[ASSUMPTION]**: assumed, to be confirmed.
 * **[VERIFY]**: a fact that must be measured or checked before it is relied on.
-* Phase 2 is designed in section 13. Phase 3 is designed in section 14. Phase 4 is an outline.
+* Phase 2 is designed in section 13, Phase 3 in section 14, and Phase 4 in section 15.
 
 ## 0. Input
 
@@ -165,7 +165,7 @@ Route names are [PROPOSAL] and are confirmed in the tech plan.
 
 Slice mapping: 1a = S-00, S-01, S-02, S-03, S-04, S-10 (theme and export/import), S-11. 1b = S-07, S-09. 1c = S-05, S-06, S-08, S-10 (endpoints).
 
-### Phases 2 to 4 (overview; see sections 13 and 14)
+### Phases 2 to 4 (overview; see sections 13 to 15)
 
 | ID | Screen | Purpose | PRD source |
 | --- | --- | --- | --- |
@@ -177,7 +177,7 @@ Slice mapping: 1a = S-00, S-01, S-02, S-03, S-04, S-10 (theme and export/import)
 | P2-06 | Session notes | Timeboxed exploratory session: charter, findings | Phase 2 outline |
 | P2-07 | Release summary | Run results rolled up per release | Phase 2 outline |
 | P3-01 | Generate from PRD | Copy ChatGPT prompts, import results, review requirements and cases, and inspect coverage | FR-162 to FR-169 |
-| P4-01 | Demo mode | Sample PRD with pre-generated results; a banner marks demo data | Phase 4 outline |
+| P4-01 | Demo mode (`/demo`) | Review a sample PRD, start a simulated run, and create a demo bug report | FR-170 to FR-172 |
 
 These reuse the Phase 1 shell, tokens, and components. Phase 2 adds the QA group. Section 14 places the Phase 3 generator in that group.
 
@@ -732,3 +732,19 @@ R-02  Enforce the withdrawal minimum
 
 1. **Keep unsaved PRD text in the open generator.** Warn before discarding unsaved work when leaving the page. Keep the reviewed requirement snapshot and cited excerpts when cases are saved, so a user can reopen coverage from a linked case in 3b. A 3a save should carry enough context for that handoff. Include the saved source links in workspace backups. The complete source draft and original file are not retained as part of that save. This supports returning to coverage without keeping a local archive of complete PRDs.
 2. **Group PM questions with Requirements and put the generator in QA.** This keeps the relationship between question and source visible, and the path from the generator to saved cases stays in the same navigation group.
+
+## 15. Phase 4 Demo mode
+
+### 15.1 J-13: Try the QA workflow with demo data
+
+1. **Entry.** Put **Try demo** in the Generate from PRD header. Open the prerendered `/demo` route in a new tab and signal that behavior on the link. The original tab keeps its open draft, including any unsaved reviews. A direct visit to `/demo` starts a fresh session.
+2. **Source and review.** Show the synthetic multi-network withdrawal PRD. Follow the existing Source, Requirements, Test cases, and Coverage order. Use the prepared results and verified quotes. Show **Needs clarification** on the unresolved minimum case and link the PM question to the requirement.
+3. **Coverage.** List covered and uncovered requirements. Allow selecting ready cases only, once per case even if it links to several requirements. Disable **Start demo run** with no selection and explain what to select.
+4. **Run and report.** Present the selected cases and record simulated outcomes for the current session. A failed result offers **Create bug report**. The exact-maximum case has a prepared actual result showing the incorrect rejection. Other failed cases take an actual result entered by the visitor. Use the existing report content and label the simulated environment.
+5. **Reset and exit.** Keep **Reset demo** next to the demo heading and banner. It clears the selection, run, and report and returns focus to Source. Closing, reloading, or leaving the page discards the simulation. The original workspace draft remains in its original tab.
+
+### 15.2 Layout and states
+
+* Reuse the shell, progress indicator, case detail patterns, and report dialog. Keep **Demo data** visible on each step and in the report. Explain once that results are prepared and the run is simulated.
+* Use the existing focus ring, theme variables, and reduced-motion behavior. Focus the current heading on stage changes and return focus to the report trigger when the dialog closes.
+* If the prepared data fails to load, show an inline error and offer a retry or a return to Generate from PRD. Keep the demo fixture and session outside workspace persistence and backup.

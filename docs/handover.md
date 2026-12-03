@@ -1,7 +1,7 @@
 # QAnchor: Handover
 
 * Date: 2026-12-03
-* State: Phases 1, 2, and 3 are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. T-084 records the final Phase 3 checks against production build `01d7563`. Phase 4 is an outline.
+* State: Phases 1, 2, and 3 are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. T-084 records the final Phase 3 checks against production build `01d7563` and merged in #106 (`2648a0f`). The owner approved the Phase 4 scope and the T-086 start.
 
 ## Where things are
 
@@ -10,7 +10,7 @@
 | What the product does and why | `docs/prd.md` (requirements with US-, FR-, NFR-, EC- IDs) |
 | How it looks and behaves | `docs/design.md` (screens S-xx, journeys J-xx) |
 | How it is built | `docs/architecture.md` (storage schema, network endpoints, workers) |
-| Every task and its status | `docs/plan.md` (T-001 to T-075, all done) |
+| Every task and its status | `docs/plan.md` (Phase 4 is milestone M9) |
 | Why something is the way it is | `docs/decisions.md` (dated log, then ADR-001 to ADR-015) |
 | Project rules for contributors | `CLAUDE.md` |
 
@@ -57,4 +57,4 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-After the T-084 PR is merged and the owner confirms, define the scope and acceptance criteria for [Phase 4 Demo mode](prd.md#phase-4-demo-mode-outline). Owner manual acceptance follows completion of Phase 4.
+T-086 prepares the fixture and documents the approved [Phase 4 Demo mode](prd.md#12-requirements-phase-4). After its merge and production check, wait for owner confirmation before T-087. Owner manual acceptance follows deployment of Phase 4.

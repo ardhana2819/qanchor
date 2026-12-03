@@ -27,7 +27,7 @@ The MVP is built in four phases:
 1. Blockchain toolkit + dummy data (this PRD, full detail)
 2. Test cases, test runs, bug reports (outline)
 3. Generate test cases from a PRD (draft requirements in section 11)
-4. Demo mode (outline)
+4. Demo mode
 
 The app is deployed to Cloudflare Pages at the end of slice 1a and redeployed on every merge to `main` from then on, so a live link exists early (NFR-021).
 
@@ -96,10 +96,10 @@ Phase 1 is delivered in three slices, each ending in a working, tested state:
 * Slice 3b: add local PDF and DOCX parsing, Markdown file upload, and a traceability matrix that leads into the existing run and bug report workflow.
 * Detailed in [section 11](#11-requirements-phase-3) (approved).
 
-### Phase 4: Demo mode (outline)
+### Phase 4: Demo mode
 
-* Demo mode: a sample crypto PRD (e.g. "Withdraw USDT multi-network") with pre-generated results, usable without opening ChatGPT.
-* Deployment already exists from slice 1a; this phase adds no deploy work.
+* Review a synthetic multi-network USDT withdrawal PRD and prepared results, then use coverage to try a simulated run and bug report.
+* Detailed in [section 12](#12-requirements-phase-4). Release through the existing Cloudflare Pages deployment.
 * MVP is done when phases 1 to 4 are done and deployed.
 
 ## 5. Requirements (Phase 1)
@@ -970,3 +970,35 @@ Use the raw paste size before parsing and the record limits before accepting a r
 * OCR, automatic test execution, and organisation or team features.
 * Direct model integration, model API keys, or additional paid services.
 * A sample PRD with pre-generated results usable without opening ChatGPT (Phase 4).
+
+## 12. Requirements (Phase 4)
+
+Scope approved by the owner on 2026-12-03. See design section 15 for the journey and plan milestone M9 for implementation.
+
+### 12.1 User story
+
+* **US-023:** As a QA engineer evaluating QAnchor, I want to try a sample crypto PRD and follow it through a simulated run and bug report so I can evaluate the workflow without preparing a PRD or opening ChatGPT.
+
+### 12.2 Functional requirements
+
+**FR-170: Open prepared demo results** (US-023)
+
+* AC-1: Given Generate from PRD, When I activate Try demo, Then the demo opens with its prepared USDT withdrawal PRD, reviewed requirements, PM question, source-linked test cases, and Coverage available in the demo flow. It requires no account, file upload, ChatGPT handoff, or external service request.
+* AC-2: Given any demo stage, When I move through the flow or open the bug report, Then a visible **Demo data** label identifies the simulated data.
+* AC-3: Given the prepared results, When I inspect the PM question for the unspecified minimum, Then it links to its requirement and the corresponding case has no expected result and shows **Needs clarification**.
+
+**FR-171: Simulate a test run and bug report** (US-023)
+
+* AC-1: Given the prepared results, When I open Coverage, Then I can see which requirements have ready cases and which are uncovered. I can select only ready cases with verified evidence, and can start a run after choosing at least one case.
+* AC-2: Given a run containing the case for exactly 50 USDT, When I mark it Fail and open its bug report, Then the report shows the case steps, the expected Pending withdrawal, and the simulated rejection at exactly 50 USDT. The report identifies the simulated environment. For other failed cases, the visitor can provide the observed result for that case.
+
+**FR-172: Isolate and reset the demo session** (US-023)
+
+* AC-1: Given a workspace with saved records and an open PRD draft, When I use the demo and return to my draft, Then the draft and saved records are intact and a workspace backup contains no demo records.
+* AC-2: Given a demo with a case selection or a run result, When I reset, reload, or leave and reopen the demo, Then it opens at the original PRD with the same prepared results and a fresh simulation.
+
+### 12.3 Release criteria
+
+* Verify the demo with keyboard and focus checks, both themes, and built-app E2E in Chromium, Firefox, and WebKit. Verify that it sends no requests to other origins or uploads and that workspace backups exclude demo records.
+* Apply the existing performance budgets (NFR-001 to NFR-005). Check the initial bundle and measure the production entry and demo route, including Lighthouse desktop performance and LCP.
+* Verify the merge commit in the Cloudflare Pages footer and smoke-test the demo with a clean browser session. Owner manual acceptance follows deployment of Phase 4.

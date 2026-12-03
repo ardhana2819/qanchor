@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-03: Phase 4 demo scope and T-086 fixture
+
+* The owner approved one synthetic multi-network USDT withdrawal scenario, with prepared PRD review, Coverage, a simulated run, and a bug report. Use the existing browser-only app and Cloudflare Pages deployment. The demo needs no ChatGPT handoff, model API, or additional paid service.
+* Keep the demo session in memory on `/demo`. Open it from Generate from PRD in a new tab to preserve route-local unsaved work. Label the demo at each stage and exclude its data from workspace storage and backups.
+* Reuse the Phase 3 result validators for the bundled fixture. The scenario covers a valid withdrawal, an unsupported network, and the inclusive 50 USDT maximum. The minimum is unspecified, so its requirement stays uncovered and its case has no expected result. The prepared bug demonstrates an incorrect rejection at the exact maximum.
+
 ### 2026-12-03: T-084 Phase 3 verification
 
 * Extend traceability to all eight shipped Phase 3 functional requirements (FR-162 through FR-169). The browser suite covers J-9 from PRD import to a failed run result and bug report, zero requests during 10 seconds of idle Source and saved Coverage, and only same-origin requests without uploads throughout J-9. Markup-like pasted content stays literal through review and backup restore. Backups keep saved requirements and verified quotes while omitting unsaved source and response content.
