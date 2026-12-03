@@ -30,6 +30,14 @@ Address and amount results can be copied or exported as CSV or JSON; dummy data 
 
 Interactive elements have accessible names, and dynamic output also carries a stable `data-testid` (`<tool>-<element>`, for example `dummy-preview-row`), so you can write your own Playwright tests against the live site.
 
+## From a PRD to a test run
+
+1. Open Generate from PRD and paste the PRD or pick a PDF, DOCX, or Markdown file. Review the editable source.
+2. Copy the analysis prompt to ChatGPT, then paste its response back into QAnchor. Review the requirements and PM questions before repeating the handoff for the test case prompt.
+3. Save eligible cases. In Coverage, select the cases to open New run with that selection. Open PRD coverage from any linked saved case to revisit the requirement matrix later.
+
+QAnchor parses files and validates pasted results locally. Backup exports include saved requirements, test cases, and verified quotes. Draft source text and raw ChatGPT responses stay out of the backup.
+
 ## Roadmap
 
 * Phase 2 (complete): test cases, test runs, screenshots, bug reports, persistent storage, exploratory sessions, release summaries, checklist to test cases, and test data in steps.

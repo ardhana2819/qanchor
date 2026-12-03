@@ -1,7 +1,7 @@
 # QAnchor: Handover
 
-* Date: 2026-12-02
-* State: Phase 1 (blockchain toolkit, dummy data) and Phase 2 (QA workspace) are complete, merged to `main`, and deployed to <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow. Slice 3a is complete (T-085 and T-077 through T-080). Phase 4 has not started.
+* Date: 2026-12-03
+* State: Phases 1, 2, and 3 are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. T-084 records the final Phase 3 checks against production build `01d7563`. Phase 4 is an outline.
 
 ## Where things are
 
@@ -57,4 +57,4 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-The next task is **T-084**, final Phase 3 verification. Start after the T-083 PR is merged and the owner confirms. Exercise the [full PRD journey](design.md#142-j-9-review-a-prd-save-test-cases-and-run-them) with synthetic inputs and follow the [Phase 3 implementation plan](plan.md#phase-3-implementation). Owner manual acceptance follows completion of Phase 4.
+After the T-084 PR is merged and the owner confirms, define the scope and acceptance criteria for [Phase 4 Demo mode](prd.md#phase-4-demo-mode-outline). Owner manual acceptance follows completion of Phase 4.
