@@ -1,7 +1,7 @@
 # QAnchor: Implementation Plan
 
 * Status: Phase 1 APPROVED (owner, 2026-11-12); slice 2a (M4) APPROVED (owner, 2026-11-19); slice 2b (M5) APPROVED (owner, 2026-11-24); slice 2c (M6) APPROVED (owner, 2026-11-27)
-* Scope: Phases 1 and 2, plus the proposed Phase 3 implementation (M7 and M8). Phase 4 remains an outline.
+* Scope: Phases 1 to 4. The owner approved the Phase 4 scope and T-086 start on 2026-12-03.
 * Sources: `docs/prd.md`, `docs/design.md`, `docs/architecture.md`, `docs/decisions.md`
 * Date: 2026-11-12
 
@@ -26,6 +26,7 @@ How this plan is used:
 | M6 Slice 2c | Exploratory sessions (schema v4), release summary, checklist to test cases, test data in a step | **Phase 2 complete**: journeys J-10 to J-12 work on the live site |
 | M7 Slice 3a | Source review, ChatGPT prompt and result handoff, and saved PRD-linked cases | A pasted PRD leads to reviewed cases in Test Cases |
 | M8 Slice 3b | Document parsing, coverage, and run handoff | An uploaded PRD leads to the existing bug report flow |
+| M9 Demo mode | Prepared PRD results and an isolated QA simulation | A visitor can try the demo from source through a simulated bug report on production |
 
 ## Task table
 
@@ -665,3 +666,15 @@ Status: proposed. PRD section 11 and design section 14 were approved on 2026-12-
 
 * Use synthetic PRDs and pasted fixtures. Manual rehearsal takes place in the existing ChatGPT Plus subscription. QAnchor tests run with local fixtures and no model requests. No extra paid service is part of the plan.
 * For T-077, score a case as usable only when its expected result is testable, its requirement resolves, and its quote matches the reviewed source. Review factual support independently of quote matching. The omission fixture must produce an actionable PM question without accepting a case that invents the missing minimum.
+
+## Phase 4 implementation
+
+### M9 Demo mode
+
+| ID | Task | Requirements | Depends on | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- | --- |
+| T-086 | Document the approved scope and prepare the withdrawal fixture | FR-170, FR-171 | T-084 | The Phase 3 validators accept the fixture. Four ready cases link to verified source evidence, the minimum has an open PM question and remains uncovered, and the sample failure uses the exact maximum. Fixture unit tests and all 30 generator regression E2E tests passed locally. | done |
+| T-087 | Integrate the demo journey | FR-170 to FR-172, NFR-008 to NFR-011 | T-086 | Verify demo entry, labels, coverage, simulated run, report, and reset. E2E covers focus, keyboard, both themes, and isolation from an open draft, existing workspace data, and backups. | todo |
+| T-088 | Verify and close the release | FR-170 to FR-172, NFR-001 to NFR-005 | T-087 | Extend traceability and update README and handover. Run lint, typecheck, unit, build, bundle and three-browser E2E. Verify the deployed merge SHA and demo smoke test, and record performance measurements. | todo |
+
+Owner manual acceptance follows the Phase 4 production deployment. The existing task, PR, and merge approval workflow applies throughout.
