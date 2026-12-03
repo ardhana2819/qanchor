@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-04: T-089 bilingual UI scope
+
+* The owner approved English and Bahasa Indonesia as a post-MVP feature, including explanations, checklists, and the complete demo scenario. Keep familiar terms such as Generate dari PRD, Reject, and Test Runs in Indonesian copy where appropriate. This extends the Phase 1 English-only decision.
+* English is the default. Store the language separately as a browser preference under `qanchor.language`; workspace records and backup formats remain compatible. Ship the setting once the translated interface and built-in content are ready together. Use typed, locally bundled catalogs and keep translated demo quotes grounded in their matching source.
+
 ### 2026-12-03: T-088 Phase 4 release verification
 
 * Extend the automated requirement check to FR-170 through FR-172. The built app passed all 57 targeted E2E checks in Chromium, Firefox, and WebKit, including demo isolation, backup export, and the existing PRD generator and file import flows. The local unit suite passed all 1,671 tests.

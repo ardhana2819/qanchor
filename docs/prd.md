@@ -512,7 +512,7 @@ For Phase 1 specifically:
 * Interactive checklists (ticking items, saved progress).
 * JSON import in merge mode.
 * Offline/PWA support via service worker.
-* UI localization; the UI is in English.
+* UI localization in Phase 1. See [post-MVP localization](#13-post-mvp-localization) for the expanded scope.
 * History of generated outputs. Generators are stateless; only settings and wallet entries persist.
 
 ## 9. Open questions
@@ -1002,3 +1002,22 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * Verify the demo with keyboard and focus checks, both themes, and built-app E2E in Chromium, Firefox, and WebKit. Verify that it sends no requests to other origins or uploads and that workspace backups exclude demo records.
 * Apply the existing performance budgets (NFR-001 to NFR-005). Check the initial bundle and measure the production entry and demo route, including Lighthouse desktop performance and LCP.
 * Verify the merge commit in the Cloudflare Pages footer and smoke-test the demo with a clean browser session. Owner manual acceptance follows deployment of Phase 4.
+
+## 13. Post-MVP localization
+
+**US-024:** As a QA engineer, I want to switch QAnchor to Bahasa Indonesia so I can read the interface and its built-in guidance while keeping familiar QA and crypto terms.
+
+**FR-173: Choose the interface language** (US-024)
+
+* AC-1: Given a new browser profile, When I open QAnchor, Then the interface uses English. In Settings I can choose English or Bahasa Indonesia. Applying a language updates the interface and the document language without a page reload or discarding open edits.
+* AC-2: Given I choose a language, When I navigate or reload, Then the interface uses that choice. If storage is blocked, the choice applies in the current tab and Settings explains that it could not be saved. An unknown stored value falls back to English.
+
+**FR-174: Localize the complete built-in experience** (US-024)
+
+* AC-1: Given Bahasa Indonesia is active, When I use any supported screen, Then navigation, explanations, controls, states, errors, and accessibility labels use the Indonesian catalog and approved terminology. The checklist catalog and Demo mode include localized built-in text. Demo evidence matches the translated PRD, and the scenario keeps the same facts and coverage.
+* AC-2: Given workspace records or imported content, When I switch languages or export a backup, Then saved and imported text, keys, IDs, numeric inputs, and machine-readable formats keep their original values and compatibility. Newly generated user-facing text, including checklist copies and demo report templates, uses the selected language.
+
+### 13.1 Release criteria
+
+* Verify both languages at desktop and narrow widths on Chromium, Firefox, and WebKit. Cover switching back, reload, keyboard focus, screen-reader names and language, dark and light themes, and existing backups. Publish the language control when both catalogs and bundled content are ready.
+* Apply the existing performance and accessibility budgets. Serve translation assets from the app origin. The feature needs no server, runtime translation service, or model integration.
