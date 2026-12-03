@@ -674,7 +674,7 @@ Status: proposed. PRD section 11 and design section 14 were approved on 2026-12-
 | ID | Task | Requirements | Depends on | Definition of done and verification | Status |
 | --- | --- | --- | --- | --- | --- |
 | T-086 | Document the approved scope and prepare the withdrawal fixture | FR-170, FR-171 | T-084 | The Phase 3 validators accept the fixture. Four ready cases link to verified source evidence, the minimum has an open PM question and remains uncovered, and the sample failure uses the exact maximum. Fixture unit tests and all 30 generator regression E2E tests passed locally. | done |
-| T-087 | Integrate the demo journey | FR-170 to FR-172, NFR-008 to NFR-011 | T-086 | Verify demo entry, labels, coverage, simulated run, report, and reset. E2E covers focus, keyboard, both themes, and isolation from an open draft, existing workspace data, and backups. | todo |
+| T-087 | Integrate the demo journey | FR-170 to FR-172, NFR-008 to NFR-011 | T-086 | All 18 demo browser checks passed locally across Chromium, Firefox, and WebKit. Covered entry, focus and keyboard, both themes, reset and asset-load recovery, and isolation from the draft, saved records, report format, and backups. | done |
 | T-088 | Verify and close the release | FR-170 to FR-172, NFR-001 to NFR-005 | T-087 | Extend traceability and update README and handover. Run lint, typecheck, unit, build, bundle and three-browser E2E. Verify the deployed merge SHA and demo smoke test, and record performance measurements. | todo |
 
 Owner manual acceptance follows the Phase 4 production deployment. The existing task, PR, and merge approval workflow applies throughout.

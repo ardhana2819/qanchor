@@ -5,6 +5,7 @@
 	import PrdCoverage from '#lib/tools/generate/PrdCoverage.svelte';
 	import PrdWorkspace from '#lib/tools/generate/PrdWorkspace.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	let mounted = $state(false);
 	const analysisId = $derived(mounted ? page.url.searchParams.get('analysis') : null);
@@ -18,8 +19,14 @@
 </svelte:head>
 
 <header>
-	<h1>Generate from PRD</h1>
-	<p>Review a PRD, use ChatGPT prompts, and save source-linked test cases.</p>
+	<div>
+		<h1>Generate from PRD</h1>
+		<p>Review a PRD, use ChatGPT prompts, and save source-linked test cases.</p>
+	</div>
+	<Button href={resolve('/demo')} target="_blank" rel="noopener">
+		Try demo <Icon name="external" size={14} />
+		<span class="visually-hidden">(opens in a new tab)</span>
+	</Button>
 </header>
 
 {#if analysisId}
@@ -34,6 +41,11 @@
 
 <style>
 	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--space-3);
 		margin-bottom: var(--space-6);
 	}
 	h1 {

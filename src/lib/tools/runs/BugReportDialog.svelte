@@ -39,9 +39,11 @@
 		shots: ShotItem[];
 		/** The screenshots are still being read. */
 		preparing: boolean;
+		/** An isolated demo keeps its choice in this dialog for the current run. */
+		rememberFormat?: boolean;
 	}
 
-	let { source, shots, preparing }: Props = $props();
+	let { source, shots, preparing, rememberFormat = true }: Props = $props();
 
 	/**
 	 * Safari keeps only the last of several downloads started in one go, and Chrome may drop some,
@@ -101,7 +103,7 @@
 		if (!fresh) return;
 		report = fresh;
 		built = JSON.stringify(report);
-		format = readReportFormat();
+		if (rememberFormat) format = readReportFormat();
 		discardOpen = false;
 		open = true;
 	}
@@ -127,7 +129,7 @@
 
 	function chooseFormat(next: ReportFormat): void {
 		format = next;
-		storeReportFormat(next);
+		if (rememberFormat) storeReportFormat(next);
 	}
 
 	function copy(): void {

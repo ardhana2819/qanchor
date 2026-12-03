@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-03: T-087 demo integration
+
+* Keep Coverage read-only and put the run checklist below it so a case linked to several requirements has one selection control. On narrow screens, stack the requirement and its linked cases. Returning to a run with the same selection resumes the current simulation.
+* Load the run and report UI after Start demo run. Reuse the run result control and report dialog. Prefill the failure at exactly 50 USDT and let visitors enter the actual result for other cases. The demo route does not open workspace IndexedDB, and its report format stays in the simulation.
+* Local static build: initial JS was 51.35 KB gzip on `/` and 70.75 KB gzip on `/demo`. In three unthrottled local Chromium samples, demo LCP ranged from 52 to 84 ms. A 10-second idle sample issued zero requests and used 1.55 ms of renderer task time with 2.95 MiB used JS heap. The report opening animation averaged 60 fps in one sample. Production measurements follow in T-088.
+
 ### 2026-12-03: Phase 4 demo scope and T-086 fixture
 
 * The owner approved one synthetic multi-network USDT withdrawal scenario, with prepared PRD review, Coverage, a simulated run, and a bug report. Use the existing browser-only app and Cloudflare Pages deployment. The demo needs no ChatGPT handoff, model API, or additional paid service.
