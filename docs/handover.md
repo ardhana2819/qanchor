@@ -1,7 +1,7 @@
 # QAnchor: Handover
 
 * Date: 2026-12-03
-* State: Phases 1, 2, and 3 are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. T-084 records the final Phase 3 checks against production build `01d7563` and merged in #106 (`2648a0f`). The owner approved the Phase 4 scope and the T-086 start.
+* State: All four MVP phases are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. Phase 4 adds [Demo mode](https://qanchor.pages.dev/demo), shipped in #108 (`f5c987a`). It uses prepared data and keeps the simulation in its own tab.
 
 ## Where things are
 
@@ -12,7 +12,7 @@
 | How it is built | `docs/architecture.md` (storage schema, network endpoints, workers) |
 | Every task and its status | `docs/plan.md` (Phase 4 is milestone M9) |
 | Why something is the way it is | `docs/decisions.md` (dated log, then ADR-001 to ADR-015) |
-| Project rules for contributors | `CLAUDE.md` |
+| Project rules for contributors | `AGENTS.md` |
 
 Code layout under `src/lib`: `core` holds pure logic (chains, dummy data, QA rules), `storage` the IndexedDB layer and backup, `net` the RPC and REST clients, `workers` the Web Workers for heavy work, `tools/<tool>` each tool's UI, and `ui` the shared components (all states on `/components`). Pages are in `src/routes`. Imports use `#lib/*`.
 
@@ -29,7 +29,7 @@ Node version from `.nvmrc`. After `npm install`:
 | `npm run build` then `npm run size` | Static build and the bundle budget (initial JS <= 80 KB gzip) |
 | `npm run test:e2e` | Playwright in Chromium, Firefox, and WebKit, with axe scans. Builds and serves the app itself; install browsers once with `npx playwright install chromium firefox webkit` |
 
-Run ESLint with `--ignore-pattern '.claude/**'` if local agent worktrees exist under `.claude/`.
+If local worktrees under `.claude/` interfere with lint, check repo files with `git ls-files -z --cached --others --exclude-standard | xargs -0 ./node_modules/.bin/prettier --check --ignore-unknown` and `./node_modules/.bin/eslint . --ignore-pattern '.claude/**'`.
 
 ## CI and deploy
 
@@ -39,7 +39,7 @@ Run ESLint with `--ignore-pattern '.claude/**'` if local agent worktrees exist u
 
 ## E2E state and rules
 
-* As of 2026-11-29 no known flaky test is left. The two groups seen in recent CI runs (Firefox axe crashes, Firefox download names) are fixed; see `docs/decisions.md`, 2026-11-29.
+* Firefox axe crashes and Firefox download-name flakes were addressed on 2026-11-29. PR #108 exposed an intermittent WebKit failure in the reduced-motion Tx lookup test. The trace showed the Ethereum default after the test selected Sepolia before hydration. Five local repeats and a rerun of the same CI commit passed. Track it separately if it recurs.
 * Before an axe scan, wait with `toHaveCount(1)`, not `toBeVisible()` or `toBeEnabled()`: those make Playwright's Firefox crash during the scan (`scanA11y` in `tests/e2e/helpers.ts` says why).
 * Read a downloaded file's name with `savedNames()` or `download.suggestedFilename()`, never from the saved path: Firefox renames a repeated download to `name-1.ext`.
 * Seed data through the helpers in `tests/e2e/helpers.ts` (`putRecords`, `seedCases`, `testCase`, `testRun`, …) instead of clicking through the UI.
@@ -57,4 +57,4 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-T-086 prepares the fixture and documents the approved [Phase 4 Demo mode](prd.md#12-requirements-phase-4). After its merge and production check, wait for owner confirmation before T-087. Owner manual acceptance follows deployment of Phase 4.
+After T-088 is merged and its production build is verified, the owner will manually test the MVP. [T-088's automated production checks and performance samples](decisions.md#2026-12-03-t-088-phase-4-release-verification) describe the verified baseline. Demo mode can be exercised from **Generate from PRD → Try demo** or directly at `/demo`. Use the 50 USDT boundary case to try a failed run and demo bug report. Triage independent bugs and improvements after the owner's pass.

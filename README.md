@@ -4,7 +4,7 @@ QA toolkit for blockchain and crypto testing: valid and invalid test addresses, 
 
 Live: https://qanchor.pages.dev
 
-Status: Phase 1 (blockchain toolkit and dummy data) is complete: all eight tools are live. Phase 2 (QA workspace) is complete: test cases, test runs with screenshots, bug reports, exploratory sessions, release summaries, checklist to test cases, and test data in steps are live.
+Status: The MVP is live. It includes the blockchain toolkit and dummy data, QA workspace, PRD generator, and interactive Demo mode.
 
 ## Tools
 
@@ -44,7 +44,7 @@ Choose **Try demo** in Generate from PRD to open the sample USDT withdrawal PRD 
 
 * Phase 2 (complete): test cases, test runs, screenshots, bug reports, persistent storage, exploratory sessions, release summaries, checklist to test cases, and test data in steps.
 * Phase 3: paste or open a PRD and use the manual ChatGPT handoff to save source-linked cases. Open Coverage to see which requirements have saved cases or to start a run with selected cases. PDF import supports selectable text in files up to 5 MiB and 50 pages. DOCX files can be up to 2 MiB. Review up to 12,000 UTF-16 code units of imported or pasted text. If import fails, paste a smaller section.
-* Phase 4: demo mode with a sample crypto PRD and pre-generated results.
+* Phase 4 (complete): a sample crypto PRD, prepared requirement and case review, coverage, a simulated test run, and a demo bug report. Open [Demo mode](https://qanchor.pages.dev/demo) to try the workflow.
 * Later, not planned: an optional backend for team sharing, sync across devices, and an RPC proxy.
 
 ## Development

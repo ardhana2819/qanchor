@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 // Completion checks: every shipped functional requirement is named by at least one unit or E2E
 // test, so a requirement cannot ship, or stay shipped, without one. Phase 1 (T-046) reads
 // docs/prd.md section 5.2, retired requirements skipped; Phase 2 (T-056, completed in T-075 when
-// slice 2c shipped) reads section 10.3. Phase 3 (T-084) reads section 11.3.
+// slice 2c shipped) reads section 10.3. Phase 3 (T-084) reads section 11.3 and Phase 4 (T-088)
+// reads section 12.2.
 // Whether each test passes is CI's job.
 
 const root = join(import.meta.dirname, '..');
@@ -100,6 +101,21 @@ describe('Phase 3 traceability', () => {
 	});
 
 	it('names each shipped Phase 3 requirement in at least one test', () => {
+		expect(untested(requirements)).toEqual([]);
+	});
+});
+
+describe('Phase 4 traceability', () => {
+	const requirements = requirementsBetween(
+		'### 12.2 Functional requirements',
+		'### 12.3 Release criteria'
+	);
+
+	it('reads the shipped Phase 4 requirement list from the PRD', () => {
+		expect(requirements.map(({ id }) => id)).toEqual(['FR-170', 'FR-171', 'FR-172']);
+	});
+
+	it('names each shipped Phase 4 requirement in at least one test', () => {
 		expect(untested(requirements)).toEqual([]);
 	});
 });
