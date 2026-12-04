@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
@@ -31,12 +32,12 @@
 	import { fileImportMessage, importMessage } from './present.ts';
 
 	type Step = 'source' | 'requirements' | 'cases' | 'coverage';
-	const steps: readonly { id: Step; label: string }[] = [
-		{ id: 'source', label: 'Source' },
-		{ id: 'requirements', label: 'Requirements' },
-		{ id: 'cases', label: 'Test cases' },
+	const steps: readonly { id: Step; label: string }[] = $derived([
+		{ id: 'source', label: $uiText('Source', 'Sumber') },
+		{ id: 'requirements', label: $uiText('Requirements', 'Requirement') },
+		{ id: 'cases', label: $uiText('Test cases', 'Test Cases') },
 		{ id: 'coverage', label: 'Coverage' }
-	];
+	]);
 	const uid = $props.id();
 
 	let draft = $state.raw(createPrdDraft(''));
@@ -55,6 +56,15 @@
 	let saving = $state(false);
 	let saveError = $state('');
 	let announcement = $state('');
+	let savedCount = $state<number | null>(null);
+	const saveAnnouncement = $derived(
+		savedCount === null
+			? ''
+			: $uiText('Saved {1} test {2}.', '{1} test case disimpan.', [
+					savedCount,
+					savedCount === 1 ? 'case' : 'cases'
+				])
+	);
 	let discardOpen = $state(false);
 	let pendingNavigation: { url: string | URL; state?: App.PageState } | null = null;
 	let leaving = false;
@@ -70,8 +80,8 @@
 	const allCases = $derived(draft.cases?.value ?? []);
 	const activeCases = $derived(currentCases(draft));
 	const savedRows = $derived(allCases.map((_, index) => savedCases.get(caseIdentity(index))));
-	const analysisPrompt = $derived(ready ? preparePrdPrompt(draft, 'analysis') : null);
-	const casesPrompt = $derived(ready ? preparePrdPrompt(draft, 'cases') : null);
+	const analysisPrompt = $derived(ready ? preparePrdPrompt(draft, 'analysis', $uiLanguage) : null);
+	const casesPrompt = $derived(ready ? preparePrdPrompt(draft, 'cases', $uiLanguage) : null);
 	const dirty = $derived(Boolean(draft.source || analysisPaste || casePaste));
 	const canOpenCases = $derived(Boolean(analysis?.requirements.length || draft.cases));
 	const disabledSteps: Record<Step, boolean> = $derived({
@@ -147,14 +157,18 @@
 		input.value = '';
 		const revision = ++fileRevision;
 		filePending = true;
-		fileStatus = `Reading ${file.name}…`;
+		fileStatus = $uiText('Reading {1}…', 'Membaca {1}…', [file.name]);
 		fileError = '';
 		const result = await fileJobs.read(file);
 		if (revision !== fileRevision || !result) return;
 		filePending = false;
 		if (result.ok) {
 			changeSource(result.value);
-			fileStatus = `Read ${file.name}. Review the extracted text below.`;
+			fileStatus = $uiText(
+				'Read {1}. Review the extracted text below.',
+				'{1} berhasil dibaca. Tinjau hasil ekstraksi di bawah.',
+				[file.name]
+			);
 			return;
 		}
 		fileStatus = '';
@@ -178,11 +192,15 @@
 		if (stage === 'analysis') {
 			analysisError = '';
 			editing = null;
-			announcement = `Imported ${analysis?.requirements.length ?? 0} requirements.`;
+			announcement = $uiText('Imported {1} requirements.', '{1} requirement diimpor.', [
+				analysis?.requirements.length ?? 0
+			]);
 			void go('requirements');
 		} else {
 			caseError = '';
-			announcement = `Imported ${activeCases?.length ?? 0} test case drafts.`;
+			announcement = $uiText('Imported {1} test case drafts.', '{1} draf test case diimpor.', [
+				activeCases?.length ?? 0
+			]);
 			void go('cases');
 		}
 	}
@@ -208,8 +226,10 @@
 		if (!result.ok) {
 			editError =
 				result.error.kind === 'statement-too-long'
-					? `Use at most ${TEXT_MAX.toLocaleString('en')} characters.`
-					: 'Enter a requirement statement.';
+					? $uiText('Use at most {1} characters.', 'Gunakan maksimal {1} karakter.', [
+							TEXT_MAX.toLocaleString('en')
+						])
+					: $uiText('Enter a requirement statement.', 'Masukkan pernyataan requirement.');
 			document.getElementById(`${uid}-edit-${id}`)?.querySelector('textarea')?.focus();
 			return;
 		}
@@ -225,6 +245,7 @@
 
 	function select(index: number, checked: boolean): void {
 		announcement = '';
+		savedCount = null;
 		selected = checked ? [...selected, index] : selected.filter((item) => item !== index);
 	}
 
@@ -237,6 +258,7 @@
 		saving = true;
 		saveError = '';
 		announcement = '';
+		savedCount = null;
 		const indexes = [...selected];
 		try {
 			const db = await storage.connect();
@@ -245,7 +267,10 @@
 				const error = result?.error ?? 'unavailable';
 				saveError =
 					error === 'invalid-selection'
-						? 'Review the current draft and select eligible cases.'
+						? $uiText(
+								'Review the current draft and select eligible cases.',
+								'Tinjau draf aktif dan pilih test case yang memenuhi syarat.'
+							)
 						: SAVE_ERRORS[error];
 				return;
 			}
@@ -254,8 +279,7 @@
 				...indexes.map((row, index) => [caseIdentity(row), result.value[index]] as const)
 			]);
 			selected = [];
-			const count = new Set(result.value.map((item) => item.id)).size;
-			announcement = `Saved ${count} test ${count === 1 ? 'case' : 'cases'}.`;
+			savedCount = new Set(result.value.map((item) => item.id)).size;
 		} catch {
 			saveError = SAVE_ERRORS.failed;
 		} finally {
@@ -265,23 +289,23 @@
 </script>
 
 <PrdSteps
-	label="PRD generator steps"
+	label={$uiText('PRD generator steps', 'Tahapan Generate dari PRD')}
 	steps={steps.map((item) => ({ ...item, disabled: disabledSteps[item.id] }))}
 	current={step}
 	onStep={go}
 />
 
-<p class="visually-hidden" role="status">{announcement}</p>
+<p class="visually-hidden" role="status">{saveAnnouncement || announcement}</p>
 
 {#if step === 'source'}
-	<h2 tabindex="-1" bind:this={heading}>Source</h2>
+	<h2 tabindex="-1" bind:this={heading}>{$uiText('Source', 'Sumber')}</h2>
 	<div class="source-panel">
 		<div class="source-input">
 			<div class="choose-file">
 				<input
 					type="file"
 					accept=".pdf,.docx,.md,.markdown"
-					aria-label="PRD file"
+					aria-label={$uiText('PRD file', 'File PRD')}
 					hidden
 					bind:this={fileInput}
 					onchange={(event) => chooseFile(event.currentTarget)}
@@ -289,9 +313,11 @@
 				<Button
 					disabled={!ready}
 					aria-describedby={`${uid}-file-formats`}
-					onclick={() => fileInput?.click()}>Choose file</Button
+					onclick={() => fileInput?.click()}>{$uiText('Choose file', 'Pilih file')}</Button
 				>
-				<span id={`${uid}-file-formats`}>PDF, DOCX, or Markdown</span>
+				<span id={`${uid}-file-formats`}
+					>{$uiText('PDF, DOCX, or Markdown', 'PDF, DOCX, atau Markdown')}</span
+				>
 			</div>
 			<p class="file-status" class:visually-hidden={!fileStatus} role="status">{fileStatus}</p>
 			{#if fileError}
@@ -300,11 +326,14 @@
 				</div>
 			{/if}
 			<Field
-				label="PRD text or Markdown"
+				label={$uiText('PRD text or Markdown', 'Teks PRD atau Markdown')}
 				error={analysisPrompt && !analysisPrompt.ok && draft.source.trim()
 					? importMessage(analysisPrompt.error)
 					: undefined}
-				hint="Paste or review the text you want to include in the prompt."
+				hint={$uiText(
+					'Paste or review the text you want to include in the prompt.',
+					'Tempel atau tinjau teks yang ingin disertakan dalam prompt.'
+				)}
 			>
 				{#snippet children(control)}
 					<Textarea
@@ -319,8 +348,13 @@
 			</Field>
 		</div>
 		{#if draft.analysis && !analysis}
-			<Callout variant="warning" title="Analysis is out of date"
-				>Import a new analysis after changing the source.</Callout
+			<Callout
+				variant="warning"
+				title={$uiText('Analysis is out of date', 'Analisis sudah tidak sesuai')}
+				>{$uiText(
+					'Import a new analysis after changing the source.',
+					'Impor analisis baru setelah mengubah sumber.'
+				)}</Callout
 			>
 		{/if}
 		<PrdHandoff
@@ -333,10 +367,15 @@
 		/>
 	</div>
 {:else if step === 'requirements'}
-	<h2 tabindex="-1" bind:this={heading}>Requirements</h2>
+	<h2 tabindex="-1" bind:this={heading}>{$uiText('Requirements', 'Requirement')}</h2>
 	{#if !analysis}
-		<Callout variant="warning" title="Requirements are out of date"
-			>Return to Source and import a new analysis.</Callout
+		<Callout
+			variant="warning"
+			title={$uiText('Requirements are out of date', 'Requirement sudah tidak sesuai')}
+			>{$uiText(
+				'Return to Source and import a new analysis.',
+				'Kembali ke Sumber dan impor analisis baru.'
+			)}</Callout
 		>
 	{/if}
 	<div class="review">
@@ -346,12 +385,15 @@
 					<code>{requirement.id}</code>
 					<p>{requirement.statement}</p>
 					<details>
-						<summary>Source quote</summary>
+						<summary>{$uiText('Source quote', 'Kutipan sumber')}</summary>
 						<blockquote>{requirement.quote}</blockquote>
 					</details>
 					{#if editing === requirement.id && analysis}
 						<FormPanel onsubmit={(event) => saveEdit(event, requirement.id)}>
-							<Field label={`Edit ${requirement.id} statement`} error={editError}>
+							<Field
+								label={$uiText('Edit {1} statement', 'Edit pernyataan {1}', [requirement.id])}
+								error={editError}
+							>
 								{#snippet children(control)}
 									<div id={`${uid}-edit-${requirement.id}`}>
 										<Textarea {...control} bind:value={statement} rows={3} />
@@ -359,8 +401,12 @@
 								{/snippet}
 							</Field>
 							{#snippet footer()}
-								<Button onclick={() => finishEdit(requirement.id)}>Cancel</Button>
-								<Button type="submit" variant="primary">Apply edit</Button>
+								<Button onclick={() => finishEdit(requirement.id)}
+									>{$uiText('Cancel', 'Batal')}</Button
+								>
+								<Button type="submit" variant="primary"
+									>{$uiText('Apply edit', 'Terapkan perubahan')}</Button
+								>
 							{/snippet}
 						</FormPanel>
 					{:else if analysis}
@@ -374,11 +420,16 @@
 					{/if}
 				</li>
 			{:else}
-				<li>No requirements were found. Review the source and try another analysis.</li>
+				<li>
+					{$uiText(
+						'No requirements were found. Review the source and try another analysis.',
+						'Tidak ada requirement yang ditemukan. Tinjau sumber dan coba analisis lagi.'
+					)}
+				</li>
 			{/each}
 		</ul>
 		<aside aria-labelledby={`${uid}-questions`}>
-			<h3 id={`${uid}-questions`}>PM questions</h3>
+			<h3 id={`${uid}-questions`}>{$uiText('PM questions', 'Pertanyaan untuk PM')}</h3>
 			<ul>
 				{#each draft.analysis?.value.questions ?? [] as question, index (index)}
 					<li>
@@ -390,25 +441,36 @@
 						>
 						{question.question}
 					</li>
-				{:else}<li>No PM questions in this analysis.</li>{/each}
+				{:else}<li>
+						{$uiText(
+							'No PM questions in this analysis.',
+							'Tidak ada pertanyaan untuk PM dalam analisis ini.'
+						)}
+					</li>{/each}
 			</ul>
 		</aside>
 	</div>
 	<FooterBar>
 		{#snippet actions()}
-			<Button onclick={() => go('source')}>Back to Source</Button>
+			<Button onclick={() => go('source')}>{$uiText('Back to Source', 'Kembali ke Sumber')}</Button>
 			<Button
 				variant="primary"
 				disabled={!analysis?.requirements.length || editing !== null}
-				onclick={() => go('cases')}>Continue to test cases</Button
+				onclick={() => go('cases')}
+				>{$uiText('Continue to test cases', 'Lanjut ke test case')}</Button
 			>
 		{/snippet}
 	</FooterBar>
 {:else if step === 'cases'}
-	<h2 tabindex="-1" bind:this={heading}>Test cases</h2>
+	<h2 tabindex="-1" bind:this={heading}>{$uiText('Test cases', 'Test Cases')}</h2>
 	{#if draft.cases && !activeCases}
-		<Callout variant="warning" title="Test cases are out of date"
-			>Import test cases from the current prompt before saving.</Callout
+		<Callout
+			variant="warning"
+			title={$uiText('Test cases are out of date', 'Test case sudah tidak sesuai')}
+			>{$uiText(
+				'Import test cases from the current prompt before saving.',
+				'Impor test case dari prompt saat ini sebelum menyimpan.'
+			)}</Callout
 		>
 	{/if}
 	{#if casesPrompt?.ok}
@@ -422,7 +484,10 @@
 		/>
 	{:else}
 		<Callout variant="info"
-			>Review current requirements before preparing a test case prompt.</Callout
+			>{$uiText(
+				'Review current requirements before preparing a test case prompt.',
+				'Tinjau requirement terbaru sebelum menyiapkan prompt test case.'
+			)}</Callout
 		>
 	{/if}
 	{#if draft.cases}
@@ -438,16 +503,26 @@
 						storage.status === 'outdated'}
 					onSelect={select}
 				/>
-			{:else}<p>No test case drafts were returned.</p>{/if}
+			{:else}<p>
+					{$uiText(
+						'No test case drafts were returned.',
+						'Tidak ada draf test case yang dihasilkan.'
+					)}
+				</p>{/if}
 			{#if storage.status === 'unavailable' || storage.status === 'outdated'}
-				<Callout variant="warning" title="Storage unavailable"
-					>Test cases cannot be saved in this tab. Keep the results or copy them before reloading.</Callout
+				<Callout
+					variant="warning"
+					title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}
+					>{$uiText(
+						'Test cases cannot be saved in this tab. Keep the results or copy them before reloading.',
+						'Test case tidak bisa disimpan di tab ini. Simpan hasil di tempat lain atau salin sebelum memuat ulang.'
+					)}</Callout
 				>
 			{/if}
 			{#if saveError}<Callout variant="danger" role="alert">{saveError}</Callout>{/if}
 			<FooterBar>
 				{#snippet status()}<span
-						>{announcement.startsWith('Saved') ? announcement : `${selected.length} selected`}</span
+						>{saveAnnouncement || $uiText('{1} selected', '{1} terpilih', [selected.length])}</span
 					>{/snippet}
 				{#snippet actions()}
 					<Button
@@ -459,7 +534,9 @@
 							storage.status === 'outdated'}
 						onclick={save}
 					>
-						{saving ? 'Saving…' : 'Save selected cases'}
+						{saving
+							? $uiText('Saving…', 'Menyimpan…')
+							: $uiText('Save selected cases', 'Simpan test case terpilih')}
 					</Button>
 				{/snippet}
 			</FooterBar>
@@ -474,11 +551,20 @@
 	/>
 {/if}
 
-<Dialog bind:open={discardOpen} title="Discard this PRD draft?" destructive>
-	<p>The source text and unsaved review will be lost. Saved test cases will stay in Test cases.</p>
+<Dialog
+	bind:open={discardOpen}
+	title={$uiText('Discard this PRD draft?', 'Buang draf PRD ini?')}
+	destructive
+>
+	<p>
+		{$uiText(
+			'The source text and unsaved review will be lost. Saved test cases will stay in Test cases.',
+			'Teks sumber dan hasil review yang belum disimpan akan hilang. Test case yang sudah disimpan tetap tersedia di Test Cases.'
+		)}
+	</p>
 	{#snippet actions()}
-		<Button onclick={() => (discardOpen = false)}>Keep editing</Button>
-		<Button variant="danger" onclick={discard}>Discard draft</Button>
+		<Button onclick={() => (discardOpen = false)}>{$uiText('Keep editing', 'Lanjut edit')}</Button>
+		<Button variant="danger" onclick={discard}>{$uiText('Discard draft', 'Buang draf')}</Button>
 	{/snippet}
 </Dialog>
 

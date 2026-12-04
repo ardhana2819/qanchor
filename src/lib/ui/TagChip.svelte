@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import Icon from './Icon.svelte';
 
 	interface Props {
@@ -13,7 +14,12 @@
 <span class="chip" class:removable={onremove}>
 	{tag}
 	{#if onremove}
-		<button type="button" aria-label="Remove tag {tag}" title="Remove tag {tag}" onclick={onremove}>
+		<button
+			type="button"
+			aria-label={$uiText('Remove tag {1}', 'Hapus tag {1}', [tag])}
+			title={$uiText('Remove tag {1}', 'Hapus tag {1}', [tag])}
+			onclick={onremove}
+		>
 			<Icon name="cross" size={12} />
 		</button>
 	{/if}

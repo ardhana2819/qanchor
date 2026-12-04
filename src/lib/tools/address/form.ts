@@ -1,9 +1,13 @@
+import { localText } from '#lib/state/language.ts';
 import { MAX_COUNT, TARGETS, type AddressTarget } from '#lib/core/chains/catalog.ts';
 import type { ChainId } from '#lib/core/chains/types.ts';
 
 // The Generate tab form (FR-010 AC-1, AC-3): chain, type, network, and count.
 
-export const COUNT_ERROR = `Enter a whole number from 1 to ${MAX_COUNT}.`;
+export const countErrorMessage = () =>
+	localText('Enter a whole number from 1 to {1}.', 'Masukkan bilangan bulat dari 1 sampai {1}.', [
+		MAX_COUNT
+	]);
 
 /** A count of valid addresses as typed: a whole number from 1 to 500, or null. */
 export function parseCount(text: string): number | null {

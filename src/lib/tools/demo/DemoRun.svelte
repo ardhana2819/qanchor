@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { loadWithdrawalDemo } from '#lib/core/prd/demo-withdrawal.ts';
 	import { buildBugReport } from '#lib/core/qa/report.ts';
@@ -28,7 +29,8 @@
 				runId,
 				cases,
 				Array.from(outcomes, ([caseNumber, status]) => ({ runId, caseNumber, status }))
-			)
+			),
+			$uiText
 		)
 	);
 	let reportCase: CaseSnapshot | undefined;
@@ -46,9 +48,14 @@
 		const actual = actualFor(reportCase).trim();
 		if (!actual) return null;
 		return buildBugReport(
-			{ name: 'USDT withdrawal demo', release: '', environment: sampleFailure.environment },
+			{
+				name: $uiText('USDT withdrawal demo', 'Demo penarikan USDT'),
+				release: '',
+				environment: sampleFailure.environment
+			},
 			reportCase,
-			{ actual, failedStep: null, notes: '' }
+			{ actual, failedStep: null, notes: '' },
+			$uiText
 		);
 	}
 </script>
@@ -59,25 +66,31 @@
 		<article aria-labelledby={`demo-run-${item.number}`}>
 			<h3 id={`demo-run-${item.number}`}>{item.title}</h3>
 			<dl>
-				<dt>Preconditions</dt>
+				<dt>{$uiText('Preconditions', 'Prasyarat')}</dt>
 				<dd>{item.preconditions}</dd>
-				<dt>Steps</dt>
+				<dt>{$uiText('Steps', 'Langkah')}</dt>
 				<dd>
 					<ol>
 						{#each item.steps as step, index (index)}<li>{step.action}</li>{/each}
 					</ol>
 				</dd>
-				<dt>Expected result</dt>
+				<dt>{$uiText('Expected result', 'Hasil yang diharapkan')}</dt>
 				<dd>{item.expected}</dd>
 			</dl>
 			<ResultControl
-				legend={`Result of ${item.title}`}
+				legend={$uiText('Result of {1}', 'Hasil untuk {1}', [item.title])}
 				value={outcomes.get(item.number) ?? null}
 				onchange={(status) => outcomes.set(item.number, status)}
 			/>
 			{#if outcomes.get(item.number) === 'fail'}
 				<div class="failure">
-					<Field label="Actual result" hint="Enter a simulated result to create a bug report.">
+					<Field
+						label={$uiText('Actual result', 'Hasil aktual')}
+						hint={$uiText(
+							'Enter a simulated result to create a bug report.',
+							'Masukkan hasil simulasi untuk membuat bug report.'
+						)}
+					>
 						{#snippet children(control)}
 							<Textarea
 								{...control}
@@ -96,7 +109,7 @@
 							event.currentTarget.focus();
 							reportCase = item;
 							dialog?.show();
-						}}>Create bug report</Button
+						}}>{$uiText('Create bug report', 'Buat bug report')}</Button
 					>
 				</div>
 			{/if}
@@ -106,7 +119,11 @@
 
 <BugReportDialog
 	bind:this={dialog}
-	source={{ title: 'Bug report · Demo data', noun: 'result', build: buildReport }}
+	source={{
+		title: $uiText('Bug report · Demo data', 'Bug report · Data demo'),
+		noun: 'result',
+		build: buildReport
+	}}
 	shots={[]}
 	preparing={false}
 	rememberFormat={false}

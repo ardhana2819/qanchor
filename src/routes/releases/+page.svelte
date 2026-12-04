@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import ReleaseList from '#lib/tools/releases/ReleaseList.svelte';
 </script>
 
 <svelte:head>
-	<title>Releases · QAnchor</title>
+	<title>{$uiText('Releases · QAnchor', 'Rilis · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
-	<h1>Releases</h1>
-	<p>Results of your runs and sessions rolled up per release, ready to copy as a summary.</p>
+	<h1>{$uiText('Releases', 'Rilis')}</h1>
+	<p>
+		{$uiText(
+			'Results of your runs and sessions rolled up per release, ready to copy as a summary.',
+			'Hasil run dan sesi dihimpun per rilis. Ringkasannya siap disalin.'
+		)}
+	</p>
 </header>
 
 <ReleaseList />

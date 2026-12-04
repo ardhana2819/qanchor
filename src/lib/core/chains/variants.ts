@@ -1,3 +1,5 @@
+import type { UiLanguage } from '#lib/core/i18n/language.ts';
+import { explanation } from './catalog.ts';
 import { base58, bech32, bech32m } from '@scure/base';
 import { decodeBase58Check, encodeBase58Check } from '../encoding/base58check.ts';
 import { decodeSegwitAddress } from '../encoding/bech32.ts';
@@ -25,6 +27,7 @@ import type { ChainId } from './types.ts';
 interface Built {
 	address: string;
 	reason: string;
+	indonesianReason: string;
 	sourceChain?: ChainId;
 }
 
@@ -77,7 +80,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 				const flipped = c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase();
 				return {
 					address: replaceAt(address, index, flipped),
-					reason: `Character ${index - 1} should be ${c === c.toLowerCase() ? 'lowercase' : 'uppercase'}, so the EIP-55 checksum does not match.`
+					...explanation(
+						`Character ${index - 1} should be ${c === c.toLowerCase() ? 'lowercase' : 'uppercase'}, so the EIP-55 checksum does not match.`,
+						`Karakter ke-${index - 1} memiliki kapitalisasi yang salah sehingga checksum EIP-55 tidak cocok.`
+					)
 				};
 			}
 		}
@@ -90,19 +96,25 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			if (encoding === 'eip55') {
 				return {
 					address: replaceAt(address, middle(address), 'g'),
-					reason: '"g" is not a hex digit.'
+					...explanation('"g" is not a hex digit.', '"g" bukan digit heksadesimal.')
 				};
 			}
 			if (encoding === 'segwit') {
 				const data = address.lastIndexOf('1') + 1;
 				return {
 					address: replaceAt(address, data + middle(address.slice(data)), 'b'),
-					reason: '"b" is not in the Bech32 alphabet.'
+					...explanation(
+						'"b" is not in the Bech32 alphabet.',
+						'"b" tidak ada dalam alfabet Bech32.'
+					)
 				};
 			}
 			return {
 				address: replaceAt(address, middle(address), '0'),
-				reason: '"0" (zero) is not in the Base58 alphabet.'
+				...explanation(
+					'"0" (zero) is not in the Base58 alphabet.',
+					'"0" (nol) tidak ada dalam alfabet Base58.'
+				)
 			};
 		}
 	},
@@ -112,22 +124,37 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			const address = generateAddress(target);
 			switch (encodingOf(target)) {
 				case 'eip55':
-					return { address: address.slice(0, -1), reason: '39 hex characters instead of 40.' };
+					return {
+						address: address.slice(0, -1),
+						...explanation(
+							'39 hex characters instead of 40.',
+							'Berisi 39 karakter heksadesimal dari 40 yang diperlukan.'
+						)
+					};
 				case 'base58':
 					return {
 						address: base58.encode(base58.decode(address).slice(0, -1)),
-						reason: 'Decodes to 31 bytes instead of 32.'
+						...explanation(
+							'Decodes to 31 bytes instead of 32.',
+							'Menghasilkan 31 byte saat di-decode dari 32 yang diperlukan.'
+						)
 					};
 				case 'base58check':
 					return {
 						address: encodeBase58Check(base58CheckPayload(address).slice(0, -1)),
-						reason: 'Encodes 20 bytes instead of 21; the checksum itself is valid.'
+						...explanation(
+							'Encodes 20 bytes instead of 21; the checksum itself is valid.',
+							'Mengodekan 20 byte dari 21 yang diperlukan. Checksum tetap valid.'
+						)
 					};
 				case 'segwit': {
 					const { prefix, version, program } = segwitParts(address);
 					return {
 						address: rawSegwit(prefix, version, program.slice(0, -1)),
-						reason: `A ${program.length - 1}-byte witness program instead of ${program.length}; the checksum itself is valid.`
+						...explanation(
+							`A ${program.length - 1}-byte witness program instead of ${program.length}; the checksum itself is valid.`,
+							`Witness program berukuran ${program.length - 1} byte dari ${program.length} yang diperlukan. Checksum tetap valid.`
+						)
 					};
 				}
 			}
@@ -142,12 +169,18 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 				const kind = segwitParts(address).version === 0 ? 'Bech32' : 'Bech32m';
 				return {
 					address: replaceAt(address, address.length - 1, nextIn(BECH32_ALPHABET, last)),
-					reason: `The last character is changed, so the ${kind} checksum does not match.`
+					...explanation(
+						`The last character is changed, so the ${kind} checksum does not match.`,
+						`Karakter terakhir diubah sehingga checksum ${kind} tidak cocok.`
+					)
 				};
 			}
 			return {
 				address: replaceAt(address, address.length - 1, nextIn(BASE58_ALPHABET, last)),
-				reason: 'The last character is changed, so the Base58Check checksum does not match.'
+				...explanation(
+					'The last character is changed, so the Base58Check checksum does not match.',
+					'Karakter terakhir diubah sehingga checksum Base58Check tidak cocok.'
+				)
 			};
 		}
 	},
@@ -168,7 +201,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			}
 			return {
 				address: wrong,
-				reason: `A ${other} address where ${target.network} is selected.`
+				...explanation(
+					`A ${other} address where ${target.network} is selected.`,
+					`Alamat ${other} saat jaringan yang dipilih adalah ${target.network}.`
+				)
 			};
 		}
 	},
@@ -179,7 +215,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			const [used, required] = version === 0 ? [bech32m, 'Bech32'] : [bech32, 'Bech32m'];
 			return {
 				address: rawSegwit(prefix, version, program, used),
-				reason: `Witness v${version} encoded with ${required === 'Bech32' ? 'Bech32m' : 'Bech32'} instead of ${required} (BIP-350).`
+				...explanation(
+					`Witness v${version} encoded with ${required === 'Bech32' ? 'Bech32m' : 'Bech32'} instead of ${required} (BIP-350).`,
+					`Witness v${version} memakai ${required === 'Bech32' ? 'Bech32m' : 'Bech32'} dan seharusnya memakai ${required} (BIP-350).`
+				)
 			};
 		}
 	},
@@ -191,7 +230,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			const index = [...address].findIndex((c, i) => i >= data && /[a-z]/.test(c));
 			return {
 				address: replaceAt(address, index, address[index].toUpperCase()),
-				reason: 'One letter is uppercase; Bech32 must be all lowercase or all uppercase.'
+				...explanation(
+					'One letter is uppercase; Bech32 must be all lowercase or all uppercase.',
+					'Satu huruf ditulis kapital. Bech32 harus menggunakan satu jenis kapitalisasi untuk seluruh huruf.'
+				)
 			};
 		}
 	},
@@ -199,7 +241,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 		id: 'missing-prefix',
 		build: () => ({
 			address: generateEvmAddress().slice(2),
-			reason: '40 hex characters without the 0x prefix.'
+			...explanation(
+				'40 hex characters without the 0x prefix.',
+				'40 karakter heksadesimal tanpa awalan 0x.'
+			)
 		})
 	},
 	{
@@ -208,7 +253,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			const source = lookAlikeSource(target);
 			return {
 				address: generateAddress(source),
-				reason: `Source chain: ${CHAIN_NAMES[source.chain]}. Valid there, not ${describeTargetName(target)}.`,
+				...explanation(
+					`Source chain: ${CHAIN_NAMES[source.chain]}. Valid there, not ${describeTargetName(target)}.`,
+					`Alamat ini valid di ${CHAIN_NAMES[source.chain]} dan tidak valid untuk target yang dipilih.`
+				),
 				sourceChain: source.chain
 			};
 		}
@@ -217,7 +265,10 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 		id: 'whitespace',
 		build: (target) => ({
 			address: ` ${generateAddress(target)} `,
-			reason: 'A space before and after the address.'
+			...explanation(
+				'A space before and after the address.',
+				'Ada spasi sebelum dan sesudah alamat.'
+			)
 		})
 	},
 	{
@@ -226,13 +277,16 @@ const VARIANTS: readonly Spec<VariantId>[] = [
 			const address = generateAddress(target);
 			return {
 				address: `${address.slice(0, middle(address))}\u200b${address.slice(middle(address))}`,
-				reason: 'A zero-width space (U+200B) inside the address; it is invisible when pasted.'
+				...explanation(
+					'A zero-width space (U+200B) inside the address; it is invisible when pasted.',
+					'Ada spasi lebar nol (U+200B) di dalam alamat yang tidak terlihat saat ditempel.'
+				)
 			};
 		}
 	},
 	{
 		id: 'empty',
-		build: () => ({ address: '', reason: 'No characters at all.' })
+		build: () => ({ address: '', ...explanation('No characters at all.', 'Tidak ada karakter.') })
 	}
 ];
 
@@ -241,29 +295,47 @@ const RISKY: readonly Spec<RiskyId>[] = [
 		id: 'all-lowercase',
 		build: () => ({
 			address: generateEvmAddress().toLowerCase(),
-			reason: 'Valid, but carries no checksum, so a typo cannot be detected.'
+			...explanation(
+				'Valid, but carries no checksum, so a typo cannot be detected.',
+				'Alamat valid tanpa checksum sehingga salah ketik tidak bisa terdeteksi.'
+			)
 		})
 	},
 	{
 		id: 'zero-address',
 		build: () => ({
 			address: `0x${'0'.repeat(40)}`,
-			reason: 'Valid format, but funds sent here are lost.'
+			...explanation(
+				'Valid format, but funds sent here are lost.',
+				'Format valid. Dana yang dikirim ke alamat ini akan hilang.'
+			)
 		})
 	},
 	{
 		id: 'off-curve',
 		build: () => ({
 			address: solanaRiskySamples()[0].address,
-			reason:
-				'Valid, but not on the ed25519 curve, like a program-derived address: no key can sign for it.'
+			...explanation(
+				'Valid, but not on the ed25519 curve, like a program-derived address: no key can sign for it.',
+				'Alamat valid di luar kurva ed25519, seperti program-derived address. Tidak ada kunci yang bisa menandatangani untuk alamat ini.'
+			)
 		})
 	}
 ];
 
-export function buildVariant(target: AddressTarget, id: VariantId | RiskyId): VariantRow {
+export function buildVariant(
+	target: AddressTarget,
+	id: VariantId | RiskyId,
+	language: UiLanguage = 'en'
+): VariantRow {
 	const option = variantOption(target, id);
 	const spec = [...VARIANTS, ...RISKY].find((v) => v.id === id);
 	if (!option || !spec) throw new RangeError(`variant ${id} does not apply to ${target.chain}`);
-	return { ...spec.build(target), variantId: `${target.chain}.${id}`, ...option };
+	const { indonesianReason, ...built } = spec.build(target);
+	return {
+		...built,
+		...(language === 'id' ? { indonesianReason } : {}),
+		variantId: `${target.chain}.${id}`,
+		...option
+	};
 }

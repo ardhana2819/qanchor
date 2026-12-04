@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import SessionList from '#lib/tools/sessions/SessionList.svelte';
 </script>
 
 <svelte:head>
-	<title>Sessions · QAnchor</title>
+	<title>{$uiText('Sessions · QAnchor', 'Sesi · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
-	<h1>Sessions</h1>
-	<p>Timeboxed exploratory testing with a charter and findings, kept in this browser.</p>
+	<h1>{$uiText('Sessions', 'Sesi')}</h1>
+	<p>
+		{$uiText(
+			'Timeboxed exploratory testing with a charter and findings, kept in this browser.',
+			'Exploratory testing dengan timebox, charter, dan temuan yang disimpan di browser ini.'
+		)}
+	</p>
 </header>
 
 <SessionList />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { onDestroy } from 'svelte';
 	import {
 		invalidVariantsFor,
@@ -25,7 +26,7 @@
 		BITCOIN_NETWORKS,
 		BITCOIN_TYPES,
 		CHAIN_OPTIONS,
-		COUNT_ERROR,
+		countErrorMessage,
 		parseCount,
 		targetFor,
 		visibleAddress,
@@ -50,11 +51,38 @@
 	let risky = $state<string[]>([]);
 
 	const target = $derived(targetFor(chain, bitcoinType, bitcoinNetwork));
+	const labels = $derived<Record<string, string>>({
+		'Wrong EIP-55 checksum': $uiText('Wrong EIP-55 checksum', 'Checksum EIP-55 salah'),
+		'Invalid character': $uiText('Invalid character', 'Karakter tidak valid'),
+		'Wrong length': $uiText('Wrong length', 'Panjang salah'),
+		'Corrupted checksum': $uiText('Corrupted checksum', 'Checksum diubah'),
+		'Wrong network prefix': $uiText('Wrong network prefix', 'Awalan jaringan salah'),
+		'Bech32/Bech32m mix-up': $uiText('Bech32/Bech32m mix-up', 'Pengodean Bech32/Bech32m tertukar'),
+		'Mixed-case Bech32': $uiText('Mixed-case Bech32', 'Kapitalisasi Bech32 campur'),
+		'Missing 0x prefix': $uiText('Missing 0x prefix', 'Tanpa awalan 0x'),
+		'Look-alike from another chain': $uiText(
+			'Look-alike from another chain',
+			'Alamat serupa dari jaringan lain'
+		),
+		'Leading/trailing whitespace': $uiText(
+			'Leading/trailing whitespace',
+			'Spasi di awal atau akhir'
+		),
+		'Zero-width character': $uiText('Zero-width character', 'Karakter lebar nol'),
+		'Empty string': $uiText('Empty string', 'String kosong'),
+		'All-lowercase': $uiText('All-lowercase', 'Huruf kecil semua'),
+		'Zero address': $uiText('Zero address', 'Alamat nol'),
+		'Off-curve address': $uiText('Off-curve address', 'Alamat di luar kurva'),
+		'EIP-55 checksum': $uiText('EIP-55 checksum', 'Checksum EIP-55'),
+		'ed25519 public key': $uiText('ed25519 public key', 'Public key ed25519')
+	});
+	const labelFor = (label: string) => labels[label] ?? label;
+
 	const invalidOptions = $derived(
-		invalidVariantsFor(target).map(({ id, label }) => ({ value: id, label }))
+		invalidVariantsFor(target).map(({ id, label }) => ({ value: id, label: labelFor(label) }))
 	);
 	const riskyOptions = $derived(
-		riskySamplesFor(target).map(({ id, label }) => ({ value: id, label }))
+		riskySamplesFor(target).map(({ id, label }) => ({ value: id, label: labelFor(label) }))
 	);
 	// Only variants that apply to the current target count; others stay ticked but unused, so
 	// switching back to the chain restores the choice.
@@ -63,7 +91,7 @@
 		...risky.filter((id) => riskyOptions.some((o) => o.value === id))
 	] as (VariantId | RiskyId)[]);
 	const count = $derived(parseCount(countText));
-	const countError = $derived(count === null ? COUNT_ERROR : undefined);
+	const countError = $derived(count === null ? countErrorMessage() : undefined);
 
 	const jobs = createAddressJobs();
 	onDestroy(() => jobs.dispose());
@@ -85,7 +113,7 @@
 		if (count === null || generating) return;
 		generating = true;
 		failure = null;
-		const options = { target, count, variants: [...selected] };
+		const options = { target, count, variants: [...selected], language: $uiLanguage };
 		try {
 			const result = await jobs.generate(options);
 			runs += 1;
@@ -94,7 +122,12 @@
 				target.chain === 'bitcoin'
 					? `addresses-bitcoin-${target.type}-${target.network}`
 					: `addresses-${target.chain}`;
-			notify.announce(`${rows.length} ${rows.length === 1 ? 'address' : 'addresses'} generated`);
+			notify.announce(
+				$uiText('{1} {2} generated', '{1} {2} dihasilkan', [
+					rows.length,
+					rows.length === 1 ? 'address' : 'addresses'
+				])
+			);
 		} catch (error) {
 			failure = error instanceof Error ? error.message : String(error);
 		} finally {
@@ -106,23 +139,29 @@
 		return `${n} ${n === 1 ? one : many}`;
 	}
 
-	const STATUS = {
+	const STATUS = $derived({
 		valid: { variant: 'success', text: 'Valid' },
-		invalid: { variant: 'danger', text: 'Invalid' },
-		risky: { variant: 'warning', text: 'Risky' }
-	} as const;
+		invalid: { variant: 'danger', text: $uiText('Invalid', 'Tidak valid') },
+		risky: { variant: 'warning', text: $uiText('Risky', 'Berisiko') }
+	} as const);
 
-	const columns: Column<Row>[] = [
+	const columns: Column<Row>[] = $derived([
 		{ key: 'index', label: '#', value: (row) => String(row.index), numeric: true },
-		{ key: 'address', label: 'Address', value: (row) => visibleAddress(row.address), mono: true },
+		{
+			key: 'address',
+			label: $uiText('Address', 'Alamat'),
+			value: (row) => visibleAddress(row.address),
+			mono: true
+		},
 		{ key: 'status', label: 'Status', value: (row) => STATUS[row.validity].text, cell: status },
 		{
 			key: 'details',
-			label: 'Details',
-			value: (row) => `${row.label}: ${row.reason}`,
+			label: $uiText('Details', 'Detail'),
+			value: (row) =>
+				`${labelFor(row.label)}: ${$uiLanguage === 'id' ? (row.indonesianReason ?? row.reason) : row.reason}`,
 			cell: details
 		}
-	];
+	]);
 </script>
 
 {#snippet status(row: Row)}
@@ -130,30 +169,50 @@
 {/snippet}
 
 {#snippet details(row: Row)}
-	<span class="variant">{row.label}</span>
-	<span class="reason">{row.reason}</span>
+	<span class="variant">{labelFor(row.label)}</span>
+	<span class="reason"
+		>{$uiLanguage === 'id' ? (row.indonesianReason ?? row.reason) : row.reason}</span
+	>
 {/snippet}
 
-<FormPanel aria-label="Address options" onsubmit={generate}>
+<FormPanel aria-label={$uiText('Address options', 'Opsi alamat')} onsubmit={generate}>
 	<div class="grid">
-		<Field label="Chain">
+		<Field label={$uiText('Chain', 'Jaringan')}>
 			{#snippet children(control)}
 				<Select {...control} options={CHAIN_OPTIONS} bind:value={chain} />
 			{/snippet}
 		</Field>
 		{#if chain === 'bitcoin'}
-			<Field label="Address type" hint="Bitcoin encodes each type differently.">
+			<Field
+				label={$uiText('Address type', 'Jenis alamat')}
+				hint={$uiText(
+					'Bitcoin encodes each type differently.',
+					'Bitcoin memakai encoding berbeda untuk setiap jenis.'
+				)}
+			>
 				{#snippet children(control)}
 					<Select {...control} options={BITCOIN_TYPES} bind:value={bitcoinType} />
 				{/snippet}
 			</Field>
-			<Field label="Network" hint="Testnet addresses use other prefixes.">
+			<Field
+				label={$uiText('Network', 'Jaringan')}
+				hint={$uiText(
+					'Testnet addresses use other prefixes.',
+					'Alamat testnet memakai awalan yang berbeda.'
+				)}
+			>
 				{#snippet children(control)}
 					<Select {...control} options={BITCOIN_NETWORKS} bind:value={bitcoinNetwork} />
 				{/snippet}
 			</Field>
 		{:else}
-			<Field label="Address type" hint="This chain has one address type.">
+			<Field
+				label={$uiText('Address type', 'Jenis alamat')}
+				hint={$uiText(
+					'This chain has one address type.',
+					'Chain ini hanya memiliki satu jenis alamat.'
+				)}
+			>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -163,7 +222,13 @@
 					/>
 				{/snippet}
 			</Field>
-			<Field label="Network" hint="Same encoding on mainnet and testnet.">
+			<Field
+				label={$uiText('Network', 'Jaringan')}
+				hint={$uiText(
+					'Same encoding on mainnet and testnet.',
+					'Encoding sama pada mainnet dan testnet.'
+				)}
+			>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -174,7 +239,11 @@
 				{/snippet}
 			</Field>
 		{/if}
-		<Field label="Valid addresses" hint="1 to 500" error={countError}>
+		<Field
+			label={$uiText('Valid addresses', 'Alamat valid')}
+			hint={$uiText('1 to 500', '1 sampai 500')}
+			error={countError}
+		>
 			{#snippet children(control)}
 				<TextInput
 					{...control}
@@ -188,27 +257,33 @@
 
 	<div class="variants">
 		<CheckboxGroup
-			legend="Invalid variants"
+			legend={$uiText('Invalid variants', 'Varian tidak valid')}
 			options={invalidOptions}
 			columns={2}
 			bind:group={invalid}
 		/>
 		{#if riskyOptions.length > 0}
-			<CheckboxGroup legend="Valid but risky" options={riskyOptions} bind:group={risky} />
+			<CheckboxGroup
+				legend={$uiText('Valid but risky', 'Valid tetapi berisiko')}
+				options={riskyOptions}
+				bind:group={risky}
+			/>
 		{/if}
 	</div>
 
 	{#snippet footer()}
 		<span class="summary">
 			{#if count === null}
-				Enter a count to generate.
+				{$uiText('Enter a count to generate.', 'Masukkan jumlah alamat yang ingin dibuat.')}
 			{:else}
-				{plural(count + selected.length, 'row', 'rows')}: {plural(
-					count,
-					'valid address',
-					'valid addresses'
+				{$uiText(
+					'{1}: {2} plus one row per selected variant.',
+					'{1}: {2} ditambah satu baris untuk setiap varian terpilih.',
+					[
+						plural(count + selected.length, 'row', 'rows'),
+						plural(count, 'valid address', 'valid addresses')
+					]
 				)}
-				plus one row per selected variant.
 			{/if}
 		</span>
 		<Button
@@ -218,26 +293,34 @@
 			disabled={count === null}
 			data-testid="address-generate"
 		>
-			{generating ? 'Generating…' : 'Generate'}
+			{generating ? $uiText('Generating…', 'Sedang membuat…') : $uiText('Generate', 'Buat')}
 		</Button>
 	{/snippet}
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
 	<div class="results-head">
-		<h2 id="results">Results</h2>
+		<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
 		{#if rows.length > 0}
 			<span class="tally" data-testid="address-tally">
 				<Badge variant="success">{tally.valid} valid</Badge>
-				{#if tally.invalid > 0}<Badge variant="danger">{tally.invalid} invalid</Badge>{/if}
-				{#if tally.risky > 0}<Badge variant="warning">{tally.risky} risky</Badge>{/if}
+				{#if tally.invalid > 0}<Badge variant="danger"
+						>{$uiText('{1} invalid', '{1} tidak valid', [tally.invalid])}</Badge
+					>{/if}
+				{#if tally.risky > 0}<Badge variant="warning"
+						>{$uiText('{1} risky', '{1} berisiko', [tally.risky])}</Badge
+					>{/if}
 			</span>
 		{/if}
 	</div>
 
 	{#if failure}
 		<div class="failure" data-testid="address-error">
-			<Callout variant="danger" title="Generation failed" role="alert">
+			<Callout
+				variant="danger"
+				title={$uiText('Generation failed', 'Gagal membuat data')}
+				role="alert"
+			>
 				<p>{failure}</p>
 			</Callout>
 		</div>
@@ -260,7 +343,7 @@
 	/>
 	{#if rows.length > 0}
 		<DataTable
-			caption="Generated addresses"
+			caption={$uiText('Generated addresses', 'Alamat yang dihasilkan')}
 			{columns}
 			{rows}
 			rowKey={(row) => row.id}
@@ -268,7 +351,7 @@
 		>
 			{#snippet actions(row)}
 				<CopyButton
-					label="Copy address {row.index}"
+					label={$uiText('Copy address {1}', 'Salin alamat {1}', [row.index])}
 					value={row.address}
 					size="sm"
 					data-testid="address-copy"
@@ -277,7 +360,10 @@
 		</DataTable>
 	{:else}
 		<EmptyState>
-			Pick a chain and a count, then generate. Add invalid variants for negative tests.
+			{$uiText(
+				'Pick a chain and a count, then generate. Add invalid variants for negative tests.',
+				'Pilih chain dan jumlah, lalu klik Generate. Tambahkan varian tidak valid untuk negative test.'
+			)}
 		</EmptyState>
 	{/if}
 </section>

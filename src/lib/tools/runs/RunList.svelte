@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { uiLanguage } from '#lib/state/language.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { countStatuses, countsInWords } from '#lib/core/qa/run.ts';
@@ -60,28 +62,36 @@
 		}
 	}
 
-	const columns: Column<Run>[] = [
-		{ key: 'name', label: 'Name', value: (r) => r.name, cell: nameCell },
-		{ key: 'release', label: 'Release', value: (r) => r.release, cell: releaseCell },
+	const columns: Column<Run>[] = $derived([
+		{ key: 'name', label: $uiText('Name', 'Nama'), value: (r) => r.name, cell: nameCell },
+		{
+			key: 'release',
+			label: $uiText('Release', 'Rilis'),
+			value: (r) => r.release,
+			cell: releaseCell
+		},
 		{
 			key: 'status',
 			label: 'Status',
-			value: (r) => (r.status === 'completed' ? 'Completed' : 'In progress'),
+			value: (r) =>
+				r.status === 'completed'
+					? $uiText('Completed', 'Selesai')
+					: $uiText('In progress', 'Sedang berjalan'),
 			cell: statusCell
 		},
 		{
 			key: 'progress',
-			label: 'Progress',
-			value: (r) => countsInWords(countsOf(r)),
+			label: $uiText('Progress', 'Progres'),
+			value: (r) => countsInWords(countsOf(r), $uiText),
 			cell: progressCell
 		},
 		{
 			key: 'created',
-			label: 'Created',
-			value: (r) => relativeTime(r.createdAt, now),
+			label: $uiText('Created', 'Dibuat'),
+			value: (r) => relativeTime(r.createdAt, now, $uiLanguage),
 			cell: createdCell
 		}
-	];
+	]);
 </script>
 
 {#snippet nameCell(run: Run)}
@@ -89,7 +99,8 @@
 {/snippet}
 
 {#snippet releaseCell(run: Run)}
-	{#if run.release}{run.release}{:else}<span class="muted">None</span>{/if}
+	{#if run.release}{run.release}{:else}<span class="muted">{$uiText('None', 'Tidak ada')}</span
+		>{/if}
 {/snippet}
 
 {#snippet statusCell(run: Run)}
@@ -107,32 +118,46 @@
 {#snippet createdCell(run: Run)}
 	<time
 		datetime={new Date(run.createdAt).toISOString()}
-		title={fullDateTime(run.createdAt)}
-		class="created">{relativeTime(run.createdAt, now)}</time
+		title={fullDateTime(run.createdAt, $uiLanguage)}
+		class="created">{relativeTime(run.createdAt, now, $uiLanguage)}</time
 	>
 {/snippet}
 
 <div bind:this={list}>
 	{#if status === 'loading'}
-		<p class="muted" data-testid="runs-loading">Loading runs…</p>
+		<p class="muted" data-testid="runs-loading">{$uiText('Loading runs…', 'Memuat run…')}</p>
 	{:else if status === 'unavailable'}
 		<div data-testid="runs-unavailable">
-			<Callout variant="warning" title="Storage unavailable">
-				Test runs need storage, which is unavailable in this tab, for example in a private window.
-				Nothing can be saved here.
+			<Callout
+				variant="warning"
+				title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}
+			>
+				{$uiText(
+					'Test runs need storage, which is unavailable in this tab, for example in a private window. Nothing can be saved here.',
+					'Test run memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat. Perubahan tidak bisa disimpan di sini.'
+				)}
 			</Callout>
 		</div>
 	{:else if runs.list.length === 0}
 		<div data-testid="runs-empty">
 			<EmptyState>
-				No runs yet. Start one from your test cases.
+				{$uiText(
+					'No runs yet. Start one from your test cases.',
+					'Belum ada run. Mulai dari daftar test case.'
+				)}
 				{#snippet action()}
 					{#if testCases.list.length > 0}
-						<Button variant="primary" href={resolve('/runs/new')}>New run</Button>
+						<Button variant="primary" href={resolve('/runs/new')}
+							>{$uiText('New run', 'Run baru')}</Button
+						>
 					{:else}
 						<span class="no-cases">
-							<Button variant="primary" disabled aria-describedby="runs-no-cases">New run</Button>
-							<span id="runs-no-cases" class="muted">Write a test case first.</span>
+							<Button variant="primary" disabled aria-describedby="runs-no-cases"
+								>{$uiText('New run', 'Run baru')}</Button
+							>
+							<span id="runs-no-cases" class="muted"
+								>{$uiText('Write a test case first.', 'Buat test case terlebih dahulu.')}</span
+							>
 						</span>
 					{/if}
 				{/snippet}
@@ -141,10 +166,10 @@
 	{:else}
 		<p class="count" data-testid="runs-count">
 			{runs.list.length.toLocaleString('en')}
-			{runs.list.length === 1 ? 'run' : 'runs'}
+			{runs.list.length === 1 ? 'run' : $uiText('runs', 'run')}
 		</p>
 		<DataTable
-			caption="Test runs"
+			caption={$uiText('Test runs', 'Test Runs')}
 			{columns}
 			rows={runs.list}
 			rowKey={(r) => r.id}
@@ -153,7 +178,7 @@
 		>
 			{#snippet actions(run)}
 				<Button size="sm" onclick={() => confirmDelete(run)} data-testid="runs-delete">
-					Delete<span class="visually-hidden"> {run.name}</span>
+					{$uiText('Delete', 'Hapus')}<span class="visually-hidden"> {run.name}</span>
 				</Button>
 			{/snippet}
 		</DataTable>
@@ -166,9 +191,9 @@
 	</p>
 	{#snippet actions()}
 		<!-- Cancel comes first and takes focus: deleting cannot be undone. -->
-		<Button autofocus onclick={() => (deleteOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (deleteOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button variant="danger" loading={removing} onclick={remove} data-testid="runs-confirm-delete">
-			Delete
+			{$uiText('Delete', 'Hapus')}
 		</Button>
 	{/snippet}
 </Dialog>

@@ -4,7 +4,7 @@ export const DEFAULT_UI_LANGUAGE: UiLanguage = 'en';
 export const UI_LANGUAGE_STORAGE_KEY = 'qanchor.language';
 
 /** Only list languages whose interface and bundled content are ready for release. */
-export const SHIPPED_UI_LANGUAGES: readonly UiLanguage[] = ['en'];
+export const SHIPPED_UI_LANGUAGES: readonly UiLanguage[] = ['en', 'id'];
 
 type LanguageStorage = Pick<Storage, 'getItem' | 'setItem'>;
 

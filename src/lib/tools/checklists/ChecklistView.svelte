@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick, type Component } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { itemCount, type Checklist } from '#lib/content/checklists/index.ts';
@@ -22,7 +23,10 @@
 	let created: number | null = $state(null);
 
 	function copy(): void {
-		void clipboard.copy(toMarkdown(checklist), 'Copied as Markdown');
+		void clipboard.copy(
+			toMarkdown(checklist),
+			$uiText('Copied as Markdown', 'Disalin sebagai Markdown')
+		);
 	}
 
 	async function openCreate(): Promise<void> {
@@ -43,17 +47,20 @@
 
 <div class="toolbar">
 	<span class="count">
-		{itemCount(checklist)} items in {checklist.sections.length} sections
+		{$uiText('{1} items in {2} sections', '{1} item dalam {2} bagian', [
+			itemCount(checklist),
+			checklist.sections.length
+		])}
 	</span>
 	<div class="actions">
 		<Button onclick={copy} data-testid="checklists-copy-markdown">
 			<Icon name="copy" />
-			Copy as Markdown
+			{$uiText('Copy as Markdown', 'Salin sebagai Markdown')}
 		</Button>
 		<!-- Not `loading`: a disabled button drops focus, which the dialog returns to on close. -->
 		<Button onclick={openCreate} data-testid="checklists-create-cases">
 			<Icon name="cases" />
-			Create test cases
+			{$uiText('Create test cases', 'Buat test case')}
 		</Button>
 	</div>
 </div>
@@ -62,7 +69,9 @@
 	{#if created !== null}
 		<Icon name="check" />
 		{createdText(created)}
-		<a href={resolve(`/cases?${casesQuery(checklist.slug)}`)}>View them</a>
+		<a href={resolve(`/cases?${casesQuery(checklist.slug)}`)}
+			>{$uiText('View them', 'Lihat test case')}</a
+		>
 	{/if}
 </div>
 

@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import UnitConverter from '#lib/tools/units/UnitConverter.svelte';
 </script>
 
 <svelte:head>
-	<title>Unit converter · QAnchor</title>
+	<title>{$uiText('Unit converter · QAnchor', 'Konversi satuan · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
-	<h1>Unit converter</h1>
-	<p>Exact conversion between chain units. Type in any field and the others update.</p>
+	<h1>{$uiText('Unit converter', 'Konversi satuan')}</h1>
+	<p>
+		{$uiText(
+			'Exact conversion between chain units. Type in any field and the others update.',
+			'Konversi presisi antar satuan chain. Isi satu kolom dan kolom lain otomatis terisi.'
+		)}
+	</p>
 </header>
 
 <UnitConverter />

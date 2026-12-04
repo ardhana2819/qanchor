@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import type { AbiValue, DecodeError } from '#lib/core/abi/decode.ts';
 import { canonicalType, type AbiParam, type AbiType } from '#lib/core/abi/types.ts';
 
@@ -24,7 +25,7 @@ function flatten(rows: ArgumentRow[], index: number, name: string, type: AbiType
 	const add = (text: string) =>
 		rows.push({ key: `${index}:${name}`, index, name, type: canonicalType(type), value: text });
 	if (value.kind === 'array' && type.kind === 'array') {
-		if (value.items.length === 0) return add('Empty array');
+		if (value.items.length === 0) return add(localText('Empty array', 'Array kosong'));
 		value.items.forEach((item, i) => flatten(rows, index, `${name}[${i}]`, type.item, item));
 		return;
 	}
@@ -49,32 +50,61 @@ function scalar(value: AbiValue): string {
 			return String(value.value);
 		case 'array':
 		case 'tuple':
-			throw new Error('a nested value does not match its type');
+			throw new Error(
+				localText(
+					'a nested value does not match its type',
+					'nilai di dalamnya tidak cocok dengan jenis data'
+				)
+			);
 		default:
 			return value.value;
 	}
 }
 
 export const CALLDATA_COPY = {
-	empty: 'Paste calldata to decode.',
-	format: 'Calldata must be hex with an even number of digits.',
-	noSelector: 'No function selector (plain transfer or empty data).'
+	get empty() {
+		return localText('Paste calldata to decode.', 'Tempel calldata untuk menjalankan decode.');
+	},
+	get format() {
+		return localText(
+			'Calldata must be hex with an even number of digits.',
+			'Calldata harus berupa heksadesimal dengan jumlah digit genap.'
+		);
+	},
+	get noSelector() {
+		return localText(
+			'No function selector (plain transfer or empty data).',
+			'Tidak ada selector fungsi. Data mungkin kosong atau berasal dari transfer biasa.'
+		);
+	}
 } as const;
 
 /** Title and text for a decode that produced nothing (FR-052 AC-3, AC-4). */
 export function decodeErrorCopy(error: DecodeError): { title: string; text: string } {
 	if (error.kind === 'selector-mismatch') {
 		return {
-			title: 'Selector mismatch',
-			text: `Selector mismatch: calldata ${error.calldata}, ABI ${error.abi.join(', ')}.`
+			title: localText('Selector mismatch', 'Selector tidak cocok'),
+			text: localText(
+				'Selector mismatch: calldata {1}, ABI {2}.',
+				'Selector tidak cocok: calldata {1}, ABI {2}.',
+				[error.calldata, error.abi.join(', ')]
+			)
 		};
 	}
 	return {
-		title: 'Decoding failed',
-		text: `${error.message} Nothing was decoded: the data does not match these argument types.`
+		title: localText('Decoding failed', 'Decode gagal'),
+		text: localText(
+			'{1} Nothing was decoded: the data does not match these argument types.',
+			'{1} Decode gagal karena data tidak cocok dengan tipe argumen.',
+			[error.message]
+		)
 	};
 }
 
 export function extraBytesCopy(count: number): string {
-	return `${count} extra ${count === 1 ? 'byte' : 'bytes'} after the arguments. They are not part of the call as decoded.`;
+	return localText(
+		'{1} extra {2} after the arguments. They are not part of the call as decoded.',
+		'Ada {1} {2} tambahan setelah argumen, di luar hasil decode.',
+		[count, count === 1 ? 'byte' : 'bytes']
+	);
 }

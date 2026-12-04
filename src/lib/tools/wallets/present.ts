@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import { NETWORKS, networkById, type Network } from '#lib/config/networks.ts';
 import { CHAIN_NAMES } from '#lib/core/chains/catalog.ts';
 import type { ChainId } from '#lib/core/chains/types.ts';
@@ -30,48 +31,114 @@ export function networkName(networkId: string): string {
 export function addressProblemText(problem: AddressProblem, chain: ChainId): string {
 	switch (problem.kind) {
 		case 'empty':
-			return 'Paste the wallet address.';
+			return localText('Paste the wallet address.', 'Tempel alamat wallet.');
 		case 'mainnet':
-			return 'This is a mainnet address. Only testnet Bitcoin addresses can be saved.';
+			return localText(
+				'This is a mainnet address. Only testnet Bitcoin addresses can be saved.',
+				'Alamat ini adalah alamat mainnet. Hanya alamat Bitcoin testnet yang bisa disimpan.'
+			);
 		case 'other-chain':
-			return `This is a valid ${CHAIN_NAMES[problem.chain]} address, not ${CHAIN_NAMES[chain]}. Pick the matching chain.`;
+			return localText(
+				'This is a valid {1} address, not {2}. Pick the matching chain.',
+				'Alamat ini valid untuk {1}. Pilih chain yang sesuai dengan alamat, bukan {2}.',
+				[CHAIN_NAMES[problem.chain], CHAIN_NAMES[chain]]
+			);
 		case 'invalid':
 			return problem.defect
-				? `Not a valid ${CHAIN_NAMES[chain]} address. ${defectText(problem.defect)}`
-				: `Not a valid ${CHAIN_NAMES[chain]} address.`;
+				? localText('Not a valid {1} address. {2}', 'Alamat {1} tidak valid. {2}', [
+						CHAIN_NAMES[chain],
+						defectText(problem.defect)
+					])
+				: localText('Not a valid {1} address.', 'Alamat {1} tidak valid.', [CHAIN_NAMES[chain]]);
 	}
 }
 
 export const WRITE_ERRORS: Record<StorageErrorCode, string> = {
-	quota: 'Storage is full. Free up space in this browser, then try again.',
-	unavailable: 'Storage is unavailable in this browser session, so nothing was saved.',
-	closed: 'QAnchor was updated in another tab. Reload this tab, then try again.',
-	failed: 'The change could not be saved.'
+	get quota() {
+		return localText(
+			'Storage is full. Free up space in this browser, then try again.',
+			'Penyimpanan penuh. Kosongkan sebagian ruang di browser lalu coba lagi.'
+		);
+	},
+	get unavailable() {
+		return localText(
+			'Storage is unavailable in this browser session, so nothing was saved.',
+			'Penyimpanan tidak tersedia di sesi ini sehingga data belum disimpan.'
+		);
+	},
+	get closed() {
+		return localText(
+			'QAnchor was updated in another tab. Reload this tab, then try again.',
+			'QAnchor diperbarui di tab lain. Muat ulang tab ini lalu coba lagi.'
+		);
+	},
+	get failed() {
+		return localText('The change could not be saved.', 'Perubahan gagal disimpan.');
+	}
 };
 
 export const FAUCET_URL_ERRORS: Record<FaucetUrlProblem, string> = {
-	empty: "Paste the faucet's web address.",
-	invalid: 'Not a web address. Paste the full address, starting with https://.',
-	scheme: 'Only http and https links can be added.'
+	get empty() {
+		return localText("Paste the faucet's web address.", 'Tempel alamat web faucet.');
+	},
+	get invalid() {
+		return localText(
+			'Not a web address. Paste the full address, starting with https://.',
+			'Alamat web tidak valid. Tempel alamat lengkap dengan awalan https://.'
+		);
+	},
+	get scheme() {
+		return localText(
+			'Only http and https links can be added.',
+			'Hanya tautan HTTP dan HTTPS yang bisa ditambahkan.'
+		);
+	}
 };
 
 /** The message for a failed balance refresh; the codes and wording follow FR-042. */
 export function balanceErrorText(error: LookupError, network: Network): string {
 	switch (error.code) {
 		case 'not-found':
-			return `${error.host} could not find this address.`;
+			return localText('{1} could not find this address.', '{1} tidak menemukan alamat ini.', [
+				error.host
+			]);
 		case 'rate-limited':
-			return `${error.host} is rate-limiting requests. Try again later or set your own endpoint in Settings.`;
+			return localText(
+				'{1} is rate-limiting requests. Try again later or set your own endpoint in Settings.',
+				'{1} membatasi permintaan. Coba lagi nanti atau atur endpoint sendiri di Pengaturan.',
+				[error.host]
+			);
 		case 'network':
-			return `Could not reach ${error.host}. The balance could not be read.`;
+			return localText(
+				'Could not reach {1}. The balance could not be read.',
+				'Gagal menghubungi {1} sehingga saldo tidak terbaca.',
+				[error.host]
+			);
 		case 'timeout':
-			return `No response from ${error.host} within 10 seconds.`;
+			return localText(
+				'No response from {1} within 10 seconds.',
+				'Tidak ada respons dari {1} dalam 10 detik.',
+				[error.host]
+			);
 		case 'bad-response':
-			return `${error.host} returned a response QAnchor could not read.`;
+			return localText(
+				'{1} returned a response QAnchor could not read.',
+				'{1} mengembalikan respons yang tidak bisa dibaca QAnchor.',
+				[error.host]
+			);
 		case 'chain-mismatch':
-			return `This endpoint serves chain ID ${error.actual}, but ${network.name} is chain ID ${error.expected}.`;
+			return localText(
+				'This endpoint serves chain ID {1}, but {2} is chain ID {3}.',
+				'Endpoint ini melayani chain ID {1}, sedangkan {2} memiliki chain ID {3}.',
+				[error.actual, network.name, error.expected]
+			);
 		case 'aborted':
-			throw new Error('an aborted refresh has no message');
+			throw new Error(
+				localText(
+					'an aborted refresh has no message',
+					'pembaruan yang dibatalkan tidak memiliki pesan'
+				)
+			);
 	}
 }
 

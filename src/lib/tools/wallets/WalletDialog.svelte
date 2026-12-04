@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import type { ChainId } from '#lib/core/chains/types.ts';
 	import { checkWalletAddress, findDuplicate, LABEL_MAX, NOTES_MAX } from '#lib/core/wallets.ts';
@@ -88,12 +89,19 @@
 		errors = {
 			label:
 				trimmedLabel === ''
-					? 'Give the wallet a label.'
+					? $uiText('Give the wallet a label.', 'Beri label untuk wallet.')
 					: trimmedLabel.length > LABEL_MAX
-						? `Keep the label to ${LABEL_MAX} characters.`
+						? $uiText('Keep the label to {1} characters.', 'Gunakan label maksimal {1} karakter.', [
+								LABEL_MAX
+							])
 						: undefined,
 			address: checked.ok ? undefined : addressProblemText(checked.error, chain),
-			notes: notes.length > NOTES_MAX ? `Keep notes to ${NOTES_MAX} characters.` : undefined
+			notes:
+				notes.length > NOTES_MAX
+					? $uiText('Keep notes to {1} characters.', 'Gunakan catatan maksimal {1} karakter.', [
+							NOTES_MAX
+						])
+					: undefined
 		};
 		if (!checked.ok || errors.label || errors.notes) {
 			await tick();
@@ -115,11 +123,15 @@
 			return;
 		}
 		open = false;
-		notify.showToast(editing ? `Saved "${saved.value.label}"` : `Added "${saved.value.label}"`);
+		notify.showToast(
+			editing
+				? $uiText('Saved "{1}"', '"{1}" disimpan', [saved.value.label])
+				: $uiText('Added "{1}"', '"{1}" ditambahkan', [saved.value.label])
+		);
 	}
 </script>
 
-<Dialog bind:open title={editing ? 'Edit wallet' : 'Add wallet'}>
+<Dialog bind:open title={editing ? 'Edit wallet' : $uiText('Add wallet', 'Tambah wallet')}>
 	<form id={formId} bind:this={form} onsubmit={submit} novalidate data-testid="wallets-form">
 		<Field label="Label" error={errors.label}>
 			{#snippet children(control)}
@@ -132,7 +144,7 @@
 			{/snippet}
 		</Field>
 		<div class="pair">
-			<Field label="Chain">
+			<Field label={$uiText('Chain', 'Jaringan')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -143,7 +155,7 @@
 					/>
 				{/snippet}
 			</Field>
-			<Field label="Network">
+			<Field label={$uiText('Network', 'Jaringan')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -156,10 +168,16 @@
 			</Field>
 		</div>
 		<Field
-			label="Address"
+			label={$uiText('Address', 'Alamat')}
 			hint={chain === 'bitcoin'
-				? 'Testnet addresses only: tb1…, m…, n…, or 2….'
-				: 'Mainnet and testnet addresses look the same on this chain, so the network is what you pick above.'}
+				? $uiText(
+						'Testnet addresses only: tb1…, m…, n…, or 2….',
+						'Khusus alamat testnet: tb1…, m…, n…, atau 2….'
+					)
+				: $uiText(
+						'Mainnet and testnet addresses look the same on this chain, so the network is what you pick above.',
+						'Alamat mainnet dan testnet terlihat sama di chain ini. Pastikan jaringan yang benar dipilih di atas.'
+					)}
 			error={errors.address}
 		>
 			{#snippet children(control)}
@@ -173,8 +191,11 @@
 			{/snippet}
 		</Field>
 		<Field
-			label="Notes (optional)"
-			hint="Never paste a private key or seed phrase here. Notes are stored as typed and included in exports."
+			label={$uiText('Notes (optional)', 'Catatan (opsional)')}
+			hint={$uiText(
+				'Never paste a private key or seed phrase here. Notes are stored as typed and included in exports.',
+				'Jangan tempel private key atau seed phrase di sini. Catatan disimpan sesuai teks yang diketik dan disertakan saat ekspor.'
+			)}
 			error={errors.notes}
 		>
 			{#snippet children(control)}
@@ -189,9 +210,12 @@
 		</Field>
 		{#if duplicate}
 			<div data-testid="wallets-duplicate">
-				<Callout variant="warning" title="Already saved">
-					"{duplicate.label}" has the same address on {networkName(duplicate.networkId)}. Save
-					another entry for it anyway?
+				<Callout variant="warning" title={$uiText('Already saved', 'Sudah tersimpan')}>
+					{$uiText(
+						'"{1}" has the same address on {2}. Save another entry for it anyway?',
+						'"{1}" memiliki alamat yang sama di {2}. Tetap simpan entri lain untuk alamat ini?',
+						[duplicate.label, networkName(duplicate.networkId)]
+					)}
 				</Callout>
 			</div>
 		{/if}
@@ -201,7 +225,7 @@
 	</form>
 
 	{#snippet actions()}
-		<Button onclick={() => (open = false)}>Cancel</Button>
+		<Button onclick={() => (open = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			type="submit"
 			form={formId}
@@ -209,7 +233,7 @@
 			loading={saving}
 			data-testid="wallets-save"
 		>
-			{duplicate ? 'Save anyway' : 'Save'}
+			{duplicate ? $uiText('Save anyway', 'Tetap simpan') : $uiText('Save', 'Simpan')}
 		</Button>
 	{/snippet}
 </Dialog>

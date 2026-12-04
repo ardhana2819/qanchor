@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import {
 		EXPORT_FORMATS,
 		formatRecords,
@@ -43,11 +44,11 @@
 	<p class="summary" data-testid="{testIdPrefix}-result-count">{summary}</p>
 	<div class="actions">
 		<Button size="sm" disabled={empty} onclick={copyAll} data-testid="{testIdPrefix}-copy-all">
-			Copy all
+			{$uiText('Copy all', 'Salin semua')}
 		</Button>
 		<span class="format">
 			<Select
-				aria-label="Export format"
+				aria-label={$uiText('Export format', 'Format ekspor')}
 				options={EXPORT_FORMATS}
 				disabled={empty}
 				data-testid="{testIdPrefix}-export-format"
@@ -55,7 +56,7 @@
 			/>
 		</span>
 		<Button size="sm" disabled={empty} onclick={download} data-testid="{testIdPrefix}-download">
-			Download
+			{$uiText('Download', 'Unduh')}
 		</Button>
 	</div>
 </div>

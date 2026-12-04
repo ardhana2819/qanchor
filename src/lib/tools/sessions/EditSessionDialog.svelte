@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import type { Session } from '#lib/core/qa/types.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
@@ -43,16 +44,16 @@
 			return;
 		}
 		open = false;
-		notify.showToast('Session details saved.');
+		notify.showToast($uiText('Session details saved.', 'Detail sesi disimpan.'));
 	}
 </script>
 
-<Dialog bind:open title="Edit session details">
+<Dialog bind:open title={$uiText('Edit session details', 'Edit detail sesi')}>
 	<form id={formId} novalidate onsubmit={save} data-testid="session-edit-form">
 		<SessionFields bind:this={fields} {form} narrow />
 	</form>
 	{#snippet actions()}
-		<Button onclick={() => (open = false)}>Cancel</Button>
+		<Button onclick={() => (open = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			type="submit"
 			form={formId}
@@ -60,7 +61,7 @@
 			loading={saving}
 			data-testid="session-edit-save"
 		>
-			Save
+			{$uiText('Save', 'Simpan')}
 		</Button>
 	{/snippet}
 </Dialog>

@@ -1,3 +1,4 @@
+import { englishMessages, type Message } from '#lib/core/i18n/messages.ts';
 import { releaseKey, resultsByCase, countStatuses, type StatusCounts } from './run.ts';
 import { countFindings, durationText, elapsedMs, findingCountsText } from './session.ts';
 import { escapeInlineMarkdown, oneLine, openResultLine } from './summary.ts';
@@ -174,32 +175,47 @@ const SESSION_STATUS: Record<Session['status'], string> = {
 export function releaseSummaryMarkdown(
 	group: ReleaseGroup,
 	data: Pick<ReleaseData, 'results' | 'findings'>,
-	now: number
+	now: number,
+	translate: Message = englishMessages
 ): string {
 	const md = (text: string) => escapeInlineMarkdown(oneLine(text));
 	const rows = latestResults(group.runs, data.results);
 	const totals = releaseTotals(rows);
-	const lines = [`## Release: ${md(group.name)}`, ''];
+	const name = group.key === '' ? translate(NO_RELEASE, 'Tanpa rilis') : group.name;
+	const lines = [translate('## Release: {1}', '## Rilis: {1}', [md(name)]), ''];
 
 	lines.push(
 		totals.executed === 0
-			? '**Pass rate:** n/a (no case executed yet)'
-			: `**Pass rate:** ${passRateText(totals)} (${totals.pass} passed of ${totals.executed} executed; untested cases are excluded)`,
-		`**Cases:** ${totals.total} (latest result per case): ${totals.pass} passed, ` +
-			`${totals.fail} failed, ${totals.blocked} blocked, ${totals.untested} untested`
+			? translate(
+					'**Pass rate:** n/a (no case executed yet)',
+					'**Tingkat kelulusan:** belum ada test case yang dijalankan'
+				)
+			: translate(
+					'**Pass rate:** {1} ({2} passed of {3} executed; untested cases are excluded)',
+					'**Tingkat kelulusan:** {1} ({2} lulus dari {3} yang dijalankan)',
+					[passRateText(totals), totals.pass, totals.executed]
+				),
+		translate(
+			'**Cases:** {1} (latest result per case): {2} passed, {3} failed, {4} blocked, {5} untested',
+			'**Test case:** {1} (hasil terbaru per test case): {2} lulus, {3} gagal, {4} Blocked, {5} belum diuji',
+			[totals.total, totals.pass, totals.fail, totals.blocked, totals.untested]
+		)
 	);
 
 	if (group.runs.length > 0) {
 		lines.push(
 			'',
-			'### Runs',
-			'| Run | Status | Passed | Failed | Blocked | Untested |',
+			translate('### Runs', '### Test Runs'),
+			translate(
+				'| Run | Status | Passed | Failed | Blocked | Untested |',
+				'| Test run | Status | Lulus | Gagal | Blocked | Belum diuji |'
+			),
 			'| --- | --- | ---: | ---: | ---: | ---: |'
 		);
 		for (const run of group.runs) {
 			const counts = countStatuses(run.id, run.cases, data.results);
 			lines.push(
-				`| ${md(run.name)} | ${RUN_STATUS[run.status]} | ${counts.pass} | ${counts.fail} | ` +
+				`| ${md(run.name)} | ${translate(RUN_STATUS[run.status], run.status === 'completed' ? 'Selesai' : 'Sedang berjalan')} | ${counts.pass} | ${counts.fail} | ` +
 					`${counts.blocked} | ${counts.untested} |`
 			);
 		}
@@ -207,22 +223,23 @@ export function releaseSummaryMarkdown(
 
 	const open = rows.filter(isOpen);
 	if (open.length > 0) {
-		lines.push('', '### Open failures and blocks');
-		for (const { item, result } of open) if (result) lines.push(openResultLine(item, result));
+		lines.push('', translate('### Open failures and blocks', '### Kegagalan dan hambatan terbuka'));
+		for (const { item, result } of open)
+			if (result) lines.push(openResultLine(item, result, translate));
 	}
 
 	if (group.sessions.length > 0) {
 		lines.push(
 			'',
-			'### Sessions',
-			'| Session | Status | Time | Findings |',
+			translate('### Sessions', '### Sesi'),
+			translate('| Session | Status | Time | Findings |', '| Sesi | Status | Waktu | Temuan |'),
 			'| --- | --- | --- | --- |'
 		);
 		for (const session of group.sessions) {
 			const counts = countFindings(data.findings.filter((f) => f.sessionId === session.id));
 			lines.push(
-				`| ${md(session.charter)} | ${SESSION_STATUS[session.status]} | ` +
-					`${durationText(elapsedMs(session, now))} | ${findingCountsText(counts)} |`
+				`| ${md(session.charter)} | ${translate(SESSION_STATUS[session.status], { running: 'Berjalan', paused: 'Dijeda', ended: 'Selesai' }[session.status])} | ` +
+					`${durationText(elapsedMs(session, now), translate)} | ${findingCountsText(counts, translate)} |`
 			);
 		}
 	}

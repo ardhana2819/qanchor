@@ -1,5 +1,7 @@
 <script lang="ts">
-	import type { Checklist } from '#lib/content/checklists/index.ts';
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
+	import { CHECKLISTS, type Checklist } from '#lib/content/checklists/index.ts';
+	import { INDONESIAN_CHECKLISTS } from '#lib/content/checklists/id.ts';
 	import {
 		caseFromItem,
 		checklistItems,
@@ -34,13 +36,19 @@
 	let { checklist, oncreated }: Props = $props();
 
 	type Existing = 'skip' | 'create';
-	const EXISTING_OPTIONS: readonly { value: Existing; label: string }[] = [
-		{ value: 'skip', label: 'Skip existing' },
-		{ value: 'create', label: 'Create anyway' }
-	];
+	const EXISTING_OPTIONS: readonly { value: Existing; label: string }[] = $derived([
+		{ value: 'skip', label: $uiText('Skip existing', 'Lewati yang sudah ada') },
+		{ value: 'create', label: $uiText('Create anyway', 'Tetap buat') }
+	]);
 
 	let open = $state(false);
-	const items = $derived(checklistItems(checklist));
+	const canonical = $derived(CHECKLISTS.find((item) => item.slug === checklist.slug));
+	const alternate = $derived(
+		$uiLanguage === 'id'
+			? canonical
+			: INDONESIAN_CHECKLISTS.find((item) => item.slug === checklist.slug)
+	);
+	const items = $derived(checklistItems(checklist, canonical, alternate));
 	/** Checked item IDs per section, as CheckboxGroup binds one array per group. */
 	let selected: string[][] = $state([]);
 	let existingChoice: Existing = $state('skip');
@@ -100,27 +108,48 @@
 	}
 </script>
 
-<Dialog bind:open title="Create test cases from {checklist.title}" large>
+<Dialog
+	bind:open
+	title={$uiText('Create test cases from {1}', 'Buat test case dari {1}', [checklist.title])}
+	large
+>
 	{#if testCases.status === 'loading'}
-		<p class="muted" data-testid="checklists-create-loading">Loading test cases…</p>
+		<p class="muted" data-testid="checklists-create-loading">
+			{$uiText('Loading test cases…', 'Memuat test case…')}
+		</p>
 	{:else if testCases.status === 'unavailable'}
 		<div data-testid="checklists-create-unavailable">
-			<Callout variant="warning" title="Storage unavailable">
-				Test cases need storage, which is unavailable in this tab, for example in a private window.
+			<Callout
+				variant="warning"
+				title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}
+			>
+				{$uiText(
+					'Test cases need storage, which is unavailable in this tab, for example in a private window.',
+					'Test case memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+				)}
 			</Callout>
 		</div>
 	{:else}
 		<p class="intro">
-			One test case per item: the item is its title and expected result, tagged
-			<code>{checklist.slug}</code> and the section, with Medium priority and no steps.
+			{$uiText(
+				'One test case per item: the item is its title and expected result, tagged',
+				'Satu test case per item. Teks item menjadi judul dan expected result, dengan tag'
+			)}
+			<code>{checklist.slug}</code>
+			{$uiText(
+				'and the section, with Medium priority and no steps.',
+				'dan tag bagian, prioritas Medium, serta tanpa langkah.'
+			)}
 		</p>
 		<div class="bulk">
 			<span class="count" data-testid="checklists-create-selected"
 				>{selectedText(chosen.size, items.length)}</span
 			>
-			<Button size="sm" onclick={selectAll} data-testid="checklists-create-all">Select all</Button>
+			<Button size="sm" onclick={selectAll} data-testid="checklists-create-all"
+				>{$uiText('Select all', 'Pilih semua')}</Button
+			>
 			<Button size="sm" onclick={selectNone} data-testid="checklists-create-none"
-				>Select none</Button
+				>{$uiText('Select none', 'Batalkan semua pilihan')}</Button
 			>
 		</div>
 		{#if duplicates > 0}
@@ -129,7 +158,7 @@
 					{duplicateText(duplicates, checklist.slug)}
 					{#snippet action()}
 						<SegmentedControl
-							legend="Items that already exist"
+							legend={$uiText('Items that already exist', 'Item yang sudah ada')}
 							options={EXISTING_OPTIONS}
 							value={existingChoice}
 							onchange={(next) => (existingChoice = next)}
@@ -153,7 +182,7 @@
 		{:else if blocked && testCases.status === 'ready'}
 			<p class="hint" id="checklists-create-hint">{blocked}</p>
 		{/if}
-		<Button onclick={() => (open = false)}>Cancel</Button>
+		<Button onclick={() => (open = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		{#if testCases.status === 'ready'}
 			<Button
 				variant="primary"

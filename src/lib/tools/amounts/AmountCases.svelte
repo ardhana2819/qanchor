@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import {
 		generateAmountCases,
 		type AmountCase,
-		type AmountCases
+		type AmountCases,
+		type AmountParams
 	} from '#lib/core/amount/cases.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -33,15 +35,28 @@
 
 	let preset = $state<PresetId>('custom');
 	let values: FormValues = $state({ decimals: '', balance: '', fee: '', min: '', max: '' });
-	type Result = AmountCases & { decimals: number; run: number };
+	type Result = AmountCases & { params: AmountParams; run: number };
 	let result = $state.raw<Result | null>(null);
 	let runs = 0;
 
 	const form = $derived(readForm(values));
 	const errors = $derived(form.ok ? {} : form.errors);
 
+	const displayed = $derived(
+		result && ($uiLanguage === 'id' ? generateAmountCases(result.params, 'id') : result)
+	);
+	const categories = $derived({
+		Decimals: $uiText('Decimals', 'Desimal'),
+		Dust: 'Dust',
+		Format: 'Format',
+		'Comma vs dot': $uiText('Comma vs dot', 'Koma dan titik'),
+		'Scientific notation': $uiText('Scientific notation', 'Notasi ilmiah'),
+		'Balance and fee': $uiText('Balance and fee', 'Saldo dan biaya'),
+		'Min and max': $uiText('Min and max', 'Minimum dan maksimum')
+	});
+
 	const rows: Row[] = $derived(
-		(result?.cases ?? []).map((c, i) => ({ ...c, index: i + 1, id: `${result!.run}-${i}` }))
+		(displayed?.cases ?? []).map((c, i) => ({ ...c, index: i + 1, id: `${result!.run}-${i}` }))
 	);
 	const omittedCount = $derived(
 		(result?.omitted ?? []).reduce((sum, group) => sum + group.cases.length, 0)
@@ -49,12 +64,16 @@
 
 	// Spaces are invisible in a table cell, so they are shown as ␣. Copy and export keep the
 	// literal string (FR-022 AC-1).
-	const columns: Column<Row>[] = [
+	const columns: Column<Row>[] = $derived([
 		{ key: 'index', label: '#', value: (row) => String(row.index), numeric: true },
 		{ key: 'input', label: 'Input', value: (row) => row.input.replaceAll(' ', '␣'), mono: true },
-		{ key: 'category', label: 'Category', value: (row) => row.category },
-		{ key: 'purpose', label: 'Purpose', value: (row) => row.purpose }
-	];
+		{
+			key: 'category',
+			label: $uiText('Category', 'Kategori'),
+			value: (row) => categories[row.category]
+		},
+		{ key: 'purpose', label: $uiText('Purpose', 'Tujuan'), value: (row) => row.purpose }
+	]);
 
 	function choosePreset(next: PresetId): void {
 		preset = next;
@@ -74,19 +93,19 @@
 		event.preventDefault();
 		if (!form.ok) return;
 		runs += 1;
-		result = { ...generateAmountCases(form.params), decimals: form.params.decimals, run: runs };
+		result = { ...generateAmountCases(form.params), params: form.params, run: runs };
 		const n = result.cases.length;
-		notify.announce(`${n} ${n === 1 ? 'case' : 'cases'} generated`);
+		notify.announce($uiText('{1} generated', '{1} dihasilkan', [cases(n)]));
 	}
 
 	function cases(n: number): string {
-		return `${n} ${n === 1 ? 'case' : 'cases'}`;
+		return $uiText('{1} {2}', '{1} kasus', [n, n === 1 ? 'case' : 'cases']);
 	}
 </script>
 
-<FormPanel aria-label="Token parameters" onsubmit={generate}>
+<FormPanel aria-label={$uiText('Token parameters', 'Parameter token')} onsubmit={generate}>
 	<div class="grid">
-		<Field label="Preset" hint="Fills in the decimals.">
+		<Field label="Preset" hint={$uiText('Fills in the decimals.', 'Mengisi jumlah desimal.')}>
 			{#snippet children(control)}
 				<Select
 					{...control}
@@ -97,7 +116,11 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Decimals" hint="Whole number from 0 to 36." error={errors.decimals}>
+		<Field
+			label={$uiText('Decimals', 'Desimal')}
+			hint={$uiText('Whole number from 0 to 36.', 'Bilangan bulat dari 0 sampai 36.')}
+			error={errors.decimals}
+		>
 			{#snippet children(control)}
 				<TextInput
 					{...control}
@@ -111,7 +134,11 @@
 	</div>
 	<div class="grid optional">
 		{#each OPTIONAL_FIELDS as field (field.key)}
-			<Field label={field.label} hint="Optional, in token units." error={errors[field.key]}>
+			<Field
+				label={field.label}
+				hint={$uiText('Optional, in token units.', 'Opsional, dalam satuan token.')}
+				error={errors[field.key]}
+			>
 				{#snippet children(control)}
 					<TextInput
 						{...control}
@@ -126,22 +153,24 @@
 	</div>
 	{#snippet footer()}
 		<span class="summary">
-			{form.ok ? `Decimals ${form.params.decimals}` : 'Enter the decimals to generate.'}
+			{form.ok
+				? $uiText('Decimals {1}', 'Desimal {1}', [form.params.decimals])
+				: $uiText('Enter the decimals to generate.', 'Masukkan jumlah desimal untuk membuat data.')}
 		</span>
 		<Button type="submit" variant="primary" disabled={!form.ok} data-testid="amounts-generate">
-			Generate
+			{$uiText('Generate', 'Buat')}
 		</Button>
 	{/snippet}
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
-	<h2 id="results">Results</h2>
+	<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
 
 	{#if result && result.omitted.length > 0}
 		<div class="omitted" data-testid="amounts-omitted">
-			<Callout variant="info" title="{cases(omittedCount)} omitted">
+			<Callout variant="info" title={$uiText('{1} omitted', '{1} dilewati', [cases(omittedCount)])}>
 				<ul>
-					{#each result.omitted as group (group.cases.join())}
+					{#each displayed?.omitted ?? [] as group (group.cases.join())}
 						<li>{group.cases.join(', ')}: {group.reason}</li>
 					{/each}
 				</ul>
@@ -150,19 +179,15 @@
 	{/if}
 
 	<OutputToolbar
-		summary={result ? cases(rows.length) : 'No cases yet'}
-		records={rows.map((row) => ({
-			input: row.input,
-			category: row.category,
-			purpose: row.purpose
-		}))}
+		summary={result ? cases(rows.length) : $uiText('No cases yet', 'Belum ada kasus')}
+		records={result?.cases.map((row) => ({ ...row })) ?? []}
 		fields={['input', 'category', 'purpose']}
-		filename={result ? `amount-cases-d${result.decimals}` : 'amount-cases'}
+		filename={result ? `amount-cases-d${result.params.decimals}` : 'amount-cases'}
 		testIdPrefix="amounts"
 	/>
 	{#if rows.length > 0}
 		<DataTable
-			caption="Edge-case amounts"
+			caption={$uiText('Edge-case amounts', 'Nominal edge case')}
 			{columns}
 			{rows}
 			rowKey={(row) => row.id}
@@ -170,7 +195,7 @@
 		>
 			{#snippet actions(row)}
 				<CopyButton
-					label="Copy input {row.index}"
+					label={$uiText('Copy input {1}', 'Salin input {1}', [row.index])}
 					value={row.input}
 					size="sm"
 					data-testid="amounts-copy"
@@ -178,7 +203,12 @@
 			{/snippet}
 		</DataTable>
 	{:else}
-		<EmptyState>Enter the token's decimals to generate edge-case amounts.</EmptyState>
+		<EmptyState
+			>{$uiText(
+				"Enter the token's decimals to generate edge-case amounts.",
+				'Masukkan jumlah desimal token untuk membuat nominal edge case.'
+			)}</EmptyState
+		>
 	{/if}
 </section>
 

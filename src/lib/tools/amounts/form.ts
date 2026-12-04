@@ -1,7 +1,8 @@
+import { localText } from '#lib/state/language.ts';
 import { parseAmount } from '#lib/core/amount/decimal.ts';
 import type { AmountParams } from '#lib/core/amount/cases.ts';
 import { parseDecimals } from '#lib/core/units/families.ts';
-import { DECIMALS_ERROR, describeParameterError } from '#lib/ui/amount-errors.ts';
+import { decimalsErrorMessage, describeParameterError } from '#lib/ui/amount-errors.ts';
 
 // The Amount edge cases form (FR-020): presets, field validation, and the parameters it produces.
 
@@ -11,16 +12,44 @@ export const PRESETS = [
 	{ value: 'btc', label: 'BTC', decimals: 8 },
 	{ value: 'sol', label: 'SOL', decimals: 9 },
 	{ value: 'trx', label: 'TRX', decimals: 6 },
-	{ value: 'usdt-ethereum', label: 'USDT on Ethereum', decimals: 6 },
-	{ value: 'usdt-tron', label: 'USDT on Tron', decimals: 6 },
-	{ value: 'usdt-bsc', label: 'USDT on BNB Smart Chain', decimals: 18 }
+	{
+		value: 'usdt-ethereum',
+		get label() {
+			return localText('USDT on Ethereum', 'USDT di Ethereum');
+		},
+		decimals: 6
+	},
+	{
+		value: 'usdt-tron',
+		get label() {
+			return localText('USDT on Tron', 'USDT di Tron');
+		},
+		decimals: 6
+	},
+	{
+		value: 'usdt-bsc',
+		get label() {
+			return localText('USDT on BNB Smart Chain', 'USDT di BNB Smart Chain');
+		},
+		decimals: 18
+	}
 ] as const;
 
 export type PresetId = (typeof PRESETS)[number]['value'] | 'custom';
 
 export const PRESET_OPTIONS: readonly { value: PresetId; label: string }[] = [
-	{ value: 'custom', label: 'Custom' },
-	...PRESETS.map(({ value, label, decimals }) => ({ value, label: `${label} (${decimals})` }))
+	{
+		value: 'custom',
+		get label() {
+			return localText('Custom', 'Kustom');
+		}
+	},
+	...PRESETS.map((preset) => ({
+		value: preset.value,
+		get label() {
+			return `${preset.label} (${preset.decimals})`;
+		}
+	}))
 ];
 
 export function presetDecimals(id: PresetId): number | null {
@@ -28,10 +57,25 @@ export function presetDecimals(id: PresetId): number | null {
 }
 
 export const OPTIONAL_FIELDS = [
-	{ key: 'balance', label: 'Balance' },
-	{ key: 'fee', label: 'Network fee' },
+	{
+		key: 'balance',
+		get label() {
+			return localText('Balance', 'Saldo');
+		}
+	},
+	{
+		key: 'fee',
+		get label() {
+			return localText('Network fee', 'Biaya jaringan');
+		}
+	},
 	{ key: 'min', label: 'Minimum' },
-	{ key: 'max', label: 'Maximum' }
+	{
+		key: 'max',
+		get label() {
+			return localText('Maximum', 'Maksimum');
+		}
+	}
 ] as const;
 
 export type OptionalField = (typeof OPTIONAL_FIELDS)[number]['key'];
@@ -48,7 +92,7 @@ export type FormResult = { ok: true; params: AmountParams } | { ok: false; error
 export function readForm(values: FormValues): FormResult {
 	const errors: FormErrors = {};
 	const decimals = values.decimals.trim() === '' ? null : parseDecimals(values.decimals);
-	if (values.decimals.trim() !== '' && decimals === null) errors.decimals = DECIMALS_ERROR;
+	if (values.decimals.trim() !== '' && decimals === null) errors.decimals = decimalsErrorMessage();
 
 	const params: AmountParams = { decimals: decimals ?? 0 };
 	for (const { key, label } of OPTIONAL_FIELDS) {

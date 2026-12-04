@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { findingLabel } from '#lib/core/qa/label-copy.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { findingTime } from '#lib/core/qa/session.ts';
-	import { FINDING_TYPE_LABELS, type Finding, type FindingType } from '#lib/core/qa/types.ts';
+	import { type Finding, type FindingType } from '#lib/core/qa/types.ts';
 	import { findingErrors } from '#lib/core/qa/validation.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import { sessions } from '#lib/state/sessions.svelte.ts';
@@ -84,7 +86,7 @@
 			saveError = saveErrorText(saved.error);
 			return;
 		}
-		notify.announce('Finding saved.');
+		notify.announce($uiText('Finding saved.', 'Temuan disimpan.'));
 		await close();
 	}
 
@@ -101,19 +103,25 @@
 
 <li class="finding" class:fresh bind:this={item} {onpaste} data-testid="finding">
 	<div class="head">
-		<span class="time" data-testid="finding-time">{findingTime(finding)}</span>
-		<Badge variant={badge.variant} icon={badge.icon}>{FINDING_TYPE_LABELS[finding.type]}</Badge>
+		<span class="time" data-testid="finding-time">{findingTime(finding, $uiText)}</span>
+		<Badge variant={badge.variant} icon={badge.icon}>{findingLabel(finding.type, $uiText)}</Badge>
 		{#if !editing}
 			<span class="actions">
 				{#if finding.type === 'bug'}
 					<Button size="sm" onclick={() => onreport(finding)} data-testid="finding-create-report">
-						<Icon name="bug" />Create bug report<span class="visually-hidden">
-							of the finding {findingTime(finding)}</span
+						<Icon name="bug" />{$uiText('Create bug report', 'Buat bug report')}<span
+							class="visually-hidden"
+						>
+							{$uiText('of the finding {1}', 'dari temuan {1}', [
+								findingTime(finding, $uiText)
+							])}</span
 						>
 					</Button>
 				{/if}
 				<Button size="sm" variant="ghost" onclick={edit} data-testid="finding-edit">
-					Edit<span class="visually-hidden"> the finding {findingTime(finding)}</span>
+					Edit<span class="visually-hidden">
+						{$uiText('the finding {1}', 'temuan {1}', [findingTime(finding, $uiText)])}</span
+					>
 				</Button>
 				<Button
 					size="sm"
@@ -121,7 +129,9 @@
 					onclick={() => ondelete(finding)}
 					data-testid="finding-delete"
 				>
-					Delete<span class="visually-hidden"> the finding {findingTime(finding)}</span>
+					{$uiText('Delete', 'Hapus')}<span class="visually-hidden">
+						{$uiText('the finding {1}', 'temuan {1}', [findingTime(finding, $uiText)])}</span
+					>
 				</Button>
 			</span>
 		{/if}
@@ -132,17 +142,19 @@
 			class="edit"
 			novalidate
 			onsubmit={save}
-			aria-label="Edit the finding {findingTime(finding)}"
+			aria-label={$uiText('Edit the finding {1}', 'Edit temuan {1}', [
+				findingTime(finding, $uiText)
+			])}
 		>
 			<div class="type">
 				<SegmentedControl
-					legend="Finding type"
+					legend={$uiText('Finding type', 'Jenis temuan')}
 					options={FINDING_TYPE_OPTIONS}
 					value={type}
 					onchange={(next) => (type = next)}
 				/>
 			</div>
-			<Field label="Finding" {error}>
+			<Field label={$uiText('Finding', 'Temuan')} {error}>
 				{#snippet children(control)}
 					<Textarea {...control} rows={3} grow bind:value={text} data-testid="finding-edit-text" />
 				{/snippet}
@@ -150,9 +162,9 @@
 			<FindingScreenshots bind:this={screenshots} {shots} {target} />
 			<div class="edit-actions">
 				{#if saveError}<span class="error" role="alert">{saveError}</span>{/if}
-				<Button onclick={close}>Cancel</Button>
+				<Button onclick={close}>{$uiText('Cancel', 'Batal')}</Button>
 				<Button type="submit" variant="primary" loading={saving} data-testid="finding-save">
-					Save
+					{$uiText('Save', 'Simpan')}
 				</Button>
 			</div>
 		</form>

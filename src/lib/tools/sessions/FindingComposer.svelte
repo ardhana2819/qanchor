@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { elapsedMs } from '#lib/core/qa/session.ts';
 	import {
@@ -86,7 +87,7 @@
 		shots.saved(pending);
 		screenshots?.reset();
 		onadded(saved.value);
-		notify.announce('Finding added.');
+		notify.announce($uiText('Finding added.', 'Temuan ditambahkan.'));
 		await tick();
 		focusText();
 	}
@@ -103,18 +104,29 @@
 </script>
 
 <div class="composer" {onpaste}>
-	<FormPanel aria-label="Add a finding" onsubmit={add} data-testid="finding-composer">
+	<FormPanel
+		aria-label={$uiText('Add a finding', 'Tambah temuan')}
+		onsubmit={add}
+		data-testid="finding-composer"
+	>
 		<div class="fields">
 			<div class="type">
 				<SegmentedControl
-					legend="Finding type"
+					legend={$uiText('Finding type', 'Jenis temuan')}
 					options={FINDING_TYPE_OPTIONS}
 					value={type}
 					onchange={(next) => (type = next)}
 				/>
 			</div>
 			<div bind:this={field}>
-				<Field label="Finding" hint="Ctrl or Cmd + Enter adds it." {error}>
+				<Field
+					label={$uiText('Finding', 'Temuan')}
+					hint={$uiText(
+						'Ctrl or Cmd + Enter adds it.',
+						'Tekan Ctrl atau Cmd + Enter untuk menambahkan temuan.'
+					)}
+					{error}
+				>
 					{#snippet children(control)}
 						<!-- The page opens ready for the first finding (design J-10 step 2). On a client-side
 						navigation SvelteKit moves focus to the [autofocus] element instead of the body. -->
@@ -138,7 +150,7 @@
 				{/if}
 			</span>
 			<Button type="submit" variant="primary" loading={saving > 0} data-testid="finding-add">
-				Add finding
+				{$uiText('Add finding', 'Tambah temuan')}
 			</Button>
 		{/snippet}
 	</FormPanel>

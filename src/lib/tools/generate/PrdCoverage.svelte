@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -74,7 +75,11 @@
 			removed++;
 		}
 		cases = next;
-		if (removed) notice = 'Unavailable test cases were removed from the selection.';
+		if (removed)
+			notice = $uiText(
+				'Unavailable test cases were removed from the selection.',
+				'Test case yang tidak tersedia dikeluarkan dari pilihan.'
+			);
 		return true;
 	}
 
@@ -106,29 +111,53 @@
 <svelte:window onfocus={refreshOnFocus} />
 
 {#if loading}
-	<p role="status">Loading coverage…</p>
+	<p role="status">{$uiText('Loading coverage…', 'Memuat Coverage…')}</p>
 {:else if failed}
-	<Callout variant="danger" role="alert" title="Coverage unavailable">
-		The saved test cases could not be loaded.
-		{#snippet action()}<Button size="sm" onclick={() => refresh()}>Retry</Button>{/snippet}
+	<Callout
+		variant="danger"
+		role="alert"
+		title={$uiText('Coverage unavailable', 'Coverage tidak tersedia')}
+	>
+		{$uiText('The saved test cases could not be loaded.', 'Test case yang tersimpan gagal dimuat.')}
+		{#snippet action()}<Button size="sm" onclick={() => refresh()}
+				>{$uiText('Retry', 'Coba lagi')}</Button
+			>{/snippet}
 	</Callout>
 {:else if rows.length === 0}
-	<EmptyState>No reviewed requirements are available for this analysis.</EmptyState>
+	<EmptyState
+		>{$uiText(
+			'No reviewed requirements are available for this analysis.',
+			'Tidak ada requirement yang sudah ditinjau untuk analisis ini.'
+		)}</EmptyState
+	>
 {:else}
 	<div class="options">
-		<label><input type="checkbox" bind:checked={uncoveredOnly} /> Uncovered only</label>
-		<span role="status">{shown.length} of {rows.length} requirements shown · {covered} covered</span
+		<label
+			><input type="checkbox" bind:checked={uncoveredOnly} />
+			{$uiText('Uncovered only', 'Hanya yang belum tercakup')}</label
+		>
+		<span role="status"
+			>{$uiText(
+				'{1} of {2} requirements shown · {3} covered',
+				'{1} dari {2} requirement ditampilkan · {3} tercakup',
+				[shown.length, rows.length, covered]
+			)}</span
 		>
 	</div>
 	{#if shown.length === 0}
-		<EmptyState>Every reviewed requirement has at least one saved test case.</EmptyState>
+		<EmptyState
+			>{$uiText(
+				'Every reviewed requirement has at least one saved test case.',
+				'Setiap requirement yang sudah ditinjau memiliki setidaknya satu test case tersimpan.'
+			)}</EmptyState
+		>
 	{:else}
 		<div class="matrix">
-			<table aria-label="Requirement coverage">
+			<table aria-label={$uiText('Requirement coverage', 'Coverage requirement')}>
 				<thead
 					><tr
 						><th scope="col">Requirement</th><th scope="col">Coverage</th><th scope="col"
-							>Saved test cases</th
+							>{$uiText('Saved test cases', 'Test case tersimpan')}</th
 						></tr
 					></thead
 				>
@@ -138,7 +167,9 @@
 							<th scope="row"><code>{row.id}</code> {row.statement}</th>
 							<td
 								><Badge variant={row.cases.length ? 'success' : 'neutral'}
-									>{row.cases.length ? 'Covered' : 'Uncovered'}</Badge
+									>{row.cases.length
+										? $uiText('Covered', 'Tercakup')
+										: $uiText('Uncovered', 'Belum tercakup')}</Badge
 								></td
 							>
 							<td>
@@ -149,7 +180,10 @@
 											<li>
 												<input
 													type="checkbox"
-													aria-label="Select {formatKey(item.number)} {item.title}"
+													aria-label={$uiText('Select {1} {2}', 'Pilih {1} {2}', [
+														formatKey(item.number),
+														item.title
+													])}
 													checked={selected.has(item.id)}
 													disabled={starting ||
 														(selected.size >= CASES_PER_RUN_MAX && !selected.has(item.id))}
@@ -165,16 +199,26 @@
 										<Button
 											size="sm"
 											disabled={visible >= row.cases.length}
-											aria-label="Show more test cases for {row.id}"
+											aria-label={$uiText(
+												'Show more test cases for {1}',
+												'Tampilkan lebih banyak test case untuk {1}',
+												[row.id]
+											)}
 											onclick={() => visibleCounts.set(row.id, visible + CASES_PER_PAGE)}
 										>
 											{visible < row.cases.length
-												? `Show more (${visible} of ${row.cases.length})`
-												: `Showing all ${row.cases.length}`}
+												? $uiText(
+														'Show more ({1} of {2})',
+														'Tampilkan lebih banyak ({1} dari {2})',
+														[visible, row.cases.length]
+													)
+												: $uiText('Showing all {1}', 'Menampilkan seluruh {1}', [row.cases.length])}
 										</Button>
 									{/if}
 								{:else}
-									<span aria-label="No saved test cases">—</span>
+									<span aria-label={$uiText('No saved test cases', 'Belum ada test case tersimpan')}
+										>—</span
+									>
 								{/if}
 							</td>
 						</tr>
@@ -185,7 +229,10 @@
 	{/if}
 	{#if !covered}
 		<p class="hint">
-			Save a linked test case to cover a requirement and make it available for a run.
+			{$uiText(
+				'Save a linked test case to cover a requirement and make it available for a run.',
+				'Simpan test case yang terkait agar requirement tercakup dan test case bisa dijalankan.'
+			)}
 		</p>
 	{/if}
 	{#if notice}<p class="hint" role="status">{notice}</p>{/if}
@@ -193,13 +240,15 @@
 		{#snippet status()}
 			<span role="status"
 				>{selectedText(selected.size)}{selected.size >= CASES_PER_RUN_MAX
-					? ' · Run limit reached'
+					? $uiText(' · Run limit reached', ' · Batas jumlah test case tercapai')
 					: ''}</span
 			>
 		{/snippet}
 		{#snippet actions()}
 			<Button variant="primary" loading={starting} disabled={!selected.size} onclick={start}
-				>{starting ? 'Checking cases…' : 'Start run'}</Button
+				>{starting
+					? $uiText('Checking cases…', 'Memeriksa test case…')
+					: $uiText('Start run', 'Mulai run')}</Button
 			>
 		{/snippet}
 	</FooterBar>

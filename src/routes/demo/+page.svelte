@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
+	import type { UiLanguage } from '#lib/core/i18n/language.ts';
 	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -14,18 +16,18 @@
 	import Callout from '#lib/ui/Callout.svelte';
 	import FooterBar from '#lib/ui/FooterBar.svelte';
 
-	const labels = {
-		source: 'Source',
-		requirements: 'Requirements',
-		cases: 'Test cases',
+	const labels = $derived({
+		source: $uiText('Source', 'Sumber'),
+		requirements: $uiText('Requirements', 'Requirement'),
+		cases: $uiText('Test cases', 'Test Cases'),
 		coverage: 'Coverage',
-		run: 'Demo run'
-	} as const;
+		run: $uiText('Demo run', 'Run demo')
+	});
 	type Step = keyof typeof labels;
-	const stepIds = Object.keys(labels) as Step[];
+	const stepIds: readonly Step[] = ['source', 'requirements', 'cases', 'coverage', 'run'];
 	type DemoCase = CaseSnapshot & Required<Pick<TestCase, 'provenance'>>;
 
-	const fixture = readFixture();
+	const fixture = $derived(readFixture($uiLanguage));
 	let ready = $state(false);
 	let step = $state<Step>('source');
 	let heading = $state<HTMLHeadingElement>();
@@ -66,9 +68,9 @@
 		ready = true;
 	});
 
-	function readFixture(): ReturnType<typeof loadWithdrawalDemo> | null {
+	function readFixture(language: UiLanguage): ReturnType<typeof loadWithdrawalDemo> | null {
 		try {
-			return loadWithdrawalDemo();
+			return loadWithdrawalDemo(language);
 		} catch {
 			return null;
 		}
@@ -103,29 +105,32 @@
 	}
 </script>
 
-<svelte:head><title>Demo mode · QAnchor</title></svelte:head>
+<svelte:head><title>{$uiText('Demo mode · QAnchor', 'Mode demo · QAnchor')}</title></svelte:head>
 <svelte:window onpageshow={restore} />
 
 <header>
-	<h1>Demo mode</h1>
+	<h1>{$uiText('Demo mode', 'Mode demo')}</h1>
 	{#if fixture}<Button size="sm" disabled={!ready} onclick={reset}>Reset demo</Button>{/if}
 </header>
 
 <div class="banner">
-	<Callout variant="info" title="Demo data">
-		Review prepared results and simulate a test run. Changes stay in this demo tab until you reset
-		or leave.
+	<Callout variant="info" title={$uiText('Demo data', 'Data demo')}>
+		{$uiText(
+			'Review prepared results and simulate a test run. Changes stay in this demo tab until you reset or leave.',
+			'Tinjau hasil yang sudah disiapkan dan simulasikan test run. Perubahan tersimpan di tab demo sampai kamu me-reset atau meninggalkan halaman.'
+		)}
 	</Callout>
 </div>
 
 {#if !fixture}
-	<Callout variant="danger" role="alert" title="Demo unavailable">
-		The prepared results could not be loaded.
-		{#snippet action()}<Button size="sm" href={resolve('/generate')}>Generate from PRD</Button
+	<Callout variant="danger" role="alert" title={$uiText('Demo unavailable', 'Demo tidak tersedia')}>
+		{$uiText('The prepared results could not be loaded.', 'Hasil yang disiapkan gagal dimuat.')}
+		{#snippet action()}<Button size="sm" href={resolve('/generate')}
+				>{$uiText('Generate from PRD', 'Generate dari PRD')}</Button
 			>{/snippet}
 	</Callout>
 {:else}
-	<PrdSteps label="Demo steps" {steps} current={step} onStep={go} />
+	<PrdSteps label={$uiText('Demo steps', 'Tahapan demo')} {steps} current={step} onStep={go} />
 	<h2 tabindex="-1" bind:this={heading}>{labels[step]}</h2>
 
 	{#if step === 'source'}
@@ -133,7 +138,7 @@
 		<FooterBar>
 			{#snippet actions()}
 				<Button variant="primary" disabled={!ready} onclick={() => go('requirements')}
-					>Review requirements</Button
+					>{$uiText('Review requirements', 'Tinjau requirement')}</Button
 				>
 			{/snippet}
 		</FooterBar>
@@ -145,14 +150,14 @@
 						<code>{requirement.id}</code>
 						<p>{requirement.statement}</p>
 						<details>
-							<summary>Source quote</summary>
+							<summary>{$uiText('Source quote', 'Kutipan sumber')}</summary>
 							<blockquote>{requirement.quote}</blockquote>
 						</details>
 					</li>
 				{/each}
 			</ul>
 			<aside aria-labelledby="demo-pm-questions" class="panel">
-				<h3 id="demo-pm-questions">PM questions</h3>
+				<h3 id="demo-pm-questions">{$uiText('PM questions', 'Pertanyaan untuk PM')}</h3>
 				<ul role="list">
 					{#each fixture.analysis.questions as question, index (index)}
 						<li>
@@ -170,42 +175,67 @@
 		</div>
 		<FooterBar>
 			{#snippet actions()}
-				<Button variant="primary" onclick={() => go('cases')}>Review test cases</Button>
+				<Button variant="primary" onclick={() => go('cases')}
+					>{$uiText('Review test cases', 'Tinjau test case')}</Button
+				>
 			{/snippet}
 		</FooterBar>
 	{:else if step === 'cases'}
-		<PrdResults cases={fixture.cases} caption="Prepared test cases" />
+		<PrdResults
+			cases={fixture.cases}
+			caption={$uiText('Prepared test cases', 'Test case yang disiapkan')}
+		/>
 		<FooterBar>
 			{#snippet actions()}
-				<Button variant="primary" onclick={() => go('coverage')}>View coverage</Button>
+				<Button variant="primary" onclick={() => go('coverage')}
+					>{$uiText('View coverage', 'Lihat Coverage')}</Button
+				>
 			{/snippet}
 		</FooterBar>
 	{:else if step === 'coverage'}
-		<p class="hint">{covered} of {coverage.length} requirements covered</p>
-		<ul class="coverage panel" aria-label="Requirement coverage" role="list">
+		<p class="hint">
+			{$uiText('{1} of {2} requirements covered', '{1} dari {2} requirement tercakup', [
+				covered,
+				coverage.length
+			])}
+		</p>
+		<ul
+			class="coverage panel"
+			aria-label={$uiText('Requirement coverage', 'Coverage requirement')}
+			role="list"
+		>
 			{#each coverage as row (row.id)}
 				<li>
 					<div>
 						<div class="coverage-status">
 							<code>{row.id}</code>
 							<Badge variant={row.cases.length ? 'success' : 'neutral'}
-								>{row.cases.length ? 'Covered' : 'Uncovered'}</Badge
+								>{row.cases.length
+									? $uiText('Covered', 'Tercakup')
+									: $uiText('Uncovered', 'Belum tercakup')}</Badge
 							>
 						</div>
 						<p>{row.statement}</p>
 					</div>
 					{#if row.cases.length}
-						<ul class="coverage-cases" aria-label={`Ready test cases for ${row.id}`}>
+						<ul
+							class="coverage-cases"
+							aria-label={$uiText('Ready test cases for {1}', 'Test case yang siap untuk {1}', [
+								row.id
+							])}
+						>
 							{#each row.cases as item (item.id)}<li>{item.title}</li>{/each}
 						</ul>
 					{:else}
-						<span class="hint">No ready test cases</span>
+						<span class="hint"
+							>{$uiText('No ready test cases', 'Belum ada test case yang siap')}</span
+						>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 		<fieldset class="case-picker panel">
-			<legend>Choose cases for the demo run</legend>
+			<legend>{$uiText('Choose cases for the demo run', 'Pilih test case untuk run demo')}</legend>
 			{#each readyCases as item (item.id)}
 				<label
 					><input
@@ -220,12 +250,21 @@
 		<FooterBar>
 			{#snippet status()}
 				<span role="status"
-					>{selected.size ? selectedText(selected.size) : 'Select at least one ready case.'}</span
+					>{selected.size
+						? selectedText(selected.size)
+						: $uiText(
+								'Select at least one ready case.',
+								'Pilih setidaknya satu test case yang siap.'
+							)}</span
 				>
 			{/snippet}
 			{#snippet actions()}
 				<Button variant="primary" disabled={!selected.size} onclick={startRun}>
-					{sameRun ? 'Resume demo run' : runCases ? 'Start new demo run' : 'Start demo run'}
+					{sameRun
+						? $uiText('Resume demo run', 'Lanjutkan run demo')
+						: runCases
+							? $uiText('Start new demo run', 'Mulai run demo baru')
+							: $uiText('Start demo run', 'Mulai run demo')}
 				</Button>
 			{/snippet}
 		</FooterBar>
@@ -234,13 +273,21 @@
 	{#if runCases}
 		<div hidden={step !== 'run'}>
 			{#await import('#lib/tools/demo/DemoRun.svelte')}
-				<p role="status">Loading demo run…</p>
+				<p role="status">{$uiText('Loading demo run…', 'Memuat run demo…')}</p>
 			{:then { default: DemoRun }}
 				{#key runCases}<DemoRun cases={runCases} sampleFailure={fixture.sampleFailure} />{/key}
 			{:catch}
-				<Callout variant="danger" role="alert" title="Demo run unavailable">
-					Reload the demo to try again. Reloading clears this session.
-					{#snippet action()}<Button size="sm" onclick={() => location.reload()}>Reload demo</Button
+				<Callout
+					variant="danger"
+					role="alert"
+					title={$uiText('Demo run unavailable', 'Run demo tidak tersedia')}
+				>
+					{$uiText(
+						'Reload the demo to try again. Reloading clears this session.',
+						'Muat ulang demo untuk mencoba lagi. Memuat ulang akan menghapus sesi ini.'
+					)}
+					{#snippet action()}<Button size="sm" onclick={() => location.reload()}
+							>{$uiText('Reload demo', 'Muat ulang demo')}</Button
 						>{/snippet}
 				</Callout>
 			{/await}

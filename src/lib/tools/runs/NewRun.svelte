@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { priorityLabel } from '#lib/core/qa/label-copy.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
@@ -29,7 +31,7 @@
 	import TextInput from '#lib/ui/TextInput.svelte';
 	import { WRITE_ERRORS } from '#lib/tools/wallets/present.ts';
 	import CaseFilterBar from '#lib/tools/cases/CaseFilterBar.svelte';
-	import { countText, PRIORITY_LABELS, visibleTags } from '#lib/tools/cases/present.ts';
+	import { countText, visibleTags } from '#lib/tools/cases/present.ts';
 	import {
 		createdRunText,
 		defaultRunName,
@@ -127,24 +129,24 @@
 		void goto(resolve(`/runs/view?id=${encodeURIComponent(created.value.id)}`));
 	}
 
-	const columns: Column<TestCase>[] = [
+	const columns: Column<TestCase>[] = $derived([
 		{
 			key: 'select',
-			label: 'Selected',
-			value: (c) => (selected.has(c.id) ? 'Selected' : ''),
+			label: $uiText('Selected', 'Terpilih'),
+			value: (c) => (selected.has(c.id) ? $uiText('Selected', 'Terpilih') : ''),
 			cell: selectCell,
 			header: selectAllHeader
 		},
-		{ key: 'key', label: 'Key', value: (c) => formatKey(c.number), mono: true },
-		{ key: 'title', label: 'Title', value: (c) => c.title, cell: titleCell },
+		{ key: 'key', label: $uiText('Key', 'ID'), value: (c) => formatKey(c.number), mono: true },
+		{ key: 'title', label: $uiText('Title', 'Judul'), value: (c) => c.title, cell: titleCell },
 		{
 			key: 'priority',
-			label: 'Priority',
-			value: (c) => PRIORITY_LABELS[c.priority],
+			label: $uiText('Priority', 'Prioritas'),
+			value: (c) => priorityLabel(c.priority, $uiText),
 			cell: priorityCell
 		},
-		{ key: 'tags', label: 'Tags', value: (c) => c.tags.join(', '), cell: tagsCell }
-	];
+		{ key: 'tags', label: $uiText('Tags', 'Tag'), value: (c) => c.tags.join(', '), cell: tagsCell }
+	]);
 </script>
 
 {#snippet selectAllHeader()}
@@ -153,8 +155,12 @@
 		checked={allMatching}
 		indeterminate={matchingSelected > 0 && !allMatching}
 		disabled={matches.length === 0}
-		aria-label="Select all matching ({matches.length.toLocaleString('en')})"
-		title="Select all matching ({matches.length.toLocaleString('en')})"
+		aria-label={$uiText('Select all matching ({1})', 'Pilih semua hasil yang cocok ({1})', [
+			matches.length.toLocaleString('en')
+		])}
+		title={$uiText('Select all matching ({1})', 'Pilih semua hasil yang cocok ({1})', [
+			matches.length.toLocaleString('en')
+		])}
 		onchange={toggleMatching}
 		data-testid="new-run-select-all"
 	/>
@@ -165,7 +171,7 @@
 		type="checkbox"
 		id="{uid}-{item.id}"
 		checked={selected.has(item.id)}
-		aria-label="Select {formatKey(item.number)}"
+		aria-label={$uiText('Select {1}', 'Pilih {1}', [formatKey(item.number)])}
 		onchange={(event) => toggle(item, event.currentTarget.checked)}
 		data-testid="new-run-select"
 	/>
@@ -185,7 +191,8 @@
 		{#each shown as tag (tag)}<TagChip {tag} />{/each}
 		{#if more > 0}
 			<span class="more"
-				><span aria-hidden="true">+{more}</span><span class="visually-hidden">and {more} more</span
+				><span aria-hidden="true">+{more}</span><span class="visually-hidden"
+					>{$uiText('and {1} more', 'dan {1} lainnya', [more])}</span
 				></span
 			>
 		{/if}
@@ -194,35 +201,43 @@
 
 {#if status === 'ready' && missing}
 	<Callout variant="info">
-		{missing}
-		{missing === 1 ? 'test case was' : 'test cases were'} unavailable. Review the current selection before
-		creating the run.
+		{$uiText(
+			'{1} {2} unavailable. Review the current selection before creating the run.',
+			'{1} {2} tidak tersedia. Tinjau pilihan sebelum membuat run.',
+			[missing, missing === 1 ? 'test case was' : 'test cases were']
+		)}
 	</Callout>
 {/if}
 {#if status === 'loading'}
-	<p class="muted" data-testid="new-run-loading">Loading test cases…</p>
+	<p class="muted" data-testid="new-run-loading">
+		{$uiText('Loading test cases…', 'Memuat test case…')}
+	</p>
 {:else if status === 'unavailable'}
 	<div data-testid="new-run-unavailable">
-		<Callout variant="warning" title="Storage unavailable">
-			Test runs need storage, which is unavailable in this tab, for example in a private window.
-			Nothing can be saved here.
+		<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+			{$uiText(
+				'Test runs need storage, which is unavailable in this tab, for example in a private window. Nothing can be saved here.',
+				'Test run memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat. Perubahan tidak bisa disimpan di sini.'
+			)}
 		</Callout>
 	</div>
 {:else if testCases.list.length === 0}
 	<div data-testid="new-run-no-cases">
 		<EmptyState>
-			There are no test cases to run yet.
+			{$uiText('There are no test cases to run yet.', 'Belum ada test case untuk dijalankan.')}
 			{#snippet action()}
-				<Button variant="primary" href={resolve('/cases/new')}>New test case</Button>
+				<Button variant="primary" href={resolve('/cases/new')}
+					>{$uiText('New test case', 'Test case baru')}</Button
+				>
 			{/snippet}
 		</EmptyState>
 	</div>
 {:else}
 	<div class="new-run" bind:this={form}>
-		<FormPanel aria-label="New run" id="{uid}-form" onsubmit={create}>
+		<FormPanel aria-label={$uiText('New run', 'Run baru')} id="{uid}-form" onsubmit={create}>
 			<div class="fields">
 				<div data-field="name">
-					<Field label="Name" error={errors.get('name')}>
+					<Field label={$uiText('Name', 'Nama')} error={errors.get('name')}>
 						{#snippet children(control)}
 							<TextInput {...control} bind:value={name} data-testid="new-run-name" />
 						{/snippet}
@@ -230,8 +245,11 @@
 				</div>
 				<div data-field="release">
 					<Field
-						label="Release (optional)"
-						hint="Runs with the same release are grouped, whatever the letter case."
+						label={$uiText('Release (optional)', 'Rilis (opsional)')}
+						hint={$uiText(
+							'Runs with the same release are grouped, whatever the letter case.',
+							'Run dengan rilis yang sama dikelompokkan bersama, meski huruf besar atau kecilnya berbeda.'
+						)}
 						error={errors.get('release')}
 					>
 						{#snippet children(control)}
@@ -249,8 +267,11 @@
 				</div>
 				<div data-field="environment" class="wide">
 					<Field
-						label="Environment (optional)"
-						hint="Build, device, OS, browser, network."
+						label={$uiText('Environment (optional)', 'Environment (opsional)')}
+						hint={$uiText(
+							'Build, device, OS, browser, network.',
+							'Build, perangkat, OS, browser, dan jaringan.'
+						)}
 						error={errors.get('environment')}
 					>
 						{#snippet children(control)}
@@ -268,12 +289,12 @@
 		</FormPanel>
 	</div>
 
-	<h2>Test cases</h2>
+	<h2>{$uiText('Test cases', 'Test Cases')}</h2>
 	<CaseFilterBar
 		bind:filter
 		cases={testCases.list}
 		href={(query) => (query === '' ? resolve('/runs/new') : resolve(`/runs/new?${query}`))}
-		label="Filter test cases"
+		label={$uiText('Filter test cases', 'Filter test case')}
 		testId="new-run"
 	/>
 
@@ -282,11 +303,16 @@
 	</p>
 
 	{#if matches.length === 0}
-		<p class="muted" data-testid="new-run-no-match">No test case matches these filters.</p>
+		<p class="muted" data-testid="new-run-no-match">
+			{$uiText(
+				'No test case matches these filters.',
+				'Tidak ada test case yang cocok dengan filter.'
+			)}
+		</p>
 	{/if}
 	<div class="table" hidden={matches.length === 0}>
 		<DataTable
-			caption="Test cases to run"
+			caption={$uiText('Test cases to run', 'Test case untuk dijalankan')}
 			{columns}
 			rows={testCases.list}
 			rowKey={(c) => c.id}
@@ -308,7 +334,9 @@
 			{/if}
 		{/snippet}
 		{#snippet actions()}
-			<Button onclick={() => goto(resolve('/runs'))} data-testid="new-run-cancel">Cancel</Button>
+			<Button onclick={() => goto(resolve('/runs'))} data-testid="new-run-cancel"
+				>{$uiText('Cancel', 'Batal')}</Button
+			>
 			<Button
 				type="submit"
 				form="{uid}-form"
@@ -318,7 +346,7 @@
 				aria-describedby={problem ? `${uid}-problem` : undefined}
 				data-testid="new-run-create"
 			>
-				{creating ? 'Creating…' : 'Create run'}
+				{creating ? $uiText('Creating…', 'Sedang membuat…') : $uiText('Create run', 'Buat run')}
 			</Button>
 		{/snippet}
 	</FooterBar>

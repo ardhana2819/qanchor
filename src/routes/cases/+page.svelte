@@ -1,20 +1,26 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import CaseList from '#lib/tools/cases/CaseList.svelte';
 	import Button from '#lib/ui/Button.svelte';
 </script>
 
 <svelte:head>
-	<title>Test cases · QAnchor</title>
+	<title>{$uiText('Test cases · QAnchor', 'Test Cases · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
 	<div>
-		<h1>Test cases</h1>
-		<p>Reusable checks with steps, expected results, tags, and a priority, kept in this browser.</p>
+		<h1>{$uiText('Test cases', 'Test Cases')}</h1>
+		<p>
+			{$uiText(
+				'Reusable checks with steps, expected results, tags, and a priority, kept in this browser.',
+				'Pemeriksaan yang bisa digunakan ulang, dengan langkah, expected result, tag, dan prioritas. Semua disimpan di browser ini.'
+			)}
+		</p>
 	</div>
 	<Button variant="primary" href={resolve('/cases/new')} data-testid="cases-new">
-		New test case
+		{$uiText('New test case', 'Test case baru')}
 	</Button>
 </header>
 

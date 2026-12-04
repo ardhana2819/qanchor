@@ -1,25 +1,28 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import GenerateTab from '#lib/tools/address/GenerateTab.svelte';
 	import ValidateTab from '#lib/tools/address/ValidateTab.svelte';
 	import Tabs from '#lib/ui/Tabs.svelte';
 
-	const TABS = [
+	const TABS = $derived([
 		{ id: 'generate', label: 'Generate' },
-		{ id: 'validate', label: 'Validate' }
-	] as const;
+		{ id: 'validate', label: $uiText('Validate', 'Validasi') }
+	] as const);
 
 	let tab = $state<(typeof TABS)[number]['id']>('generate');
 </script>
 
 <svelte:head>
-	<title>Address generator · QAnchor</title>
+	<title>{$uiText('Address generator · QAnchor', 'Generator alamat · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
-	<h1>Address generator</h1>
+	<h1>{$uiText('Address generator', 'Generator alamat')}</h1>
 	<p>
-		Valid and deliberately invalid addresses for testing address fields. No private key is shown or
-		stored.
+		{$uiText(
+			'Valid and deliberately invalid addresses for testing address fields. No private key is shown or stored.',
+			'Alamat valid dan alamat yang sengaja dibuat tidak valid untuk menguji kolom alamat. QAnchor tidak menampilkan atau menyimpan private key.'
+		)}
 	</p>
 </header>
 

@@ -11,13 +11,25 @@ export interface ChecklistItem {
 	id: string;
 	heading: string;
 	text: string;
+	canonicalHeading?: string;
+	alternateText?: string;
 }
 
 export type CaseFields = Omit<TestCase, 'id' | 'number' | 'createdAt' | 'updatedAt'>;
 
-export function checklistItems(checklist: Checklist): ChecklistItem[] {
+export function checklistItems(
+	checklist: Checklist,
+	canonical?: Checklist,
+	alternate?: Checklist
+): ChecklistItem[] {
 	return checklist.sections.flatMap((section, s) =>
-		section.items.map((text, i) => ({ id: `${s}-${i}`, heading: section.heading, text }))
+		section.items.map((text, i) => ({
+			id: `${s}-${i}`,
+			heading: section.heading,
+			text,
+			canonicalHeading: canonical?.sections[s]?.heading,
+			alternateText: alternate?.sections[s]?.items[i]
+		}))
 	);
 }
 
@@ -37,9 +49,11 @@ export function sectionTag(heading: string): string {
 /** The case for an item (FR-150 AC-2): no steps, Medium priority, the checklist and section tags. */
 export function caseFromItem(
 	slug: string,
-	item: Pick<ChecklistItem, 'heading' | 'text'>
+	item: Pick<ChecklistItem, 'heading' | 'text' | 'canonicalHeading'>
 ): CaseFields {
-	const tags = [normalizeTag(slug), sectionTag(item.heading)].filter(Boolean);
+	const tags = [normalizeTag(slug), sectionTag(item.canonicalHeading ?? item.heading)].filter(
+		Boolean
+	);
 	return {
 		title: item.text,
 		preconditions: '',
@@ -63,5 +77,11 @@ export function existingItemIds(
 ): Set<string> {
 	const tag = normalizeTag(slug);
 	const titles = new Set(cases.filter((c) => c.tags.includes(tag)).map((c) => sameTitle(c.title)));
-	return new Set(items.filter((item) => titles.has(sameTitle(item.text))).map((item) => item.id));
+	return new Set(
+		items
+			.filter((item) =>
+				[item.text, item.alternateText].some((title) => title && titles.has(sameTitle(title)))
+			)
+			.map((item) => item.id)
+	);
 }

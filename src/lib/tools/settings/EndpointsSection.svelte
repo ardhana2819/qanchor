@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { NETWORKS, type Network } from '#lib/config/networks.ts';
 	import { parseEndpointUrl, type EndpointUrlError } from '#lib/core/endpoint-url.ts';
@@ -14,22 +15,44 @@
 	// Endpoint overrides per network (FR-041 AC-1 to AC-3, design S-10). One row is edited at a
 	// time; the field error is the only place a rejected URL is reported (AC-2).
 
-	const URL_ERRORS: Record<EndpointUrlError, string> = {
-		empty: 'Enter an endpoint URL, or cancel to keep the current one.',
-		invalid: 'Enter a full URL, for example https://rpc.example.com.',
-		'not-https': 'Use an https:// URL. Plain http:// is allowed only for http://localhost.',
-		credentials:
+	const URL_ERRORS: Record<EndpointUrlError, string> = $derived({
+		empty: $uiText(
+			'Enter an endpoint URL, or cancel to keep the current one.',
+			'Masukkan URL endpoint atau batalkan untuk terus memakai URL saat ini.'
+		),
+		invalid: $uiText(
+			'Enter a full URL, for example https://rpc.example.com.',
+			'Masukkan URL lengkap, misalnya https://rpc.example.com.'
+		),
+		'not-https': $uiText(
+			'Use an https:// URL. Plain http:// is allowed only for http://localhost.',
+			'Gunakan URL https://. URL http:// hanya diizinkan untuk http://localhost.'
+		),
+		credentials: $uiText(
 			'Remove the user name and password from the URL. If your provider gives you an API key, put it in the path or query.',
-		query:
-			'This URL is a base that QAnchor adds paths such as /tx/<id> to, so it cannot have a query or #fragment.'
-	};
+			'Hapus username dan kata sandi dari URL. Jika penyedia memberi API key, masukkan ke path atau query.'
+		),
+		query: $uiText(
+			'This URL is a base that QAnchor adds paths such as /tx/<id> to, so it cannot have a query or #fragment.',
+			'QAnchor menambahkan path seperti /tx/<id> ke URL dasar ini. Gunakan URL tanpa query atau #fragment.'
+		)
+	});
 
-	const WRITE_ERRORS: Record<StorageErrorCode, string> = {
-		quota: 'Storage is full. Free up space in this browser, then try again.',
-		unavailable: 'Storage is unavailable in this browser session, so the URL was not saved.',
-		closed: 'QAnchor was updated in another tab. Reload this tab, then try again.',
-		failed: 'The URL could not be saved.'
-	};
+	const WRITE_ERRORS: Record<StorageErrorCode, string> = $derived({
+		quota: $uiText(
+			'Storage is full. Free up space in this browser, then try again.',
+			'Penyimpanan penuh. Kosongkan sebagian ruang di browser lalu coba lagi.'
+		),
+		unavailable: $uiText(
+			'Storage is unavailable in this browser session, so the URL was not saved.',
+			'Penyimpanan tidak tersedia di sesi browser ini sehingga URL belum disimpan.'
+		),
+		closed: $uiText(
+			'QAnchor was updated in another tab. Reload this tab, then try again.',
+			'QAnchor diperbarui di tab lain. Muat ulang tab ini lalu coba lagi.'
+		),
+		failed: $uiText('The URL could not be saved.', 'URL gagal disimpan.')
+	});
 
 	let editing: string | null = $state(null);
 	let draft = $state('');
@@ -90,7 +113,9 @@
 			return;
 		}
 		notify.showToast(
-			toDefault ? `${network.name} uses the default endpoint` : `${network.name} endpoint saved`
+			toDefault
+				? $uiText('{1} uses the default endpoint', '{1} memakai endpoint bawaan', [network.name])
+				: $uiText('{1} endpoint saved', 'Endpoint {1} disimpan', [network.name])
 		);
 		close(network);
 	}
@@ -102,7 +127,9 @@
 			return;
 		}
 		if (editing === network.id) editing = null;
-		notify.showToast(`${network.name} uses the default endpoint`);
+		notify.showToast(
+			$uiText('{1} uses the default endpoint', '{1} memakai endpoint bawaan', [network.name])
+		);
 		void focusEdit(network.id);
 	}
 
@@ -115,22 +142,32 @@
 </script>
 
 <section class="section" aria-labelledby="endpoints">
-	<h2 id="endpoints">Endpoints</h2>
+	<h2 id="endpoints">{$uiText('Endpoints', 'Endpoint')}</h2>
 	<p class="intro">
-		Transaction lookups and balances are sent straight from this browser to these endpoints. Use
-		your own URL for a network, for example a provider with your API key or a local node; the
-		defaults are public endpoints checked on 17 November 2026.
+		{$uiText(
+			'Transaction lookups and balances are sent straight from this browser to these endpoints. Use your own URL for a network, for example a provider with your API key or a local node; the defaults are public endpoints checked on 17 November 2026.',
+			'Permintaan pencarian transaksi dan saldo dikirim langsung dari browser ini ke endpoint berikut. Kamu bisa memakai URL sendiri untuk tiap jaringan, misalnya penyedia dengan API key atau node lokal. Endpoint publik bawaan diperiksa pada 17 November 2026.'
+		)}
 	</p>
 
 	{#if endpointOverrides.status === 'loading'}
-		<p class="status" data-testid="settings-endpoints-status">Checking storage…</p>
+		<p class="status" data-testid="settings-endpoints-status">
+			{$uiText('Checking storage…', 'Memeriksa penyimpanan…')}
+		</p>
 	{:else if endpointOverrides.status === 'unavailable'}
 		<p class="status" data-testid="settings-endpoints-status">
-			Custom endpoints need storage, which is unavailable in this tab. The defaults are used.
+			{$uiText(
+				'Custom endpoints need storage, which is unavailable in this tab. The defaults are used.',
+				'Endpoint kustom memerlukan penyimpanan yang tidak tersedia di tab ini. Endpoint bawaan akan dipakai.'
+			)}
 		</p>
 	{/if}
 
-	<ul class="networks" aria-label="Endpoints by network" bind:this={list}>
+	<ul
+		class="networks"
+		aria-label={$uiText('Endpoints by network', 'Endpoint per jaringan')}
+		bind:this={list}
+	>
 		{#each NETWORKS as network (network.id)}
 			{@const endpoint = resolveEndpoint(network, endpointOverrides.list)}
 			<li class="network" data-testid="settings-endpoint-row" data-network={network.id}>
@@ -140,14 +177,15 @@
 				</div>
 				<div class="current">
 					<span class="url">{endpoint.url}</span>
-					{#if endpoint.isOverride}<Badge variant="neutral">Custom</Badge>{/if}
+					{#if endpoint.isOverride}<Badge variant="neutral">{$uiText('Custom', 'Kustom')}</Badge
+						>{/if}
 				</div>
 				<div class="row-actions">
 					<Button
 						variant="ghost"
 						size="sm"
 						disabled={!canSave || editing === network.id}
-						aria-label="Edit {network.name} endpoint"
+						aria-label={$uiText('Edit {1} endpoint', 'Edit endpoint {1}', [network.name])}
 						onclick={() => edit(network)}
 						data-testid="settings-endpoint-edit"
 					>
@@ -158,7 +196,11 @@
 							variant="ghost"
 							size="sm"
 							disabled={!canSave}
-							aria-label="Reset {network.name} endpoint to default"
+							aria-label={$uiText(
+								'Reset {1} endpoint to default',
+								'Kembalikan endpoint {1} ke bawaan',
+								[network.name]
+							)}
 							onclick={() => reset(network)}
 							data-testid="settings-endpoint-reset"
 						>
@@ -170,13 +212,13 @@
 				{#if editing === network.id}
 					<form
 						class="editor"
-						aria-label="{network.name} endpoint"
+						aria-label={$uiText('{1} endpoint', 'Endpoint {1}', [network.name])}
 						onsubmit={(event) => save(event, network)}
 						novalidate
 					>
 						<Field
-							label="Endpoint URL for {network.name}"
-							hint="Default: {network.defaultUrl}"
+							label={$uiText('Endpoint URL for {1}', 'URL endpoint untuk {1}', [network.name])}
+							hint={$uiText('Default: {1}', 'Bawaan: {1}', [network.defaultUrl])}
 							{error}
 						>
 							{#snippet children(control)}
@@ -198,14 +240,14 @@
 								loading={saving}
 								data-testid="settings-endpoint-save"
 							>
-								Save
+								{$uiText('Save', 'Simpan')}
 							</Button>
 							<Button
 								size="sm"
 								onclick={() => close(network)}
 								data-testid="settings-endpoint-cancel"
 							>
-								Cancel
+								{$uiText('Cancel', 'Batal')}
 							</Button>
 						</div>
 					</form>

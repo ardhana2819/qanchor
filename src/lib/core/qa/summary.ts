@@ -1,3 +1,4 @@
+import { englishMessages, type Message } from '#lib/core/i18n/messages.ts';
 import { formatKey } from './keys.ts';
 import { countStatuses, countsInWords, issueHref, resultsByCase } from './run.ts';
 import type { CaseSnapshot, Run, TestResult } from './types.ts';
@@ -30,17 +31,22 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  * failed and blocked case in key order with the first line of its actual result or reason and
  * its linked issue. Ends with one newline.
  */
-export function runSummaryMarkdown(run: Run, results: readonly TestResult[]): string {
+export function runSummaryMarkdown(
+	run: Run,
+	results: readonly TestResult[],
+	localText: Message = englishMessages
+): string {
 	const md = (text: string) => escapeInlineMarkdown(oneLine(text));
 	const counts = countStatuses(run.id, run.cases, results);
-	const lines = [`## Run: ${md(run.name)}`, ''];
+	const lines = [localText('## Run: {1}', '## Test run: {1}', [md(run.name)]), ''];
 
 	const meta: string[] = [];
-	if (run.release.trim() !== '') meta.push(`- Release: ${md(run.release)}`);
+	if (run.release.trim() !== '')
+		meta.push(localText('- Release: {1}', '- Rilis: {1}', [md(run.release)]));
 	if (run.environment.trim() !== '') meta.push(`- Environment: ${md(run.environment)}`);
 	if (meta.length > 0) lines.push(...meta, '');
 
-	lines.push(`${countsInWords(counts)} (${plural(counts.total, 'case')})`);
+	lines.push(`${countsInWords(counts, localText)} (${plural(counts.total, 'case')})`);
 
 	const byCase = resultsByCase(run.id, results);
 	const open = run.cases.flatMap((item) => {
@@ -48,8 +54,8 @@ export function runSummaryMarkdown(run: Run, results: readonly TestResult[]): st
 		return result && result.status !== 'pass' ? [{ item, result }] : [];
 	});
 	if (open.length > 0) {
-		lines.push('', '### Failed and blocked');
-		for (const { item, result } of open) lines.push(openResultLine(item, result));
+		lines.push('', localText('### Failed and blocked', '### Gagal dan Blocked'));
+		for (const { item, result } of open) lines.push(openResultLine(item, result, localText));
 	}
 	return `${lines.join('\n')}\n`;
 }
@@ -60,7 +66,8 @@ export function runSummaryMarkdown(run: Run, results: readonly TestResult[]): st
  */
 export function openResultLine(
 	item: Pick<CaseSnapshot, 'number' | 'title'>,
-	result: Pick<TestResult, 'status' | 'actual' | 'reason' | 'linkedIssue'>
+	result: Pick<TestResult, 'status' | 'actual' | 'reason' | 'linkedIssue'>,
+	localText: Message = englishMessages
 ): string {
 	const md = (text: string) => escapeInlineMarkdown(oneLine(text));
 	const failed = result.status === 'fail';
@@ -69,7 +76,7 @@ export function openResultLine(
 	const href = issueHref(result.linkedIssue);
 	const issue = href ? `<${href}>` : md(result.linkedIssue);
 	return (
-		`- ${formatKey(item.number)} ${md(item.title)}: ${failed ? 'Failed' : 'Blocked'}.` +
+		`- ${formatKey(item.number)} ${md(item.title)}: ${failed ? localText('Failed', 'Gagal') : 'Blocked'}.` +
 		(detail ? ` ${detail}` : '') +
 		(issue ? ` (${issue})` : '')
 	);

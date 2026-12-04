@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import type { AddressRow } from '#lib/core/chains/catalog.ts';
 import type { Person } from '#lib/core/dummy/fields.ts';
 import type { FieldId } from '#lib/core/dummy/settings.ts';
@@ -8,8 +9,18 @@ import type { FieldId } from '#lib/core/dummy/settings.ts';
 export type DataKind = 'address' | 'amount' | 'dummy';
 
 export const KIND_OPTIONS: readonly { value: DataKind; label: string }[] = [
-	{ value: 'address', label: 'Address' },
-	{ value: 'amount', label: 'Amount' },
+	{
+		value: 'address',
+		get label() {
+			return localText('Address', 'Alamat');
+		}
+	},
+	{
+		value: 'amount',
+		get label() {
+			return localText('Amount', 'Nominal');
+		}
+	},
 	{ value: 'dummy', label: 'Dummy data' }
 ];
 
@@ -77,8 +88,13 @@ export function freshSeed(): string {
 
 /** Where the dialog will insert: "Into step 2, Expected result, at the cursor." */
 export const targetText = (step: number, field: Caret['field']) =>
-	`Into step ${step}, ${field === 'action' ? 'Action' : 'Expected result'}, at the cursor.`;
+	localText('Into step {1}, {2}, at the cursor.', 'Ke langkah {1}, {2}, pada posisi kursor.', [
+		step,
+		field === 'action' ? 'Action' : 'Expected result'
+	]);
 
-export const insertedText = (step: number) => `Test data inserted into step ${step}.`;
+export const insertedText = (step: number) =>
+	localText('Test data inserted into step {1}.', 'Data uji disisipkan ke langkah {1}.', [step]);
 
-export const GENERATE_ERROR = 'The value could not be generated. Try again.';
+export const generateError = () =>
+	localText('The value could not be generated. Try again.', 'Nilai gagal dibuat. Coba lagi.');

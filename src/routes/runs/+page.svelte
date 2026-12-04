@@ -1,19 +1,27 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import RunList from '#lib/tools/runs/RunList.svelte';
 	import Button from '#lib/ui/Button.svelte';
 </script>
 
 <svelte:head>
-	<title>Test runs · QAnchor</title>
+	<title>{$uiText('Test runs · QAnchor', 'Test Runs · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
 	<div>
-		<h1>Test runs</h1>
-		<p>Your test cases run against a release, with a result per case, kept in this browser.</p>
+		<h1>{$uiText('Test runs', 'Test Runs')}</h1>
+		<p>
+			{$uiText(
+				'Your test cases run against a release, with a result per case, kept in this browser.',
+				'Jalankan test case untuk suatu rilis dan catat hasil tiap case. Data disimpan di browser ini.'
+			)}
+		</p>
 	</div>
-	<Button variant="primary" href={resolve('/runs/new')} data-testid="runs-new">New run</Button>
+	<Button variant="primary" href={resolve('/runs/new')} data-testid="runs-new"
+		>{$uiText('New run', 'Run baru')}</Button
+	>
 </header>
 
 <RunList />

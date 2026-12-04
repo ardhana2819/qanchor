@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import Icon from './Icon.svelte';
 
 	interface Props {
@@ -20,7 +21,7 @@
 	<button
 		type="button"
 		class="open"
-		aria-label="Open {name}"
+		aria-label={$uiText('Open {1}', 'Buka {1}', [name])}
 		onclick={(event) => onopen(event.currentTarget)}
 	>
 		<img {src} alt={name} />
@@ -29,8 +30,8 @@
 		<button
 			type="button"
 			class="remove"
-			aria-label="Remove {name}"
-			title="Remove {name}"
+			aria-label={$uiText('Remove {1}', 'Hapus {1}', [name])}
+			title={$uiText('Remove {1}', 'Hapus {1}', [name])}
 			onclick={onremove}
 		>
 			<Icon name="trash" size={14} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import type { Stage } from '#lib/core/prd/contract.ts';
 	import { clipboard } from '#lib/state/clipboard.svelte.ts';
@@ -26,10 +27,14 @@
 	let form: HTMLDivElement;
 	let preview = $state<HTMLDivElement>();
 	let manualCopy = $state(false);
-	const label = $derived(stage === 'analysis' ? 'analysis' : 'test case');
+	const label = $derived(stage === 'analysis' ? $uiText('analysis', 'analisis') : 'test case');
 
 	async function copy(): Promise<void> {
-		const copied = await clipboard.copy(prompt, 'Prompt copied', 'inline');
+		const copied = await clipboard.copy(
+			prompt,
+			$uiText('Prompt copied', 'Prompt disalin'),
+			'inline'
+		);
 		if (copied) {
 			manualCopy = false;
 			return;
@@ -53,23 +58,36 @@
 {#if prompt}
 	<div class="prompt" bind:this={preview}>
 		<Field
-			label={`ChatGPT ${label} prompt`}
-			hint="Review the text, copy it to ChatGPT, then paste its result below."
+			label={$uiText('ChatGPT {1} prompt', 'Prompt {1} untuk ChatGPT', [label])}
+			hint={$uiText(
+				'Review the text, copy it to ChatGPT, then paste its result below.',
+				'Tinjau teks, salin ke ChatGPT, lalu tempel hasilnya di bawah.'
+			)}
 		>
 			{#snippet children(control)}
 				<Textarea {...control} value={prompt} readonly mono rows={6} data-testid="prd-prompt" />
 			{/snippet}
 		</Field>
 		<div class="actions">
-			<Button onclick={copy} {disabled}>Copy {label} prompt</Button>
-			{#if manualCopy}<span role="status">Could not copy. Copy the prompt manually.</span>{/if}
+			<Button onclick={copy} {disabled}
+				>{$uiText('Copy {1} prompt', 'Salin prompt {1}', [label])}</Button
+			>
+			{#if manualCopy}<span role="status"
+					>{$uiText(
+						'Could not copy. Copy the prompt manually.',
+						'Gagal menyalin. Salin prompt secara manual.'
+					)}</span
+				>{/if}
 		</div>
 	</div>
 {/if}
 
 <div bind:this={form}>
 	<FormPanel onsubmit={submit}>
-		<Field label={`Paste ChatGPT ${label} result`} {error}>
+		<Field
+			label={$uiText('Paste ChatGPT {1} result', 'Tempel hasil {1} dari ChatGPT', [label])}
+			{error}
+		>
 			{#snippet children(control)}
 				<Textarea {...control} bind:value mono rows={4} {disabled} />
 			{/snippet}
@@ -77,7 +95,11 @@
 		{#snippet footer()}
 			<span></span>
 			<Button type="submit" variant="primary" disabled={disabled || !prompt || !value.trim()}>
-				Import {stage === 'analysis' ? 'analysis' : 'test cases'}
+				{$uiText('Import {1}', 'Impor {1}', [
+					stage === 'analysis'
+						? $uiText('analysis', 'analisis')
+						: $uiText('test cases', 'test case')
+				])}
 			</Button>
 		{/snippet}
 	</FormPanel>

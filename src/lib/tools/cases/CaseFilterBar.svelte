@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { priorityLabel } from '#lib/core/qa/label-copy.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -9,7 +11,7 @@
 	import FormPanel from '#lib/ui/FormPanel.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
-	import { PRIORITY_LABELS, tagFilterSummary } from './present.ts';
+	import { tagFilterSummary } from './present.ts';
 
 	// The test case filter bar (design 13.3 P2-01), on the case list and the new-run picker
 	// (FR-110 AC-1). The filter lives in the URL query, written with a shallow replace so it
@@ -47,7 +49,9 @@
 			.sort()
 			.map((tag) => ({ value: tag, label: tag }))
 	);
-	const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }));
+	const priorityOptions = $derived(
+		PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p, $uiText) }))
+	);
 
 	$effect.pre(() => {
 		filter = current;
@@ -90,28 +94,35 @@
 <FormPanel aria-label={label} onsubmit={(event) => event.preventDefault()}>
 	<div class="filters">
 		<div class="text" bind:this={textBox}>
-			<Field label="Filter" hint="Matches the key and the title.">
+			<Field
+				label="Filter"
+				hint={$uiText('Matches the key and the title.', 'Mencocokkan nomor dan judul.')}
+			>
 				{#snippet children(control)}
 					<TextInput {...control} bind:value={text} data-testid="{testId}-filter" />
 				{/snippet}
 			</Field>
 		</div>
 		<div class="tag-filter">
-			<span class="label" aria-hidden="true">Tags</span>
+			<span class="label" aria-hidden="true">{$uiText('Tags', 'Tag')}</span>
 			<details data-testid="{testId}-tags">
 				<summary>
-					<span class="visually-hidden">Tags:</span>
+					<span class="visually-hidden">{$uiText('Tags:', 'Tag:')}</span>
 					{tagFilterSummary(tags.length)}
 					<span class="chevron"><Icon name="chevron" size={14} /></span>
 				</summary>
 				<div class="tag-options">
-					<CheckboxGroup legend="Cases have every tag" options={tagOptions} bind:group={tags} />
+					<CheckboxGroup
+						legend={$uiText('Cases have every tag', 'Test case memiliki semua tag')}
+						options={tagOptions}
+						bind:group={tags}
+					/>
 				</div>
 			</details>
 		</div>
 		<div data-testid="{testId}-priority">
 			<CheckboxGroup
-				legend="Priority"
+				legend={$uiText('Priority', 'Prioritas')}
 				options={priorityOptions}
 				columns="inline"
 				bind:group={priorities}

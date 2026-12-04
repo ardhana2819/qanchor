@@ -1,3 +1,5 @@
+import type { UiLanguage } from '../i18n/language.ts';
+import { indonesianWithdrawal } from './demo-withdrawal-id.ts';
 import type { Result } from '../result.ts';
 import { RESPONSE_VERSION, validateSource, type ImportError } from './contract.ts';
 import { parseAnalysis, parseCases } from './validation.ts';
@@ -106,19 +108,29 @@ function requireValid<T>(result: Result<T, ImportError>): T {
 	return result.value;
 }
 
-export function loadWithdrawalDemo() {
-	const reviewedSource = requireValid(validateSource(source));
+export function loadWithdrawalDemo(language: UiLanguage = 'en') {
+	const content =
+		language === 'id'
+			? indonesianWithdrawal
+			: {
+					source,
+					requirements,
+					cases,
+					sampleFailure,
+					question: 'What is the minimum withdrawal amount for each supported network?'
+				};
+	const reviewedSource = requireValid(validateSource(content.source));
 	const analysis = requireValid(
 		parseAnalysis(
 			JSON.stringify({
 				version: RESPONSE_VERSION,
 				stage: 'analysis',
 				revision: 'withdrawal-demo-analysis',
-				requirements,
+				requirements: content.requirements,
 				questions: [
 					{
 						requirementNumber: 4,
-						question: 'What is the minimum withdrawal amount for each supported network?'
+						question: content.question
 					}
 				]
 			}),
@@ -132,12 +144,17 @@ export function loadWithdrawalDemo() {
 				version: RESPONSE_VERSION,
 				stage: 'cases',
 				revision: 'withdrawal-demo-cases',
-				cases
+				cases: content.cases
 			}),
 			reviewedSource,
 			analysis,
 			'withdrawal-demo-cases'
 		)
 	);
-	return { source: reviewedSource, analysis, cases: importedCases, sampleFailure };
+	return {
+		source: reviewedSource,
+		analysis,
+		cases: importedCases,
+		sampleFailure: content.sampleFailure
+	};
 }

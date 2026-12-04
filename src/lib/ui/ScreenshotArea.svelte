@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import { SCREENSHOTS_MAX } from '#lib/core/qa/screenshots.ts';
 	import Icon from './Icon.svelte';
@@ -84,7 +85,10 @@
 	data-testid="screenshot-area"
 >
 	<span class="label" id="{id}-label">
-		Screenshots {#if !readonly}<span class="optional">optional, up to {SCREENSHOTS_MAX}</span>{/if}
+		{$uiText('Screenshots', 'Screenshot')}
+		{#if !readonly}<span class="optional"
+				>{$uiText('optional, up to {1}', 'opsional, maksimal {1}', [SCREENSHOTS_MAX])}</span
+			>{/if}
 	</span>
 	<div class="items">
 		{#each items as item (item.id)}
@@ -97,17 +101,25 @@
 			/>
 		{/each}
 		{#each { length: compressing }}
-			<div class="placeholder">Compressing…</div>
+			<div class="placeholder">{$uiText('Compressing…', 'Mengompresi…')}</div>
 		{/each}
 		{#if readonly}
-			{#if items.length === 0}<p class="note">No screenshots.</p>{/if}
+			{#if items.length === 0}<p class="note">
+					{$uiText('No screenshots.', 'Belum ada screenshot.')}
+				</p>{/if}
 		{:else if full}
 			<p class="note" data-testid="screenshot-limit">
-				{SCREENSHOTS_MAX} of {SCREENSHOTS_MAX} screenshots
+				{$uiText('{1} of {2} screenshots', '{1} dari {2} screenshot', [
+					SCREENSHOTS_MAX,
+					SCREENSHOTS_MAX
+				])}
 			</p>
 		{:else}
 			<button type="button" class="target" class:over onclick={() => input?.click()}>
-				<Icon name="image" />Paste, drop, or choose an image
+				<Icon name="image" />{$uiText(
+					'Paste, drop, or choose an image',
+					'Tempel, tarik, atau pilih gambar'
+				)}
 			</button>
 		{/if}
 	</div>
@@ -127,7 +139,7 @@
 			accept="image/*"
 			multiple
 			tabindex="-1"
-			aria-label="Screenshot files"
+			aria-label={$uiText('Screenshot files', 'File screenshot')}
 			onchange={chosen}
 		/>
 	{/if}

@@ -1,3 +1,4 @@
+import type { UiLanguage } from '#lib/core/i18n/language.ts';
 import {
 	APOSTROPHE_NAMES,
 	FEMALE_GIVEN_NAMES,
@@ -27,6 +28,7 @@ export interface DummyRow {
 	readonly person: Person;
 	/** Why the row is invalid, or which edge case it is; null for ordinary rows. */
 	readonly note: string | null;
+	readonly indonesianNote?: string;
 	/** The row whose NIK this row reuses (duplicate NIK preset, FR-084 AC-4). */
 	readonly duplicateOf: number | null;
 }
@@ -35,12 +37,28 @@ export function generateRow(
 	key: Uint8Array,
 	index: number,
 	regions: Regions,
-	settings: Settings
+	settings: Settings,
+	language: UiLanguage = 'en'
 ): DummyRow {
 	const rng = rowRng(key, index);
 	const person = personFor(rng, regions, settings);
 	const row: DummyRow = { number: index + 1, person, note: null, duplicateOf: null };
 
+	const generated = scenarioRow(row, rng, key, index, regions, settings);
+	if (language === 'id' || generated.indonesianNote === undefined) return generated;
+	const { number, person: generatedPerson, note, duplicateOf } = generated;
+	return { number, person: generatedPerson, note, duplicateOf };
+}
+
+function scenarioRow(
+	row: DummyRow,
+	rng: Rng,
+	key: Uint8Array,
+	index: number,
+	regions: Regions,
+	settings: Settings
+): DummyRow {
+	const { person } = row;
 	switch (settings.scenario) {
 		case 'name-edge-cases':
 			return { ...row, ...nameEdgeCase(rng, person) };
@@ -75,32 +93,43 @@ function duplicateNik(
 	return {
 		...row,
 		person: { ...row.person, nik, npwp },
-		note: `Same NIK as row ${index}.`,
+		...noteText(`Same NIK as row ${index}.`, `NIK sama dengan baris ${index}.`),
 		duplicateOf: index
 	};
 }
 
-type Change = Pick<DummyRow, 'person' | 'note'>;
+const noteText = (note: string, indonesianNote: string) => ({ note, indonesianNote });
+
+type Change = Pick<DummyRow, 'person' | 'note' | 'indonesianNote'>;
 
 const NAME_CASES: readonly ((rng: Rng, person: Person) => Change)[] = [
 	(rng, person) => ({
 		person: { ...person, name: givenName(rng, person.gender) },
-		note: 'Single-word name.'
+		...noteText('Single-word name.', 'Nama satu kata.')
 	}),
 	(rng, person) => ({
 		person: {
 			...person,
 			name: `${givenName(rng, person.gender)} ${rng.pick(APOSTROPHE_NAMES[person.gender])}`
 		},
-		note: 'Name with an apostrophe.'
+		...noteText('Name with an apostrophe.', 'Nama dengan apostrof.')
 	}),
 	(rng, person) => {
 		const name = longName(rng, person.gender);
-		return { person: { ...person, name }, note: `Very long name (${name.length} characters).` };
+		return {
+			person: { ...person, name },
+			...noteText(
+				`Very long name (${name.length} characters).`,
+				`Nama sangat panjang (${name.length} karakter).`
+			)
+		};
 	},
 	(rng, person) => {
 		const name = `${rng.pick(TITLES.before[person.gender])} ${person.name}, ${rng.pick(TITLES.after)}`;
-		return { person: { ...person, name }, note: 'Name with titles before and after it.' };
+		return {
+			person: { ...person, name },
+			...noteText('Name with titles before and after it.', 'Nama dengan gelar di awal dan akhir.')
+		};
 	}
 ];
 
@@ -139,14 +168,20 @@ const INVALID_CASES: readonly InvalidCase[] = [
 		field: 'nik',
 		apply: (_, person) => ({
 			person: { ...person, nik: person.nik.slice(0, 15) },
-			note: 'NIK has 15 digits instead of 16.'
+			...noteText(
+				'NIK has 15 digits instead of 16.',
+				'NIK berisi 15 digit dari 16 yang diperlukan.'
+			)
 		})
 	},
 	{
 		field: 'nik',
 		apply: (rng, person) => ({
 			person: { ...person, nik: person.nik + digits(rng, 1) },
-			note: 'NIK has 17 digits instead of 16.'
+			...noteText(
+				'NIK has 17 digits instead of 16.',
+				'NIK berisi 17 digit dari 16 yang diperlukan.'
+			)
 		})
 	},
 	{
@@ -155,7 +190,10 @@ const INVALID_CASES: readonly InvalidCase[] = [
 			const day = person.gender === 'female' ? '71' : '31';
 			return {
 				person: { ...person, nik: `${person.nik.slice(0, 6)}${day}02${person.nik.slice(10)}` },
-				note: `NIK birth date is 31 February${person.gender === 'female' ? ' (written 71 for a woman)' : ''}, which does not exist.`
+				...noteText(
+					`NIK birth date is 31 February${person.gender === 'female' ? ' (written 71 for a woman)' : ''}, which does not exist.`,
+					`NIK memuat tanggal lahir 31 Februari${person.gender === 'female' ? ' (ditulis 71 untuk perempuan)' : ''}, yang tidak ada.`
+				)
 			};
 		}
 	},
@@ -163,7 +201,10 @@ const INVALID_CASES: readonly InvalidCase[] = [
 		field: 'nik',
 		apply: (_, person) => ({
 			person: { ...person, nik: UNASSIGNED_PROVINCE + person.nik.slice(2) },
-			note: `NIK region code starts with ${UNASSIGNED_PROVINCE}, which is not an assigned province.`
+			...noteText(
+				`NIK region code starts with ${UNASSIGNED_PROVINCE}, which is not an assigned province.`,
+				`Kode wilayah NIK diawali ${UNASSIGNED_PROVINCE}, yang tidak dipakai oleh provinsi mana pun.`
+			)
 		})
 	},
 	{
@@ -173,7 +214,10 @@ const INVALID_CASES: readonly InvalidCase[] = [
 				...person,
 				phone: formatPhone(`0800${nationalPhone(person.phone).slice(4)}`, settings.phoneFormat)
 			},
-			note: 'Phone prefix 0800 is a toll-free service code, not a mobile network.'
+			...noteText(
+				'Phone prefix 0800 is a toll-free service code, not a mobile network.',
+				'Awalan 0800 adalah kode layanan bebas pulsa dan tidak digunakan untuk jaringan seluler.'
+			)
 		})
 	},
 	{
@@ -183,7 +227,10 @@ const INVALID_CASES: readonly InvalidCase[] = [
 				...person,
 				phone: formatPhone(nationalPhone(person.phone).slice(0, 9), settings.phoneFormat)
 			},
-			note: 'Phone number has 9 digits in the 08… form; mobile numbers have 10 to 13.'
+			...noteText(
+				'Phone number has 9 digits in the 08… form; mobile numbers have 10 to 13.',
+				'Nomor telepon format 08… berisi 9 digit. Nomor seluler memerlukan 10 hingga 13 digit.'
+			)
 		})
 	},
 	{
@@ -193,7 +240,10 @@ const INVALID_CASES: readonly InvalidCase[] = [
 			const long = national + digits(rng, 15 - national.length);
 			return {
 				person: { ...person, phone: formatPhone(long, settings.phoneFormat) },
-				note: 'Phone number has 14 digits after 62; the maximum is 13.'
+				...noteText(
+					'Phone number has 14 digits after 62; the maximum is 13.',
+					'Nomor telepon berisi 14 digit setelah 62. Batasnya 13 digit.'
+				)
 			};
 		}
 	}

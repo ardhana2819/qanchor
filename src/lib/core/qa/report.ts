@@ -1,12 +1,8 @@
+import { priorityLabel } from './label-copy.ts';
+import { englishMessages, type Message } from '#lib/core/i18n/messages.ts';
 import { formatKey } from './keys.ts';
 import { escapeInlineMarkdown, firstLine, oneLine } from './summary.ts';
-import {
-	PRIORITY_LABELS,
-	type CaseSnapshot,
-	type Priority,
-	type Run,
-	type TestResult
-} from './types.ts';
+import { type CaseSnapshot, type Priority, type Run, type TestResult } from './types.ts';
 import { TITLE_MAX } from './validation.ts';
 
 // The bug report built from a failed result (FR-120) and rendered as Markdown or Jira wiki
@@ -83,7 +79,8 @@ export function parseSteps(text: string): string[][] {
 export function buildBugReport(
 	run: Pick<Run, 'name' | 'release' | 'environment'>,
 	item: CaseSnapshot,
-	result: Pick<TestResult, 'failedStep' | 'actual' | 'notes'>
+	result: Pick<TestResult, 'failedStep' | 'actual' | 'notes'>,
+	localText: Message = englishMessages
 ): BugReport {
 	const n = result.failedStep;
 	const failed = n !== null && n >= 1 && n <= item.steps.length ? n : null;
@@ -91,7 +88,11 @@ export function buildBugReport(
 	const stepExpected = failed === null ? '' : item.steps[failed - 1].expected.trim();
 	const actualLine = firstLine(result.actual);
 	const release = run.release.trim();
-	const reference = `Run: ${oneLine(run.name)}${release ? ` (${release})` : ''}, case ${formatKey(item.number)}.`;
+	const reference = localText('Run: {1}{2}, case {3}.', 'Test run: {1}{2}, test case {3}.', [
+		oneLine(run.name),
+		release ? ` (${release})` : '',
+		formatKey(item.number)
+	]);
 
 	return {
 		summary: shorten(
@@ -191,14 +192,15 @@ const JIRA: Syntax = {
 export function renderReport(
 	report: BugReport,
 	attachments: readonly string[],
-	format: ReportFormat
+	format: ReportFormat,
+	localText: Message = englishMessages
 ): string {
 	const syntax = format === 'markdown' ? MARKDOWN : JIRA;
 	const labels = oneLine(report.labels);
 	const out = [
-		`${syntax.bold('Summary')} ${syntax.inline(oneLine(report.summary))}`,
-		`${syntax.bold('Priority')} ${PRIORITY_LABELS[report.priority]}` +
-			(labels ? ` · ${syntax.bold('Labels')} ${syntax.inline(labels)}` : '')
+		`${syntax.bold(localText('Summary', 'Ringkasan'))} ${syntax.inline(oneLine(report.summary))}`,
+		`${syntax.bold(localText('Priority', 'Prioritas'))} ${priorityLabel(report.priority, localText)}` +
+			(labels ? ` · ${syntax.bold(localText('Labels', 'Label'))} ${syntax.inline(labels)}` : '')
 	];
 	const section = (title: string, body: string[]) => {
 		if (body.length > 0) out.push('', syntax.heading(title), ...body);
@@ -209,11 +211,14 @@ export function renderReport(
 	};
 
 	field('Environment', report.environment);
-	field('Preconditions', report.preconditions);
-	section('Steps to reproduce', syntax.steps(parseSteps(report.steps)));
-	field('Expected result', report.expected);
-	field('Actual result', report.actual);
-	field('Notes', report.notes);
-	section('Attachments', attachments.map(syntax.bullet));
+	field(localText('Preconditions', 'Prasyarat'), report.preconditions);
+	section(
+		localText('Steps to reproduce', 'Langkah reproduksi'),
+		syntax.steps(parseSteps(report.steps))
+	);
+	field(localText('Expected result', 'Hasil yang diharapkan'), report.expected);
+	field(localText('Actual result', 'Hasil aktual'), report.actual);
+	field(localText('Notes', 'Catatan'), report.notes);
+	section(localText('Attachments', 'Lampiran'), attachments.map(syntax.bullet));
 	return `${out.join('\n')}\n`;
 }

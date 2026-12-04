@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import {
@@ -63,7 +64,7 @@
 		if (!calldata.ok && calldata.error !== 'no-selector') {
 			calldataError = calldata.error === 'empty' ? CALLDATA_COPY.empty : CALLDATA_COPY.format;
 		}
-		const abi = abiInput.trim() === '' ? null : parseAbiOrSignature(abiInput);
+		const abi = abiInput.trim() === '' ? null : parseAbiOrSignature(abiInput, $uiText);
 		if (abi && !abi.ok) abiError = abi.error;
 		if (calldataError || abiError) {
 			// Nothing is decoded while an input is invalid (FR-052 AC-1, AC-5).
@@ -87,7 +88,9 @@
 		if (!calldata.ok) return { kind: 'no-selector' };
 		if (abi?.ok) {
 			const decoded = decodeCall(abi.value, calldata.value);
-			const source = /^[[{]/.test(abiInput.trim()) ? 'Your ABI' : 'Your signature';
+			const source = /^[[{]/.test(abiInput.trim())
+				? $uiText('Your ABI', 'ABI milikmu')
+				: $uiText('Your signature', 'Signature milikmu');
 			return decoded.ok
 				? { kind: 'decoded', call: decoded.value, source }
 				: { kind: 'error', error: decoded.error };
@@ -105,8 +108,9 @@
 			? {
 					kind: 'decoded',
 					call: decoded.value,
-					source: `Built-in · ${builtin.standards}`,
-					note: builtin.note
+					source: $uiText('Built-in · {1}', 'Bawaan · {1}', [builtin.standards]),
+					note:
+						builtin.note && $uiText(builtin.note, 'Pada ERC-721, argumen terakhir berisi ID token.')
 				}
 			: { kind: 'error', error: decoded.error };
 	}
@@ -120,12 +124,12 @@
 		outcome?.kind === 'decoded' ? argumentRows(outcome.call.fn.inputs, outcome.call.args) : []
 	);
 
-	const argumentColumns: Column<ArgumentRow>[] = [
+	const argumentColumns: Column<ArgumentRow>[] = $derived([
 		{ key: 'index', label: '#', value: (row) => String(row.index), numeric: true },
-		{ key: 'name', label: 'Name', value: (row) => row.name, mono: true },
-		{ key: 'type', label: 'Type', value: (row) => row.type, mono: true },
-		{ key: 'value', label: 'Value', value: (row) => row.value, mono: true }
-	];
+		{ key: 'name', label: $uiText('Name', 'Nama'), value: (row) => row.name, mono: true },
+		{ key: 'type', label: $uiText('Type', 'Jenis'), value: (row) => row.type, mono: true },
+		{ key: 'value', label: $uiText('Value', 'Nilai'), value: (row) => row.value, mono: true }
+	]);
 
 	const wordColumns: Column<DataWord & { index: number }>[] = [
 		{ key: 'index', label: '#', value: (row) => String(row.index), numeric: true },
@@ -144,7 +148,10 @@
 		<div class="fields">
 			<Field
 				label="Calldata"
-				hint="Hex input data of an EVM transaction, with or without 0x."
+				hint={$uiText(
+					'Hex input data of an EVM transaction, with or without 0x.',
+					'Data input heksadesimal transaksi EVM, dengan atau tanpa 0x.'
+				)}
 				error={calldataError}
 			>
 				{#snippet children(control)}
@@ -159,8 +166,11 @@
 				{/snippet}
 			</Field>
 			<Field
-				label="ABI or signature (optional)"
-				hint="A signature such as transfer(address,uint256), or a JSON ABI. Without one, the built-in list of ERC-20, ERC-721, and ERC-1155 transfers and approvals is used."
+				label={$uiText('ABI or signature (optional)', 'ABI atau signature (opsional)')}
+				hint={$uiText(
+					'A signature such as transfer(address,uint256), or a JSON ABI. Without one, the built-in list of ERC-20, ERC-721, and ERC-1155 transfers and approvals is used.',
+					'Gunakan signature seperti transfer(address,uint256) atau ABI JSON. Jika kosong, QAnchor memakai daftar transfer dan approval ERC-20, ERC-721, dan ERC-1155 bawaan.'
+				)}
 				error={abiError}
 			>
 				{#snippet children(control)}
@@ -177,7 +187,12 @@
 		</div>
 
 		{#snippet footer()}
-			<span class="summary">Ctrl+Enter (⌘+Enter on Mac) decodes from either field.</span>
+			<span class="summary"
+				>{$uiText(
+					'Ctrl+Enter (⌘+Enter on Mac) decodes from either field.',
+					'Ctrl+Enter (⌘+Enter di Mac) menjalankan decode dari kedua kolom.'
+				)}</span
+			>
 			<Button type="submit" variant="primary" data-testid="calldata-decode">Decode</Button>
 		{/snippet}
 	</FormPanel>
@@ -185,11 +200,13 @@
 
 <!-- Not a labelled region, like tx lookup: see the note there (T-040). -->
 <section class="output" bind:this={output}>
-	<h2>Result</h2>
+	<h2>{$uiText('Result', 'Hasil')}</h2>
 	{#if outcome === null}
 		<EmptyState>
-			Paste calldata to decode it. Add an ABI or a signature for functions outside the built-in
-			list.
+			{$uiText(
+				'Paste calldata to decode it. Add an ABI or a signature for functions outside the built-in list.',
+				'Tempel calldata untuk menjalankan decode. Tambahkan ABI atau signature untuk fungsi di luar daftar bawaan.'
+			)}
 		</EmptyState>
 	{:else if outcome.kind === 'no-selector'}
 		<div data-testid="calldata-no-selector">
@@ -202,9 +219,12 @@
 		</div>
 	{:else if outcome.kind === 'unknown'}
 		<div class="stack" data-testid="calldata-unknown">
-			<Callout variant="info" title="Unknown selector">
-				<span class="mono">{outcome.selector}</span> is not in the built-in list, and no online lookup
-				is made. Add an ABI or a signature to decode the arguments.
+			<Callout variant="info" title={$uiText('Unknown selector', 'Selector tidak dikenal')}>
+				<span class="mono">{outcome.selector}</span>
+				{$uiText(
+					'is not in the built-in list, and no online lookup is made. Add an ABI or a signature to decode the arguments.',
+					'tidak ada dalam daftar bawaan. Tambahkan ABI atau signature untuk menampilkan argumennya. Pencarian online tidak digunakan.'
+				)}
 			</Callout>
 			<dl class="facts">
 				<div>
@@ -212,21 +232,25 @@
 					<dd class="mono">{outcome.selector}</dd>
 				</div>
 				<div>
-					<dt>Argument data</dt>
-					<dd>{outcome.words.length} words</dd>
+					<dt>{$uiText('Argument data', 'Data argumen')}</dt>
+					<dd>{$uiText('{1} words', '{1} word', [outcome.words.length])}</dd>
 				</div>
 			</dl>
 			{#if outcome.words.length > 0}
 				{#key run}
 					<DataTable
-						caption="Argument data in 32-byte words"
+						caption={$uiText('Argument data in 32-byte words', 'Data argumen dalam word 32 byte')}
 						columns={wordColumns}
 						rows={outcome.words.map((word, i) => ({ ...word, index: i + 1 }))}
 						rowKey={(row) => String(row.index)}
 						rowTestId="calldata-word-row"
 					>
 						{#snippet actions(row)}
-							<CopyButton label="Copy word {row.index}" value={row.hex} size="sm" />
+							<CopyButton
+								label={$uiText('Copy word {1}', 'Salin word {1}', [row.index])}
+								value={row.hex}
+								size="sm"
+							/>
 						{/snippet}
 					</DataTable>
 				{/key}
@@ -239,12 +263,16 @@
 				<span class="mono signature" data-testid="calldata-signature"
 					>{functionSignature(call.fn)}</span
 				>
-				<CopyButton label="Copy signature" value={functionSignature(call.fn)} size="sm" />
+				<CopyButton
+					label={$uiText('Copy signature', 'Salin signature')}
+					value={functionSignature(call.fn)}
+					size="sm"
+				/>
 				<Badge variant="neutral">{outcome.source}</Badge>
 			</div>
 			<dl class="facts">
 				<div>
-					<dt>Function</dt>
+					<dt>{$uiText('Function', 'Fungsi')}</dt>
 					<dd data-testid="calldata-function">{call.fn.name}</dd>
 				</div>
 				<div>
@@ -252,7 +280,7 @@
 					<dd class="mono" data-testid="calldata-selector">{call.selector}</dd>
 				</div>
 				<div>
-					<dt>Arguments</dt>
+					<dt>{$uiText('Arguments', 'Argumen')}</dt>
 					<dd>{call.args.length}</dd>
 				</div>
 			</dl>
@@ -267,7 +295,7 @@
 			{#if rows.length > 0}
 				{#key run}
 					<DataTable
-						caption="Arguments"
+						caption={$uiText('Arguments', 'Argumen')}
 						columns={argumentColumns}
 						{rows}
 						rowKey={(row) => row.key}
@@ -275,7 +303,7 @@
 					>
 						{#snippet actions(row)}
 							<CopyButton
-								label="Copy {row.name || `argument ${row.index}`}"
+								label={$uiText('Copy {1}', 'Salin {1}', [row.name || `argument ${row.index}`])}
 								value={row.value}
 								size="sm"
 							/>
@@ -283,7 +311,9 @@
 					</DataTable>
 				{/key}
 			{:else}
-				<p class="muted">This function takes no arguments.</p>
+				<p class="muted">
+					{$uiText('This function takes no arguments.', 'Fungsi ini tidak menerima argumen.')}
+				</p>
 			{/if}
 		</div>
 	{/if}

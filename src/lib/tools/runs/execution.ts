@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import { formatKey } from '#lib/core/qa/keys.ts';
 import { countsInWords, type StatusCounts } from '#lib/core/qa/run.ts';
 import type { CaseSnapshot, ResultStatus, Step, TestResult } from '#lib/core/qa/types.ts';
@@ -16,8 +17,12 @@ export interface ResultForm extends Omit<ResultDraft, 'status'> {
 }
 
 export const STATUS_WORDS: Record<ResultStatus, string> = {
-	pass: 'Passed',
-	fail: 'Failed',
+	get pass() {
+		return localText('Passed', 'Lulus');
+	},
+	get fail() {
+		return localText('Failed', 'Gagal');
+	},
 	blocked: 'Blocked'
 };
 
@@ -68,10 +73,17 @@ export function failedStepOptions(steps: readonly Step[]): { value: string; labe
 		const start = words.slice(0, 5).join(' ');
 		return {
 			value: String(index + 1),
-			label: `Step ${index + 1}: ${start}${words.length > 5 ? '…' : ''}`
+			label: localText('Step {1}: {2}{3}', 'Langkah {1}: {2}{3}', [
+				index + 1,
+				start,
+				words.length > 5 ? '…' : ''
+			])
 		};
 	});
-	return [...options, { value: '0', label: 'Not step-specific' }];
+	return [
+		...options,
+		{ value: '0', label: localText('Not step-specific', 'Tidak terkait langkah tertentu') }
+	];
 }
 
 /** The text under the result control (design 13.3 P2-04, prototype). */
@@ -80,12 +92,29 @@ export function saveStatusText(
 	result: TestResult | undefined,
 	completed: boolean
 ): string {
-	if (completed) return 'This run is completed. Reopen it to change results.';
-	if (form.status === null) return 'Pick a result. Pass is saved at once.';
-	if (result && isSaved(form, result)) return `Saved ${clockTime(result.updatedAt)}`;
-	if (form.status === 'fail') return 'Not saved yet: write the actual result, then save.';
-	if (form.status === 'blocked') return 'Not saved yet: write the reason, then save.';
-	return 'Not saved yet.';
+	if (completed)
+		return localText(
+			'This run is completed. Reopen it to change results.',
+			'Run sudah selesai. Buka kembali untuk mengubah hasil.'
+		);
+	if (form.status === null)
+		return localText(
+			'Pick a result. Pass is saved at once.',
+			'Pilih hasil. Status Pass langsung disimpan.'
+		);
+	if (result && isSaved(form, result))
+		return localText('Saved {1}', '{1} disimpan', [clockTime(result.updatedAt)]);
+	if (form.status === 'fail')
+		return localText(
+			'Not saved yet: write the actual result, then save.',
+			'Belum disimpan. Isi actual result, lalu simpan.'
+		);
+	if (form.status === 'blocked')
+		return localText(
+			'Not saved yet: write the reason, then save.',
+			'Belum disimpan. Isi alasan, lalu simpan.'
+		);
+	return localText('Not saved yet.', 'Belum disimpan.');
 }
 
 /** "14:02" in local time. */
@@ -109,21 +138,50 @@ export function resultErrorsByField(
 function problemText(field: ResultField, problem: FieldProblem): string {
 	if (problem.kind === 'required') {
 		return field === 'actual'
-			? 'Write the actual result to save a failure.'
-			: 'Write the reason to save a block.';
+			? localText(
+					'Write the actual result to save a failure.',
+					'Isi actual result untuk menyimpan status Fail.'
+				)
+			: localText(
+					'Write the reason to save a block.',
+					'Isi alasan untuk menyimpan status Blocked.'
+				);
 	}
-	if (problem.kind === 'too-long') return `Up to ${problem.max.toLocaleString('en')} characters.`;
-	return 'Pick a step from the list.';
+	if (problem.kind === 'too-long')
+		return localText('Up to {1} characters.', 'Maksimal {1} karakter.', [
+			problem.max.toLocaleString('en')
+		]);
+	return localText('Pick a step from the list.', 'Pilih langkah dari daftar.');
 }
 
 export type CaseListFilter = 'all' | 'untested' | ResultStatus;
 
 export const CASE_LIST_FILTERS: readonly { value: CaseListFilter; label: string }[] = [
-	{ value: 'all', label: 'All cases' },
-	{ value: 'untested', label: 'Untested' },
-	{ value: 'fail', label: 'Failed' },
+	{
+		value: 'all',
+		get label() {
+			return localText('All cases', 'Semua test case');
+		}
+	},
+	{
+		value: 'untested',
+		get label() {
+			return localText('Untested', 'Belum diuji');
+		}
+	},
+	{
+		value: 'fail',
+		get label() {
+			return localText('Failed', 'Gagal');
+		}
+	},
 	{ value: 'blocked', label: 'Blocked' },
-	{ value: 'pass', label: 'Passed' }
+	{
+		value: 'pass',
+		get label() {
+			return localText('Passed', 'Lulus');
+		}
+	}
 ];
 
 /** The index of the case named in the URL (`case=TC-12`), or the first case. */
@@ -135,24 +193,40 @@ export function caseIndexFromQuery(search: string, cases: readonly CaseSnapshot[
 
 /** "TC-12 marked Failed. 18 passed, 3 failed, 2 blocked, 17 untested." (design 13.8) */
 export function markedText(number: number, status: ResultStatus, counts: StatusCounts): string {
-	return `${formatKey(number)} marked ${STATUS_WORDS[status]}. ${countsInWords(counts)}.`;
+	return localText('{1} marked {2}. {3}.', '{1} ditandai {2}. {3}.', [
+		formatKey(number),
+		STATUS_WORDS[status],
+		countsInWords(counts, localText)
+	]);
 }
 
 /** "Case 19 of 40: <title>", read out when another case opens (design 13.8). */
 export function positionText(index: number, total: number, title: string): string {
-	return `Case ${index + 1} of ${total}: ${title}`;
+	return localText('Case {1} of {2}: {3}', 'Case {1} dari {2}: {3}', [index + 1, total, title]);
 }
 
 /** The complete confirmation's body (FR-113 AC-2, design 13.7). */
 export function completeBody(untested: number): string {
-	if (untested === 0) return 'Every test case has a result.';
-	const cases = untested === 1 ? '1 test case is' : `${untested} test cases are`;
-	return `${cases} still untested. They will stay untested in the run and the release summary.`;
+	if (untested === 0)
+		return localText('Every test case has a result.', 'Setiap test case sudah memiliki hasil.');
+	const cases =
+		untested === 1
+			? localText('1 test case is', 'Satu test case')
+			: localText('{1} test cases are', '{1} test case', [untested]);
+	return localText(
+		'{1} still untested. They will stay untested in the run and the release summary.',
+		'{1} belum diuji. Status tersebut akan tampil dalam run dan ringkasan rilis.',
+		[cases]
+	);
 }
 
 /** "Run completed: 36 passed, 3 failed, 1 blocked." (design 13.7) */
 export function completedText(counts: StatusCounts): string {
-	return `Run completed: ${counts.pass} passed, ${counts.fail} failed, ${counts.blocked} blocked.`;
+	return localText(
+		'Run completed: {1} passed, {2} failed, {3} blocked.',
+		'Run selesai: {1} lulus, {2} gagal, {3} Blocked.',
+		[counts.pass, counts.fail, counts.blocked]
+	);
 }
 
 const SHORTCUT_KEYS = ['p', 'f', 'b', 'j', 'k', '?'] as const;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { toCsv, toJson } from '#lib/core/export/format.ts';
 	import { parseTableName, SQL_DIALECTS, toSql, type SqlDialect } from '#lib/core/export/sql.ts';
 	import { dummyExport, exportBaseName, runInfoLines } from '#lib/core/dummy/records.ts';
@@ -26,11 +27,14 @@
 		{ value: 'sql', label: 'SQL', mime: 'application/sql' }
 	];
 
-	const TABLE_ERRORS = {
-		empty: 'Enter a table name.',
-		characters: 'Use letters, digits, and underscore only.',
-		'too-long': 'Use at most 63 characters.'
-	} as const;
+	const TABLE_ERRORS = $derived({
+		empty: $uiText('Enter a table name.', 'Masukkan nama tabel.'),
+		characters: $uiText(
+			'Use letters, digits, and underscore only.',
+			'Gunakan hanya huruf, angka, dan garis bawah.'
+		),
+		'too-long': $uiText('Use at most 63 characters.', 'Gunakan maksimal 63 karakter.')
+	} as const);
 
 	let format = $state<Format>('csv');
 	let tableText = $state('people');
@@ -67,7 +71,7 @@
 
 <div class="bar">
 	<div class="choices">
-		<Field label="Export format">
+		<Field label={$uiText('Export format', 'Format ekspor')}>
 			{#snippet children(control)}
 				<Select
 					{...control}
@@ -79,7 +83,11 @@
 			{/snippet}
 		</Field>
 		{#if format === 'sql'}
-			<Field label="Table name" hint="Letters, digits, and underscore." error={tableError}>
+			<Field
+				label={$uiText('Table name', 'Nama tabel')}
+				hint={$uiText('Letters, digits, and underscore.', 'Huruf, angka, dan garis bawah.')}
+				error={tableError}
+			>
 				{#snippet children(control)}
 					<TextInput
 						{...control}
@@ -90,7 +98,7 @@
 					/>
 				{/snippet}
 			</Field>
-			<Field label="SQL quoting">
+			<Field label={$uiText('SQL quoting', 'Tanda kutip SQL')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -105,10 +113,10 @@
 	</div>
 	<div class="actions">
 		<Button size="sm" disabled={blocked} onclick={copyAll} data-testid="dummy-copy-all">
-			Copy all
+			{$uiText('Copy all', 'Salin semua')}
 		</Button>
 		<Button size="sm" disabled={blocked} onclick={download} data-testid="dummy-download">
-			Download
+			{$uiText('Download', 'Unduh')}
 		</Button>
 	</div>
 </div>

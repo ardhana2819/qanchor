@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { normalizeTags, suggestTags } from '#lib/core/qa/tags.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import type { FieldControl } from './Field.svelte';
@@ -54,7 +55,7 @@
 	function remove(index: number): void {
 		const removed = tags[index];
 		tags = tags.toSpliced(index, 1);
-		notify.announce(`Removed tag ${removed}`);
+		notify.announce($uiText('Removed tag {1}', 'Tag {1} dihapus', [removed]));
 		input?.focus();
 	}
 </script>
