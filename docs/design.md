@@ -748,3 +748,21 @@ R-02  Enforce the withdrawal minimum
 * Reuse the shell, progress indicator, case detail patterns, and report dialog. Keep **Demo data** visible on each step and in the report. Explain once that results are prepared and the run is simulated.
 * Use the existing focus ring, theme variables, and reduced-motion behavior. Focus the current heading on stage changes and return focus to the report trigger when the dialog closes.
 * If the prepared data fails to load, show an inline error and offer a retry or a return to Generate from PRD. Keep the demo fixture and session outside workspace persistence and backup.
+
+## 16. Post-MVP language preference
+
+* In Settings, add a **Language** preference near Appearance. Name the options **English** and **Bahasa Indonesia** in their respective languages. Apply the change from this control and retain its keyboard focus. If the selection cannot be saved, show a localized inline status.
+* Mirror the UI structure and behavior in both languages, including validation copy, accessibility labels, and narrow layouts. The document language follows the active interface. User-authored and imported content keeps its wording.
+* Use the approved glossary consistently. Localize explanatory sentences and keep established QA and crypto terms where the owner prefers them.
+
+| English UI | Bahasa Indonesia UI | Usage |
+| --- | --- | --- |
+| Generate from PRD | Generate dari PRD | Tool name and navigation |
+| Reject | Reject | Verb in QA and crypto scenarios |
+| Test Runs | Test Runs | Feature name |
+| Settings | Pengaturan | Navigation and heading |
+| Try demo | Coba demo | Demo entry |
+| Demo data | Data demo | Notice and report label |
+| Coverage | Coverage | QA traceability step |
+
+* Localize the checklist and demo content as complete sets. The translated demo source, citations, requirement statements, and reports must agree. Keep chain names, tokens, field keys, and record IDs stable.

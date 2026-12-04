@@ -5,7 +5,10 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import { groupTools, tools } from '#lib/config/tools.ts';
+	import { DEFAULT_UI_LANGUAGE, readUiLanguage, type UiLanguage } from '#lib/core/i18n/language.ts';
+	import { shellMessages } from '#lib/core/i18n/shell.ts';
 	import ClipboardFallback from '#lib/ui/ClipboardFallback.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import StorageBanner from '#lib/ui/StorageBanner.svelte';
@@ -16,6 +19,14 @@
 	let { children }: LayoutProps = $props();
 
 	const groups = groupTools(tools);
+	let language = $state<UiLanguage>(DEFAULT_UI_LANGUAGE);
+	const messages = $derived(shellMessages[language]);
+
+	onMount(() => {
+		language = readUiLanguage(() => localStorage);
+		document.documentElement.lang = language;
+	});
+
 	// The small-screen menu; on wide screens its content is always shown (see CSS).
 	let menuOpen = $state(false);
 
@@ -38,13 +49,13 @@
 	<link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">{messages.skipToContent}</a>
 
 <div class="shell">
 	<!-- Firefox makes a scrolling box a tab stop of its own once the sidebar overflows a short
 	     window; every item in it is a link or control, which scrolls it into view on focus. -->
 	<div class="sidebar" tabindex="-1">
-		<nav aria-label="Main">
+		<nav aria-label={messages.mainNavigation}>
 			<a class="brand" href={resolve('/')}>
 				<svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true">
 					<circle cx="8" cy="3.5" r="1.5" />
@@ -55,7 +66,7 @@
 
 			{#if groups.length > 0}
 				<details class="menu" bind:open={menuOpen}>
-					<summary>Menu</summary>
+					<summary>{messages.menu}</summary>
 					<div class="menu-panel">
 						{#each groups as { group, entries } (group)}
 							<section class="nav-group" aria-labelledby="nav-{group}">
@@ -87,7 +98,7 @@
 						d="M8 1.75v1.5M8 12.75v1.5M14.25 8h-1.5M3.25 8h-1.5M12.42 3.58l-1.06 1.06M4.64 11.36l-1.06 1.06M12.42 12.42l-1.06-1.06M4.64 4.64 3.58 3.58"
 					/>
 				</svg>
-				Settings
+				{messages.settings}
 			</a>
 		</nav>
 
@@ -102,7 +113,7 @@
 			{@render children()}
 		</main>
 
-		<footer>Build {__COMMIT_ID__}</footer>
+		<footer>{messages.build} {__COMMIT_ID__}</footer>
 	</div>
 </div>
 

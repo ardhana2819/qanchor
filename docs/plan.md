@@ -678,3 +678,11 @@ Status: proposed. PRD section 11 and design section 14 were approved on 2026-12-
 | T-088 | Verify and close the release | FR-170 to FR-172, NFR-001 to NFR-005 | T-087 | Extend traceability and update README and handover. Local typecheck, unit, build, bundle, scoped lint, and 57 targeted three-browser E2E checks passed. J-13 and performance are [recorded for production build `f5c987a`](decisions.md#2026-12-03-t-088-phase-4-release-verification). Verify the final deployment SHA and repeat the production smoke test after merging the release PR. | done |
 
 Owner manual acceptance follows the Phase 4 production deployment. The existing task, PR, and merge approval workflow applies throughout.
+
+## Post-MVP localization
+
+| ID | Task | Requirements | Depends on | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- | --- |
+| T-089 | Define the bilingual scope and add the language foundation | FR-173, FR-174 | T-088 | Documented scope, glossary, and data compatibility. Local unit and browser checks verified the shell catalogs, storage behavior, and English fallback. All 51 targeted three-browser checks passed, and initial JS measured 51.62 KB gzip. | done |
+| T-090 | Translate the complete experience and enable language selection | FR-173, FR-174 | T-089 | Localize every supported screen, checklist content, and the source-linked demo. Preserve workspace data and verified evidence. Ship the Settings control with both complete catalogs. | todo |
+| T-091 | Verify and release localization | FR-173, FR-174 | T-090 | Verify both languages, storage, backup compatibility, accessibility, responsive layout, and performance across supported browsers. Update the README and handover and verify production after merge. | todo |

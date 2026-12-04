@@ -45,6 +45,7 @@ Choose **Try demo** in Generate from PRD to open the sample USDT withdrawal PRD 
 * Phase 2 (complete): test cases, test runs, screenshots, bug reports, persistent storage, exploratory sessions, release summaries, checklist to test cases, and test data in steps.
 * Phase 3: paste or open a PRD and use the manual ChatGPT handoff to save source-linked cases. Open Coverage to see which requirements have saved cases or to start a run with selected cases. PDF import supports selectable text in files up to 5 MiB and 50 pages. DOCX files can be up to 2 MiB. Review up to 12,000 UTF-16 code units of imported or pasted text. If import fails, paste a smaller section.
 * Phase 4 (complete): a sample crypto PRD, prepared requirement and case review, coverage, a simulated test run, and a demo bug report. Open [Demo mode](https://qanchor.pages.dev/demo) to try the workflow.
+* Post-MVP localization (planned): English and Bahasa Indonesia for the interface, built-in explanations, checklists, and Demo mode.
 * Later, not planned: an optional backend for team sharing, sync across devices, and an RPC proxy.
 
 ## Development
