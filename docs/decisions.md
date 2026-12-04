@@ -23,6 +23,15 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-04: T-091 localization release verification
+
+* Extend automated traceability to FR-173 and FR-174. Local verification passed 1,680 unit tests and 171 Playwright checks across Chromium, Firefox, and WebKit. In each browser, Settings and Demo Coverage passed axe WCAG 2.1 AA scans in both languages at 375 px in dark mode and 1,440 px in light mode. The checks assert accessible names, document language, focus, and zero page overflow on those views.
+* Restore a legacy v1 backup and a synthetic pre-localization v5 workspace while Bahasa Indonesia is active. The locale stays selected through restore. Re-exporting the v5 data preserves the original case, run, result, theme, and identifiers. The language preference is absent from the backup.
+* The T-090 production smoke on build `8b7d514` passed in all three browser engines. It covered the disabled language selector before JavaScript loads, reload persistence, the localized withdrawal checklist, verified demo evidence, the simulated 50 USDT bug report, and switching back to English. Repeat the smoke on the final release PR's production SHA.
+* The static build measured 55.13 KB gzip initial JS on `/` against the 80 KB budget, 69.88 KB on `/settings`, and 77.02 KB on `/demo`. These totals count prerendered script preloads and imports.
+* Lighthouse 13.7.0 desktop scored 100 with 0 ms total blocking time in all 18 fresh-profile runs on production. Three runs per route and language produced LCP ranges of 250–270 ms (English) and 246–270 ms (Indonesian) on `/`, 248–256 ms and 253–257 ms on `/settings`, and 261–262 ms and 264–265 ms on `/demo`.
+* In the Indonesian Chrome samples of those routes, startup requests were same-origin GETs and each 10-second idle window made zero requests. JS heap after forced GC was 2.42–2.82 MiB, renderer task time was 7.98–9.40 ms per idle window, and no main-thread task reached 50 ms. These are lab samples on one machine.
+
 ### 2026-12-04: T-090 localized built-in content
 
 * Settings applies the language to the current tab immediately. The browser preference is excluded from workspace backups. Existing records keep their text. Machine-readable exports keep their existing keys and values even when the app displays localized descriptions.

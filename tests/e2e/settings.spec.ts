@@ -627,3 +627,54 @@ test('backup v5 restores PRD analysis and linked case excerpts (T-079, FR-165 AC
 	expect(restored.prdAnalyses).toEqual([analysis]);
 	expect(restored.testCases).toEqual([linkedCase]);
 });
+
+test('preserves the active language when restoring English workspace records from older backups (FR-174)', async ({
+	page
+}) => {
+	await page.goto('/settings');
+	await page.getByRole('radio', { name: 'Bahasa Indonesia' }).check();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	await appOpened(page);
+
+	const restore = async (name: string, data: object) => {
+		await page.getByTestId('settings-import-file').setInputFiles({
+			name,
+			mimeType: 'application/json',
+			buffer: Buffer.from(JSON.stringify(data))
+		});
+		await expect(page.getByRole('dialog', { name: 'Ganti semua data?' })).toBeVisible();
+		await page.getByTestId('settings-confirm-import').click();
+		await expect(page.getByTestId('settings-outcome')).toContainText('Impor selesai');
+		await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	};
+	await restore('legacy-v1.json', BACKUP);
+	expect((await readRecords(page)).wallets).toEqual(BACKUP.data.wallets);
+
+	const previousWorkspace = {
+		...BACKUP,
+		schemaVersion: 5,
+		data: {
+			...BACKUP.data,
+			...NO_QA,
+			testCases: [testCase],
+			runs: [run],
+			results: [result]
+		}
+	};
+	await restore('pre-localization-v5.json', previousWorkspace);
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Ekspor cadangan' }).click()
+	]);
+	const exported = JSON.parse(await readFile((await download.path())!, 'utf8'));
+	expect(exported.data).toEqual(previousWorkspace.data);
+	expect(exported.data.settings).toEqual({ theme: 'dark' });
+
+	await page.getByRole('radio', { name: 'English', exact: true }).check();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	expect(await readRecords(page)).toMatchObject({
+		testCases: [testCase],
+		runs: [run],
+		results: [result]
+	});
+});

@@ -1,7 +1,7 @@
 # QAnchor: Handover
 
-* Date: 2026-12-03
-* State: All four MVP phases are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. Phase 4 adds [Demo mode](https://qanchor.pages.dev/demo), shipped in #108 (`f5c987a`). It uses prepared data and keeps the simulation in its own tab.
+* Date: 2026-12-04
+* State: All four MVP phases are live at <https://qanchor.pages.dev>. Phase 3 uses a manual ChatGPT Plus workflow with local PRD import, linked test cases, coverage, and run handoff. Phase 4 adds [Demo mode](https://qanchor.pages.dev/demo), shipped in #108 (`f5c987a`). It uses prepared data and keeps the simulation in its own tab. English and Bahasa Indonesia shipped in #111 (production build `8b7d514`). The language preference also applies to checklists, Demo mode, and new ChatGPT prompts.
 
 ## Where things are
 
@@ -10,7 +10,7 @@
 | What the product does and why | `docs/prd.md` (requirements with US-, FR-, NFR-, EC- IDs) |
 | How it looks and behaves | `docs/design.md` (screens S-xx, journeys J-xx) |
 | How it is built | `docs/architecture.md` (storage schema, network endpoints, workers) |
-| Every task and its status | `docs/plan.md` (Phase 4 is milestone M9) |
+| Every task and its status | `docs/plan.md` (Phase 4 is milestone M9; language verification is T-091) |
 | Why something is the way it is | `docs/decisions.md` (dated log, then ADR-001 to ADR-015) |
 | Project rules for contributors | `AGENTS.md` |
 
@@ -57,4 +57,6 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 ## Next
 
-After T-088 is merged and its production build is verified, the owner will manually test the MVP. [T-088's automated production checks and performance samples](decisions.md#2026-12-03-t-088-phase-4-release-verification) describe the verified baseline. Demo mode can be exercised from **Generate from PRD → Try demo** or directly at `/demo`. Use the 50 USDT boundary case to try a failed run and demo bug report. Triage independent bugs and improvements after the owner's pass.
+The MVP and both languages are live. See [T-091's localization verification](decisions.md#2026-12-04-t-091-localization-release-verification) and [T-088's Phase 4 baseline](decisions.md#2026-12-03-t-088-phase-4-release-verification). The owner can continue manual acceptance and report independent bugs or improvements.
+
+To repeat the localization smoke test, confirm the latest `main` SHA in the deployed footer. In a fresh profile, choose **Settings → Language → Bahasa Indonesia**, reload, open the Withdrawal checklist, then use the 50 USDT boundary case in [Demo mode](https://qanchor.pages.dev/demo) to produce a simulated bug report. Switch back to English. Use synthetic records in an isolated browser profile for backup checks.
