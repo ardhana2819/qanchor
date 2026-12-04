@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import type { Network } from '#lib/config/networks.ts';
 import type { ChainId } from '#lib/core/chains/types.ts';
 import { formatAmount } from '#lib/core/amount/decimal.ts';
@@ -46,31 +47,67 @@ export function errorCopy(error: LookupError, network: Network, endpoint: Endpoi
 	switch (error.code) {
 		case 'not-found':
 			return {
-				text: `Transaction not found on ${network.name}. Check that the selected network is the one the transaction was sent on.`,
+				text: localText(
+					'Transaction not found on {1}. Check that the selected network is the one the transaction was sent on.',
+					'Transaksi tidak ditemukan di {1}. Pastikan ini jaringan yang dipakai untuk mengirim transaksi.',
+					[network.name]
+				),
 				// Only the default keeps a short history; an override may be a full-history node.
 				hint:
 					network.id === 'solana' && !endpoint.isOverride
-						? 'The default Solana endpoint keeps only the last few days of transactions. For an older one, set an endpoint with full history in Settings.'
+						? localText(
+								'The default Solana endpoint keeps only the last few days of transactions. For an older one, set an endpoint with full history in Settings.',
+								'Endpoint bawaan Solana hanya menyimpan transaksi beberapa hari terakhir. Untuk transaksi lama, pilih endpoint dengan riwayat lengkap di Pengaturan.'
+							)
 						: undefined
 			};
 		case 'rate-limited':
 			return {
-				text: `${error.host} is rate-limiting requests. Try again later or set your own endpoint in Settings.`
+				text: localText(
+					'{1} is rate-limiting requests. Try again later or set your own endpoint in Settings.',
+					'{1} membatasi permintaan. Coba lagi nanti atau atur endpoint sendiri di Pengaturan.',
+					[error.host]
+				)
 			};
 		case 'network':
 			return {
-				text: `Could not reach ${error.host}. The request did not complete, so this says nothing about whether the transaction exists.`
+				text: localText(
+					'Could not reach {1}. The request did not complete, so this says nothing about whether the transaction exists.',
+					'Gagal menghubungi {1}. Karena permintaan belum selesai, keberadaan transaksi belum diketahui.',
+					[error.host]
+				)
 			};
 		case 'timeout':
-			return { text: `No response from ${error.host} within 10 seconds.` };
+			return {
+				text: localText(
+					'No response from {1} within 10 seconds.',
+					'Tidak ada respons dari {1} dalam 10 detik.',
+					[error.host]
+				)
+			};
 		case 'bad-response':
-			return { text: `${error.host} returned a response QAnchor could not read.` };
+			return {
+				text: localText(
+					'{1} returned a response QAnchor could not read.',
+					'{1} mengembalikan respons yang tidak bisa dibaca QAnchor.',
+					[error.host]
+				)
+			};
 		case 'aborted':
 			// The caller cancelled (a new lookup, or the page was left): nothing is shown for it.
-			throw new Error('an aborted lookup has no message');
+			throw new Error(
+				localText(
+					'an aborted lookup has no message',
+					'pencarian yang dibatalkan tidak memiliki pesan'
+				)
+			);
 		case 'chain-mismatch':
 			return {
-				text: `This endpoint serves chain ID ${error.actual}, but ${network.name} is chain ID ${error.expected}.`
+				text: localText(
+					'This endpoint serves chain ID {1}, but {2} is chain ID {3}.',
+					'Endpoint ini melayani chain ID {1}, sedangkan {2} memiliki chain ID {3}.',
+					[error.actual, network.name, error.expected]
+				)
 			};
 	}
 }

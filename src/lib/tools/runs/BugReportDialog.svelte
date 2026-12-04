@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { priorityLabel } from '#lib/core/qa/label-copy.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import {
 		renderReport,
@@ -6,7 +8,7 @@
 		type BugReport,
 		type ReportFormat
 	} from '#lib/core/qa/report.ts';
-	import { PRIORITIES, PRIORITY_LABELS, type Priority } from '#lib/core/qa/types.ts';
+	import { PRIORITIES, type Priority } from '#lib/core/qa/types.ts';
 	import { clipboard } from '#lib/state/clipboard.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -20,7 +22,7 @@
 	import { downloadBlob } from '#lib/ui/download.ts';
 	import {
 		copiedText,
-		JIRA_CLOUD_HINT,
+		jiraCloudHint,
 		readReportFormat,
 		REPORT_FORMAT_OPTIONS,
 		storeReportFormat,
@@ -51,17 +53,19 @@
 	 */
 	const DOWNLOAD_GAP_MS = 250;
 
-	const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, label: PRIORITY_LABELS[value] }));
+	const PRIORITY_OPTIONS = $derived(
+		PRIORITIES.map((value) => ({ value, label: priorityLabel(value, $uiText) }))
+	);
 
 	/** The text fields after Labels, in the order of the copied report. */
-	const TEXT_FIELDS = [
+	const TEXT_FIELDS = $derived([
 		['Environment', 'environment'],
-		['Preconditions', 'preconditions'],
-		['Steps to reproduce', 'steps'],
+		[$uiText('Preconditions', 'Prasyarat'), 'preconditions'],
+		[$uiText('Steps to reproduce', 'Langkah reproduksi'), 'steps'],
 		['Expected result', 'expected'],
-		['Actual result', 'actual'],
-		['Notes', 'notes']
-	] as const satisfies readonly (readonly [string, keyof BugReport])[];
+		[$uiText('Actual result', 'Hasil aktual'), 'actual'],
+		[$uiText('Notes', 'Catatan'), 'notes']
+	] as const satisfies readonly (readonly [string, keyof BugReport])[]);
 
 	const uid = $props.id();
 	const attachmentsId = `${uid}-attachments`;
@@ -79,7 +83,8 @@
 		renderReport(
 			report,
 			shots.map((shot) => shot.fileName),
-			format
+			format,
+			$uiText
 		)
 	);
 
@@ -151,7 +156,7 @@
 	<div class="report" data-testid="bug-report">
 		<div class="fields">
 			<div class="wide">
-				<Field label="Summary">
+				<Field label={$uiText('Summary', 'Ringkasan')}>
 					{#snippet children(control)}
 						<TextInput
 							{...control}
@@ -164,7 +169,7 @@
 				</Field>
 			</div>
 			<div>
-				<Field label="Priority">
+				<Field label={$uiText('Priority', 'Prioritas')}>
 					{#snippet children(control)}
 						<Select
 							{...control}
@@ -176,7 +181,7 @@
 				</Field>
 			</div>
 			<div class="two">
-				<Field label="Labels">
+				<Field label={$uiText('Labels', 'Label')}>
 					{#snippet children(control)}
 						<TextInput
 							{...control}
@@ -205,11 +210,15 @@
 		</div>
 
 		<section class="attachments" aria-labelledby={attachmentsId}>
-			<h3 id={attachmentsId}>Attachments</h3>
+			<h3 id={attachmentsId}>{$uiText('Attachments', 'Lampiran')}</h3>
 			{#if preparing}
-				<p class="muted">Preparing screenshots…</p>
+				<p class="muted">{$uiText('Preparing screenshots…', 'Menyiapkan screenshot…')}</p>
 			{:else if shots.length === 0}
-				<p class="muted">No screenshots on this {source.noun}.</p>
+				<p class="muted">
+					{$uiText('No screenshots on this {1}.', 'Tidak ada screenshot pada {1} ini.', [
+						source.noun
+					])}
+				</p>
 			{:else}
 				<ul>
 					{#each shots as shot (shot.id)}
@@ -217,7 +226,7 @@
 							<img src={shot.src} alt={shot.name} />
 							<span class="file mono">{shot.fileName}</span>
 							<IconButton
-								label="Download {shot.fileName}"
+								label={$uiText('Download {1}', 'Unduh {1}', [shot.fileName])}
 								onclick={() => downloadBlob(shot.fileName, shot.blob)}
 							>
 								<Icon name="download" />
@@ -233,7 +242,7 @@
 							onclick={downloadAll}
 							data-testid="bug-report-download-all"
 						>
-							<Icon name="download" />Download all
+							<Icon name="download" />{$uiText('Download all', 'Unduh semua')}
 						</Button>
 					</div>
 				{/if}
@@ -241,12 +250,12 @@
 		</section>
 
 		<details class="preview">
-			<summary>Preview the copied text</summary>
+			<summary>{$uiText('Preview the copied text', 'Pratinjau teks yang akan disalin')}</summary>
 			<!-- Focusable so keyboard users can scroll it (axe scrollable-region-focusable). -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<pre
 				role="region"
-				aria-label="Report text"
+				aria-label={$uiText('Report text', 'Teks laporan')}
 				tabindex="0"
 				data-testid="bug-report-preview">{text}</pre>
 		</details>
@@ -255,28 +264,44 @@
 	{#snippet actions()}
 		<div class="format">
 			<SegmentedControl
-				legend="Report format"
+				legend={$uiText('Report format', 'Format laporan')}
 				options={REPORT_FORMAT_OPTIONS}
 				value={format}
 				onchange={chooseFormat}
 			/>
 			{#if format === 'jira'}
-				<span class="hint" data-testid="bug-report-jira-hint">{JIRA_CLOUD_HINT}</span>
+				<span class="hint" data-testid="bug-report-jira-hint">{jiraCloudHint()}</span>
 			{/if}
 		</div>
 		<span class="spacer"></span>
-		<Button variant="ghost" onclick={close} data-testid="bug-report-close">Close</Button>
+		<Button variant="ghost" onclick={close} data-testid="bug-report-close"
+			>{$uiText('Close', 'Tutup')}</Button
+		>
 		<Button variant="primary" onclick={copy} data-testid="bug-report-copy">
-			<Icon name="copy" />Copy report
+			<Icon name="copy" />{$uiText('Copy report', 'Salin laporan')}
 		</Button>
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={discardOpen} title="Discard your edits to this report?" destructive>
-	<p>The report is not saved. Generating it again starts from the {source.noun}.</p>
+<Dialog
+	bind:open={discardOpen}
+	title={$uiText('Discard your edits to this report?', 'Buang perubahan pada laporan ini?')}
+	destructive
+>
+	<p>
+		{$uiText(
+			'The report is not saved. Generating it again starts from the {1}.',
+			'Laporan tidak disimpan. Jika dibuat ulang, isinya akan diambil dari {1}.',
+			[source.noun]
+		)}
+	</p>
 	{#snippet actions()}
-		<Button autofocus onclick={() => (discardOpen = false)}>Keep editing</Button>
-		<Button variant="danger" onclick={discard} data-testid="bug-report-discard">Discard</Button>
+		<Button autofocus onclick={() => (discardOpen = false)}
+			>{$uiText('Keep editing', 'Lanjut edit')}</Button
+		>
+		<Button variant="danger" onclick={discard} data-testid="bug-report-discard"
+			>{$uiText('Discard', 'Buang perubahan')}</Button
+		>
 	{/snippet}
 </Dialog>
 

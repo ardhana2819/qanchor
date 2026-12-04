@@ -23,6 +23,7 @@
 </script>
 
 <script lang="ts" generics="Row">
+	import { uiText } from '#lib/state/language.ts';
 	import { untrack } from 'svelte';
 	import { reveal } from './reveal.ts';
 
@@ -58,7 +59,7 @@
 		rows,
 		rowKey,
 		actions,
-		actionsLabel = 'Actions',
+		actionsLabel,
 		rowTestId,
 		enter = true,
 		hidden
@@ -131,7 +132,10 @@
 						{#if column.header}{@render column.header()}{:else}{column.label}{/if}
 					</th>
 				{/each}
-				{#if actions}<th scope="col"><span class="visually-hidden">{actionsLabel}</span></th>{/if}
+				{#if actions}<th scope="col"
+						><span class="visually-hidden">{actionsLabel ?? $uiText('Actions', 'Tindakan')}</span
+						></th
+					>{/if}
 			</tr>
 		</thead>
 		{#if enter}

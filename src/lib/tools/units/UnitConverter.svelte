@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import {
 		convert,
 		customFamily,
@@ -14,7 +15,7 @@
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
-	import { DECIMALS_ERROR, describeAmountError } from '#lib/ui/amount-errors.ts';
+	import { decimalsErrorMessage, describeAmountError } from '#lib/ui/amount-errors.ts';
 
 	// Live, exact conversion (FR-030 to FR-032, design S-04). The field being typed in keeps the
 	// text as typed; every other field shows the converted value.
@@ -85,13 +86,13 @@
 </script>
 
 <div class="converter">
-	<FormPanel aria-label="Unit converter">
+	<FormPanel aria-label={$uiText('Unit converter', 'Konversi satuan')}>
 		<div class="header">
 			<!-- Five families fit a segmented control on wide screens only; phones get a select with
 			     the same state (design section 8). Only one of the two is displayed at a time. -->
 			<div class="family-segmented">
 				<SegmentedControl
-					legend="Unit family"
+					legend={$uiText('Unit family', 'Kelompok satuan')}
 					options={familyOptions}
 					value={familyId}
 					onchange={onFamilyChange}
@@ -99,22 +100,25 @@
 			</div>
 			<div class="family-select">
 				<Select
-					aria-label="Unit family"
+					aria-label={$uiText('Unit family', 'Kelompok satuan')}
 					options={familyOptions}
 					value={familyId}
 					data-testid="units-family"
 					onchange={(event) => onFamilyChange(event.currentTarget.value as FamilyId)}
 				/>
 			</div>
-			<span class="hint">Exact, no rounding</span>
+			<span class="hint">{$uiText('Exact, no rounding', 'Presisi tanpa pembulatan')}</span>
 		</div>
 
 		{#if familyId === 'custom'}
 			<div class="decimals">
 				<Field
-					label="Decimals"
-					hint="The token's decimals, 0 to 36."
-					error={decimalsInvalid ? DECIMALS_ERROR : undefined}
+					label={$uiText('Decimals', 'Desimal')}
+					hint={$uiText(
+						"The token's decimals, 0 to 36.",
+						'Jumlah desimal token, dari 0 sampai 36.'
+					)}
+					error={decimalsInvalid ? decimalsErrorMessage() : undefined}
 				>
 					{#snippet children(control)}
 						<TextInput
@@ -150,7 +154,7 @@
 					/>
 					<CopyButton
 						value={values[unit.id] ?? ''}
-						label="Copy {unit.name}"
+						label={$uiText('Copy {1}', 'Salin {1}', [unit.name])}
 						disabled={!values[unit.id]}
 						data-testid="units-copy-{unit.id}"
 					/>
@@ -165,8 +169,10 @@
 	</FormPanel>
 
 	<p class="note">
-		Use . as the decimal separator. Commas, thousands separators, negative numbers, and scientific
-		notation are rejected. Values up to 78 digits stay exact.
+		{$uiText(
+			'Use . as the decimal separator. Commas, thousands separators, negative numbers, and scientific notation are rejected. Values up to 78 digits stay exact.',
+			'Gunakan titik sebagai pemisah desimal. Koma, pemisah ribuan, angka negatif, dan notasi ilmiah akan di-reject. Nilai hingga 78 digit tetap presisi.'
+		)}
 	</p>
 </div>
 

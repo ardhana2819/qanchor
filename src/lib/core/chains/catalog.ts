@@ -1,3 +1,4 @@
+import type { UiLanguage } from '#lib/core/i18n/language.ts';
 import type { BitcoinNetwork, BitcoinType } from './bitcoin.ts';
 import type { ChainId } from './types.ts';
 
@@ -60,6 +61,7 @@ export interface VariantRow {
 	variantId: string;
 	label: string;
 	reason: string;
+	indonesianReason?: string;
 	/** Look-alike only: the chain the address is valid on (FR-011 AC-3). */
 	sourceChain?: ChainId;
 }
@@ -74,6 +76,7 @@ export interface AddressRow {
 	variantId: string;
 	label: string;
 	reason: string;
+	indonesianReason?: string;
 	sourceChain?: ChainId;
 }
 
@@ -81,6 +84,7 @@ export interface AddressRow {
 export const MAX_COUNT = 500;
 
 export interface GenerateOptions {
+	language?: UiLanguage;
 	target: AddressTarget;
 	/** Valid addresses, 1 to MAX_COUNT; each selected variant adds one row. */
 	count: number;
@@ -172,4 +176,8 @@ export function lookAlikeSource(target: AddressTarget): AddressTarget {
 			// Base58Check against Base58Check, Bech32 against a hex address.
 			return encodingOf(target) === 'base58check' ? { chain: 'tron' } : { chain: 'evm' };
 	}
+}
+
+export function explanation(reason: string, indonesianReason: string) {
+	return { reason, indonesianReason };
 }

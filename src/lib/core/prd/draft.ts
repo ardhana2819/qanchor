@@ -1,3 +1,4 @@
+import type { UiLanguage } from '../i18n/language.ts';
 import { TEXT_MAX } from '../qa/validation.ts';
 import { err, ok, type Result } from '../result.ts';
 import {
@@ -84,15 +85,20 @@ export interface PrdPrompt {
 	readonly text: string;
 }
 
-export function preparePrdPrompt(draft: PrdDraft, stage: Stage): Result<PrdPrompt, ImportError> {
+export function preparePrdPrompt(
+	draft: PrdDraft,
+	stage: Stage,
+	language: UiLanguage = 'en'
+): Result<PrdPrompt, ImportError> {
 	const source = validateSource(draft.source);
 	if (!source.ok) return source;
 	const revision = revisionFor(draft, stage);
-	if (stage === 'analysis') return ok({ revision, text: analysisPrompt(source.value, revision) });
+	if (stage === 'analysis')
+		return ok({ revision, text: analysisPrompt(source.value, revision, language) });
 
 	const analysis = currentAnalysis(draft);
 	if (!analysis?.requirements.length) return err({ kind: 'analysis-required' });
-	return ok({ revision, text: casesPrompt(source.value, analysis, revision) });
+	return ok({ revision, text: casesPrompt(source.value, analysis, revision, language) });
 }
 
 /** Failed imports return no replacement state; callers retain the draft and pasted input. */

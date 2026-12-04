@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import type { ReleaseGroup, ReleaseTotals } from '#lib/core/qa/release.ts';
 
 // Copy and URLs for the Releases list and the release page (design 13.3 P2-07, 13.7; plan
@@ -18,15 +19,24 @@ export function requestedRelease(params: Pick<URLSearchParams, 'has' | 'get'>): 
 	return name ? name : null;
 }
 
-export const unknownReleaseText = (name: string) => `No run or session uses the release "${name}".`;
+export const unknownReleaseText = (name: string) =>
+	localText(
+		'No run or session uses the release "{1}".',
+		'Tidak ada run atau sesi yang memakai rilis "{1}".',
+		[name]
+	);
 
-export const COPIED_SUMMARY = 'Copied release summary';
+export const copiedSummaryMessage = () =>
+	localText('Copied release summary', 'Ringkasan rilis disalin');
 
 /** Under the pass rate: the numbers it comes from (FR-141 AC-2). */
 export function passRateDetail(totals: Pick<ReleaseTotals, 'pass' | 'executed'>): string {
 	return totals.executed === 0
-		? 'No case executed yet'
-		: `from ${totals.pass} of ${totals.executed} executed`;
+		? localText('No case executed yet', 'Belum ada test case yang dijalankan')
+		: localText('from {1} of {2} executed', 'dari {1} dari {2} yang dijalankan', [
+				totals.pass,
+				totals.executed
+			]);
 }
 
 const plural = (n: number, word: string) =>
@@ -34,7 +44,7 @@ const plural = (n: number, word: string) =>
 
 /** "2 runs · 1 session" under the release name. */
 export function releaseCountsText(group: Pick<ReleaseGroup, 'runs' | 'sessions'>): string {
-	return `${plural(group.runs.length, 'run')} · ${plural(group.sessions.length, 'session')}`;
+	return `${plural(group.runs.length, 'run')} · ${plural(group.sessions.length, localText('session', 'sesi'))}`;
 }
 
 /**
@@ -43,8 +53,10 @@ export function releaseCountsText(group: Pick<ReleaseGroup, 'runs' | 'sessions'>
  */
 export function otherCasesText(passed: number, untested: number): string {
 	const parts = [
-		passed > 0 ? `${passed.toLocaleString('en')} passed` : '',
-		untested > 0 ? `${untested.toLocaleString('en')} untested` : ''
+		passed > 0 ? localText('{1} passed', '{1} lulus', [passed.toLocaleString('en')]) : '',
+		untested > 0
+			? localText('{1} untested', '{1} belum diuji', [untested.toLocaleString('en')])
+			: ''
 	].filter(Boolean);
-	return `Show ${parts.join(' and ')}`;
+	return localText('Show {1}', 'Tampilkan {1}', [parts.join(' and ')]);
 }

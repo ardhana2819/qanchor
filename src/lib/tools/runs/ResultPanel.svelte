@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { formatKey } from '#lib/core/qa/keys.ts';
 	import { issueHref } from '#lib/core/qa/run.ts';
@@ -132,9 +133,13 @@
 </script>
 
 <div class="result-panel" bind:this={panel} {onpaste} data-testid="run-result">
-	<FormPanel aria-label="Result of {key}" onsubmit={submit} onchange={fieldChanged}>
+	<FormPanel
+		aria-label={$uiText('Result of {1}', 'Hasil untuk {1}', [key])}
+		onsubmit={submit}
+		onchange={fieldChanged}
+	>
 		<ResultControl
-			legend="Result of {key}"
+			legend={$uiText('Result of {1}', 'Hasil untuk {1}', [key])}
 			value={form.status}
 			onchange={(status) => setStatus(status)}
 			readonly={completed}
@@ -145,7 +150,10 @@
 			<div class="fields">
 				{#if form.status === 'fail'}
 					<div data-field="failedStep">
-						<Field label="Failed step" error={errors.get('failedStep')}>
+						<Field
+							label={$uiText('Failed step', 'Langkah yang gagal')}
+							error={errors.get('failedStep')}
+						>
 							{#snippet children(control)}
 								<Select
 									{...control}
@@ -163,8 +171,11 @@
 				{#if form.status === 'fail' || form.status === 'blocked'}
 					<div data-field="linkedIssue">
 						<Field
-							label="Linked issue (optional)"
-							hint="An issue key such as PAY-123, or its URL."
+							label={$uiText('Linked issue (optional)', 'Issue terkait (opsional)')}
+							hint={$uiText(
+								'An issue key such as PAY-123, or its URL.',
+								'Masukkan ID issue seperti PAY-123 atau URL-nya.'
+							)}
 							error={errors.get('linkedIssue')}
 						>
 							{#snippet children(control)}
@@ -185,14 +196,14 @@
 								href={issueLink}
 								target="_blank"
 								rel="noopener noreferrer"
-								data-testid="run-issue-link">Open linked issue</a
+								data-testid="run-issue-link">{$uiText('Open linked issue', 'Buka issue terkait')}</a
 							>
 						{/if}
 					</div>
 				{/if}
 				{#if form.status === 'fail'}
 					<div data-field="actual" class="wide">
-						<Field label="Actual result" error={errors.get('actual')}>
+						<Field label={$uiText('Actual result', 'Hasil aktual')} error={errors.get('actual')}>
 							{#snippet children(control)}
 								<Textarea
 									{...control}
@@ -208,7 +219,7 @@
 				{/if}
 				{#if form.status === 'blocked'}
 					<div data-field="reason" class="wide">
-						<Field label="Reason" error={errors.get('reason')}>
+						<Field label={$uiText('Reason', 'Alasan')} error={errors.get('reason')}>
 							{#snippet children(control)}
 								<Textarea
 									{...control}
@@ -223,7 +234,10 @@
 					</div>
 				{/if}
 				<div data-field="notes" class="wide">
-					<Field label="Notes (optional)" error={errors.get('notes')}>
+					<Field
+						label={$uiText('Notes (optional)', 'Catatan (opsional)')}
+						error={errors.get('notes')}
+					>
 						{#snippet children(control)}
 							<Textarea
 								{...control}
@@ -264,12 +278,12 @@
 				<div class="footer-actions">
 					{#if canReport}
 						<Button onclick={onreport} data-testid="run-create-report">
-							<Icon name="bug" />Create bug report
+							<Icon name="bug" />{$uiText('Create bug report', 'Buat bug report')}
 						</Button>
 					{/if}
 					{#if needsSave}
 						<Button type="submit" variant="primary" data-testid="run-save-result"
-							>Save result</Button
+							>{$uiText('Save result', 'Simpan hasil')}</Button
 						>
 					{/if}
 				</div>

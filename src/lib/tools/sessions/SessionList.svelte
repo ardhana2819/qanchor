@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
@@ -35,8 +36,8 @@
 	// Runs only add release suggestions: the page works without them.
 	const status = $derived(sessions.status);
 	const findingsText = (session: Session) =>
-		findingCountsText(countFindings(sessions.findingsOf(session.id)));
-	const timeText = (session: Session) => durationText(elapsedMs(session, now));
+		findingCountsText(countFindings(sessions.findingsOf(session.id)), $uiText);
+	const timeText = (session: Session) => durationText(elapsedMs(session, now), $uiText);
 
 	onMount(() => {
 		void runs.load();
@@ -68,18 +69,23 @@
 		}
 	}
 
-	const columns: Column<Session>[] = [
+	const columns: Column<Session>[] = $derived([
 		{ key: 'charter', label: 'Charter', value: (s) => s.charter, cell: charterCell },
-		{ key: 'release', label: 'Release', value: (s) => s.release, cell: releaseCell },
+		{
+			key: 'release',
+			label: $uiText('Release', 'Rilis'),
+			value: (s) => s.release,
+			cell: releaseCell
+		},
 		{
 			key: 'status',
 			label: 'Status',
 			value: (s) => s.status[0].toUpperCase() + s.status.slice(1),
 			cell: statusCell
 		},
-		{ key: 'time', label: 'Time', value: timeText, cell: timeCell },
-		{ key: 'findings', label: 'Findings', value: findingsText }
-	];
+		{ key: 'time', label: $uiText('Time', 'Waktu'), value: timeText, cell: timeCell },
+		{ key: 'findings', label: $uiText('Findings', 'Temuan'), value: findingsText }
+	]);
 </script>
 
 {#snippet charterCell(session: Session)}
@@ -89,7 +95,9 @@
 {/snippet}
 
 {#snippet releaseCell(session: Session)}
-	{#if session.release}{session.release}{:else}<span class="muted">None</span>{/if}
+	{#if session.release}{session.release}{:else}<span class="muted"
+			>{$uiText('None', 'Tidak ada')}</span
+		>{/if}
 {/snippet}
 
 {#snippet statusCell(session: Session)}
@@ -97,34 +105,46 @@
 {/snippet}
 
 {#snippet timeCell(session: Session)}
-	<span class="time">{timeText(session)} of {durationText(session.timeboxMinutes * 60_000)}</span>
+	<span class="time"
+		>{$uiText('{1} of {2}', '{1} dari {2}', [
+			timeText(session),
+			durationText(session.timeboxMinutes * 60_000, $uiText)
+		])}</span
+	>
 {/snippet}
 
 {#if status === 'loading'}
-	<p class="muted" data-testid="sessions-loading">Loading sessions…</p>
+	<p class="muted" data-testid="sessions-loading">{$uiText('Loading sessions…', 'Memuat sesi…')}</p>
 {:else if status === 'unavailable'}
 	<div data-testid="sessions-unavailable">
-		<Callout variant="warning" title="Storage unavailable">
-			Sessions need storage, which is unavailable in this tab, for example in a private window.
-			Nothing can be saved here.
+		<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+			{$uiText(
+				'Sessions need storage, which is unavailable in this tab, for example in a private window. Nothing can be saved here.',
+				'Sesi memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat. Perubahan tidak bisa disimpan di sini.'
+			)}
 		</Callout>
 	</div>
 {:else}
 	<StartSession />
 
-	<h2>Sessions</h2>
+	<h2>{$uiText('Sessions', 'Sesi')}</h2>
 	<div bind:this={list}>
 		{#if sessions.list.length === 0}
 			<div data-testid="sessions-empty" tabindex="-1">
-				<EmptyState>No sessions yet. Start one with a charter and a timebox.</EmptyState>
+				<EmptyState
+					>{$uiText(
+						'No sessions yet. Start one with a charter and a timebox.',
+						'Belum ada sesi. Mulai satu sesi dengan charter dan timebox.'
+					)}</EmptyState
+				>
 			</div>
 		{:else}
 			<p class="count" data-testid="sessions-count">
 				{sessions.list.length.toLocaleString('en')}
-				{sessions.list.length === 1 ? 'session' : 'sessions'}
+				{sessions.list.length === 1 ? $uiText('session', 'sesi') : $uiText('sessions', 'sesi')}
 			</p>
 			<DataTable
-				caption="Sessions"
+				caption={$uiText('Sessions', 'Sesi')}
 				{columns}
 				rows={sessions.list}
 				rowKey={(s) => s.id}
@@ -133,7 +153,7 @@
 			>
 				{#snippet actions(session)}
 					<Button size="sm" onclick={() => confirmDelete(session)} data-testid="sessions-delete">
-						Delete<span class="visually-hidden"> {session.charter}</span>
+						{$uiText('Delete', 'Hapus')}<span class="visually-hidden"> {session.charter}</span>
 					</Button>
 				{/snippet}
 			</DataTable>
@@ -153,14 +173,14 @@
 	</p>
 	{#snippet actions()}
 		<!-- Cancel comes first and takes focus: deleting cannot be undone. -->
-		<Button autofocus onclick={() => (deleteOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (deleteOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			variant="danger"
 			loading={removing}
 			onclick={remove}
 			data-testid="sessions-confirm-delete"
 		>
-			Delete
+			{$uiText('Delete', 'Hapus')}
 		</Button>
 	{/snippet}
 </Dialog>

@@ -13,7 +13,7 @@ const post = (response: DummyJobResponse) => self.postMessage(response);
 
 self.onmessage = async (event: MessageEvent<DummyJobRequest>) => {
 	const { id, payload } = event.data;
-	const { settings, seed } = payload;
+	const { settings, seed, language } = payload;
 	try {
 		const errors = settingsErrors(settings);
 		if (errors.length > 0)
@@ -22,7 +22,7 @@ self.onmessage = async (event: MessageEvent<DummyJobRequest>) => {
 		const key = seedKey(seed);
 		const rows: DummyRow[] = [];
 		for (let index = 0; index < settings.count; index++) {
-			rows.push(generateRow(key, index, regions, settings));
+			rows.push(generateRow(key, index, regions, settings, language));
 			const done = index + 1;
 			if (done % PROGRESS_STEP === 0 && done < settings.count) {
 				post({ type: 'progress', id, done, total: settings.count });

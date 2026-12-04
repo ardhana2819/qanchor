@@ -80,6 +80,21 @@ describe('Prepare local ChatGPT prompts (FR-162, FR-168, NFR-030)', () => {
 		);
 	});
 
+	it('requests Indonesian prose while retaining the source and response contract (FR-174)', () => {
+		const draft = analysed();
+		for (const stage of ['analysis', 'cases'] as const) {
+			const english = value(preparePrdPrompt(draft, stage));
+			const indonesian = value(preparePrdPrompt(draft, stage, 'id'));
+			expect(indonesian.revision).toBe(english.revision);
+			expect(indonesian.text).toContain(source);
+			expect(indonesian.text).toContain('Bahasa Indonesia');
+			const schema = (prompt: string) =>
+				prompt.split('\n').find((line) => line.startsWith('{"version":'));
+			expect(schema(indonesian.text)).toBe(schema(english.text));
+			expect(schema(indonesian.text)).toContain(`"stage":"${stage}"`);
+		}
+	});
+
 	it('rejects blank and oversized source, including the UTF-16 boundary', () => {
 		expect(preparePrdPrompt(opened(' \n\t'), 'analysis')).toEqual({
 			ok: false,

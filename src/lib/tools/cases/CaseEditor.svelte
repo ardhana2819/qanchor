@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { priorityLabel } from '#lib/core/qa/label-copy.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -22,13 +24,7 @@
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
 	import { draftFields, draftFromCase, emptyDraft, errorsByField, sameFields } from './draft.ts';
-	import {
-		deleteBody,
-		deletedText,
-		duplicatedText,
-		PRIORITY_LABELS,
-		SAVE_ERRORS
-	} from './present.ts';
+	import { deleteBody, deletedText, duplicatedText, SAVE_ERRORS } from './present.ts';
 	import StepsEditor from './StepsEditor.svelte';
 	import PrdSource from './PrdSource.svelte';
 
@@ -71,7 +67,9 @@
 	);
 	const dirty = $derived(loadedFor !== null && !sameFields(draft, baseline));
 	const knownTags = $derived(testCases.list.flatMap((c) => c.tags));
-	const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }));
+	const priorityOptions = $derived(
+		PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p, $uiText) }))
+	);
 
 	onMount(() => {
 		mounted = true;
@@ -146,7 +144,7 @@
 			return;
 		}
 		baseline = $state.snapshot(draft);
-		notify.showToast(`Saved ${formatKey(saved.value.number)}.`);
+		notify.showToast($uiText('Saved {1}.', '{1} disimpan.', [formatKey(saved.value.number)]));
 		// A new case continues in its own edit URL, so a reload or a shared link finds it.
 		if (mode === 'new') {
 			void goto(resolve(`/cases/edit?id=${encodeURIComponent(saved.value.id)}`), {
@@ -190,20 +188,27 @@
 </svelte:head>
 
 {#if storage === 'loading' || (mode === 'edit' && !mounted) || deleted}
-	<p class="muted" data-testid="case-editor-loading">Loading test case…</p>
+	<p class="muted" data-testid="case-editor-loading">
+		{$uiText('Loading test case…', 'Memuat test case…')}
+	</p>
 {:else if storage === 'unavailable'}
 	<div data-testid="case-editor-unavailable">
-		<Callout variant="warning" title="Storage unavailable">
-			Test cases need storage, which is unavailable in this tab, for example in a private window.
-			Nothing can be saved here.
+		<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+			{$uiText(
+				'Test cases need storage, which is unavailable in this tab, for example in a private window. Nothing can be saved here.',
+				'Test case memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat. Perubahan tidak bisa disimpan di sini.'
+			)}
 		</Callout>
 	</div>
 {:else if mode === 'edit' && !record}
 	<div data-testid="case-editor-not-found">
-		<PageState title="Test case not found">
-			It may have been deleted, or it was created in another browser.
+		<PageState title={$uiText('Test case not found', 'Test case tidak ditemukan')}>
+			{$uiText(
+				'It may have been deleted, or it was created in another browser.',
+				'Data mungkin sudah dihapus atau dibuat di browser lain.'
+			)}
 			{#snippet action()}
-				<a href={resolve('/cases')}>Back to test cases</a>
+				<a href={resolve('/cases')}>{$uiText('Back to test cases', 'Kembali ke Test Cases')}</a>
 			{/snippet}
 		</PageState>
 	</div>
@@ -211,29 +216,32 @@
 	<header class="page-header">
 		<div>
 			{#if key}<p class="key" data-testid="case-editor-key">{key}</p>{/if}
-			<h1>{mode === 'new' ? 'New test case' : 'Edit test case'}</h1>
+			<h1>{mode === 'new' ? $uiText('New test case', 'Test case baru') : 'Edit test case'}</h1>
 		</div>
 		{#if mode === 'edit'}
 			<div class="header-actions">
 				<Button variant="ghost" onclick={duplicate} data-testid="case-editor-duplicate">
-					Duplicate
+					{$uiText('Duplicate', 'Duplikat')}
 				</Button>
 				<Button
 					variant="ghost"
 					onclick={() => (deleteOpen = true)}
 					data-testid="case-editor-delete"
 				>
-					Delete
+					{$uiText('Delete', 'Hapus')}
 				</Button>
 			</div>
 		{/if}
 	</header>
 
 	<div class="editor" bind:this={form}>
-		<FormPanel aria-label={mode === 'new' ? 'New test case' : `Edit ${key}`} onsubmit={save}>
+		<FormPanel
+			aria-label={mode === 'new' ? $uiText('New test case', 'Test case baru') : `Edit ${key}`}
+			onsubmit={save}
+		>
 			<div class="fields">
 				<div data-field="title">
-					<Field label="Title" error={errors.get('title')}>
+					<Field label={$uiText('Title', 'Judul')} error={errors.get('title')}>
 						{#snippet children(control)}
 							<TextInput {...control} bind:value={draft.title} data-testid="case-editor-title" />
 						{/snippet}
@@ -241,7 +249,7 @@
 				</div>
 
 				<div class="row">
-					<Field label="Priority">
+					<Field label={$uiText('Priority', 'Prioritas')}>
 						{#snippet children(control)}
 							<Select
 								{...control}
@@ -253,8 +261,11 @@
 					</Field>
 					<div data-field="tags">
 						<Field
-							label="Tags"
-							hint="Enter or comma adds a tag; Backspace in the empty field removes the last."
+							label={$uiText('Tags', 'Tag')}
+							hint={$uiText(
+								'Enter or comma adds a tag; Backspace in the empty field removes the last.',
+								'Tekan Enter atau koma untuk menambah tag. Tekan Backspace saat kolom kosong untuk menghapus tag terakhir.'
+							)}
 							error={errors.get('tags')}
 						>
 							{#snippet children(control)}
@@ -270,7 +281,7 @@
 				</div>
 
 				<div data-field="preconditions">
-					<Field label="Preconditions" error={errors.get('preconditions')}>
+					<Field label={$uiText('Preconditions', 'Prasyarat')} error={errors.get('preconditions')}>
 						{#snippet children(control)}
 							<Textarea
 								{...control}
@@ -287,8 +298,11 @@
 
 				<div data-field="expected">
 					<Field
-						label="Expected result"
-						hint="Required if no step has an expected result."
+						label={$uiText('Expected result', 'Hasil yang diharapkan')}
+						hint={$uiText(
+							'Required if no step has an expected result.',
+							'Wajib diisi jika tidak ada expected result pada langkah mana pun.'
+						)}
 						error={errors.get('expected')}
 					>
 						{#snippet children(control)}
@@ -311,15 +325,17 @@
 							>{saveError}</span
 						>
 					{:else if dirty}
-						<span data-testid="case-editor-status">Unsaved changes</span>
+						<span data-testid="case-editor-status"
+							>{$uiText('Unsaved changes', 'Perubahan belum disimpan')}</span
+						>
 					{/if}
 				{/snippet}
 				{#snippet actions()}
 					<Button onclick={() => goto(resolve('/cases'))} data-testid="case-editor-cancel">
-						Cancel
+						{$uiText('Cancel', 'Batal')}
 					</Button>
 					<Button type="submit" variant="primary" loading={saving} data-testid="case-editor-save">
-						{saving ? 'Saving…' : 'Save'}
+						{saving ? $uiText('Saving…', 'Menyimpan…') : $uiText('Save', 'Simpan')}
 					</Button>
 				{/snippet}
 			</FooterBar>
@@ -328,35 +344,39 @@
 	</div>
 {/if}
 
-<Dialog bind:open={deleteOpen} title={`Delete ${key}?`} destructive>
+<Dialog bind:open={deleteOpen} title={$uiText('Delete {1}?', 'Hapus {1}?', [key])} destructive>
 	<p data-testid="case-editor-delete-runs">
 		{record ? deleteBody(runs.runsWith(record.id).length) : ''}
 	</p>
 	{#snippet actions()}
 		<!-- Cancel comes first and takes focus: deleting cannot be undone. -->
-		<Button autofocus onclick={() => (deleteOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (deleteOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			variant="danger"
 			loading={removing}
 			onclick={remove}
 			data-testid="case-editor-confirm-delete"
 		>
-			Delete
+			{$uiText('Delete', 'Hapus')}
 		</Button>
 	{/snippet}
 </Dialog>
 
 <Dialog
 	bind:open={discardOpen}
-	title={mode === 'new' ? 'Discard this new test case?' : `Discard your changes to ${key}?`}
+	title={mode === 'new'
+		? $uiText('Discard this new test case?', 'Buang test case baru ini?')
+		: $uiText('Discard your changes to {1}?', 'Buang perubahan pada {1}?', [key])}
 	destructive
 >
-	<p>Your edits have not been saved.</p>
+	<p>{$uiText('Your edits have not been saved.', 'Perubahanmu belum disimpan.')}</p>
 	{#snippet actions()}
 		<Button autofocus onclick={() => (discardOpen = false)} data-testid="case-editor-keep-editing">
-			Keep editing
+			{$uiText('Keep editing', 'Lanjut edit')}
 		</Button>
-		<Button variant="danger" onclick={discard} data-testid="case-editor-discard">Discard</Button>
+		<Button variant="danger" onclick={discard} data-testid="case-editor-discard"
+			>{$uiText('Discard', 'Buang perubahan')}</Button
+		>
 	{/snippet}
 </Dialog>
 

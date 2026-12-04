@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { builtinFaucets } from '#lib/config/networks.ts';
 	import { faucetHost, isWebLink } from '#lib/core/faucets.ts';
 	import { faucets } from '#lib/state/faucets.svelte.ts';
@@ -29,7 +30,7 @@
 		const removed = await faucets.remove(faucet.id);
 		notify.showToast(
 			removed.ok
-				? `Removed "${faucet.label || faucetHost(faucet.url)}"`
+				? $uiText('Removed "{1}"', '"{1}" dihapus', [faucet.label || faucetHost(faucet.url)])
 				: WRITE_ERRORS[removed.error]
 		);
 	}
@@ -40,7 +41,7 @@
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a href={url} target="_blank" rel="noopener noreferrer" data-testid="wallets-faucet-link">
 		{label}
-		<span class="visually-hidden">(opens in a new tab)</span>
+		<span class="visually-hidden">{$uiText('(opens in a new tab)', '(dibuka di tab baru)')}</span>
 		<Icon name="external" size={12} />
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -49,13 +50,20 @@
 
 <details data-testid="wallets-faucets">
 	<summary>
-		{#if count === 0}No faucet listed{:else}Faucets ({count}){/if}
-		<span class="visually-hidden"> for {walletLabel}</span>
+		{#if count === 0}{$uiText('No faucet listed', 'Belum ada faucet')}{:else}{$uiText(
+				'Faucets ({1})',
+				'Faucet ({1})',
+				[count]
+			)}{/if}
+		<span class="visually-hidden"> {$uiText('for {1}', 'untuk {1}', [walletLabel])}</span>
 	</summary>
 	<div class="body">
 		{#if count === 0}
 			<p class="muted" data-testid="wallets-no-faucet">
-				No faucet is listed for this network. Add one you use below.
+				{$uiText(
+					'No faucet is listed for this network. Add one you use below.',
+					'Belum ada faucet untuk jaringan ini. Tambahkan faucet yang kamu pakai di bawah.'
+				)}
 			</p>
 		{:else}
 			<ul>
@@ -69,7 +77,7 @@
 						{:else}
 							<!-- From an imported backup: shown, never linked (not an http or https address). -->
 							<span class="unlinked">{faucet.label || faucet.url}</span>
-							<span class="host">not a web link</span>
+							<span class="host">{$uiText('not a web link', 'bukan tautan web')}</span>
 						{/if}
 						<Button
 							size="sm"
@@ -77,7 +85,9 @@
 							onclick={() => remove(faucet)}
 							data-testid="wallets-faucet-remove"
 						>
-							Remove<span class="visually-hidden"> {faucet.label || faucet.url}</span>
+							{$uiText('Remove', 'Hapus')}<span class="visually-hidden">
+								{faucet.label || faucet.url}</span
+							>
 						</Button>
 					</li>
 				{/each}
@@ -85,7 +95,9 @@
 		{/if}
 		{#if faucets.status === 'ready'}
 			<Button size="sm" onclick={() => onadd(networkId)} data-testid="wallets-faucet-add">
-				Add faucet link<span class="visually-hidden"> for {walletLabel}</span>
+				{$uiText('Add faucet link', 'Tambah tautan faucet')}<span class="visually-hidden">
+					{$uiText('for {1}', 'untuk {1}', [walletLabel])}</span
+				>
 			</Button>
 		{/if}
 	</div>

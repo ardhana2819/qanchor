@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import { formatKey } from '#lib/core/qa/keys.ts';
 import { SCREENSHOTS_MAX } from '#lib/core/qa/screenshots.ts';
 
@@ -30,10 +31,19 @@ export function isTextField(target: EventTarget | null): boolean {
 
 /** Alt text and buttons' names (design 13.8): "Screenshot 2 of TC-12". */
 export const shotName = (caseNumber: number, n: number) =>
-	`Screenshot ${n} of ${formatKey(caseNumber)}`;
+	localText('Screenshot {1} of {2}', 'Screenshot {1} dari {2}', [n, formatKey(caseNumber)]);
 
 /** The live region after an add (design 13.7). */
-export const addedText = (count: number) => `Screenshot added, ${count} of ${SCREENSHOTS_MAX}.`;
+export const addedText = (count: number) =>
+	localText('Screenshot added, {1} of {2}.', 'Screenshot ditambahkan, {1} dari {2}.', [
+		count,
+		SCREENSHOTS_MAX
+	]);
 
 /** A GIF keeps its first frame (EC-030); said when it is added, as the record does not keep it. */
-export const firstFrameText = (file: string) => `Only the first frame of ${file} was added.`;
+export const firstFrameText = (file: string) =>
+	localText(
+		'Only the first frame of {1} was added.',
+		'Hanya frame pertama dari {1} yang ditambahkan.',
+		[file]
+	);

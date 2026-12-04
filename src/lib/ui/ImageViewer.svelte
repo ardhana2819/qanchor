@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { formatSize } from '#lib/core/qa/screenshots.ts';
 	import Button from './Button.svelte';
 	import Dialog from './Dialog.svelte';
@@ -26,8 +27,8 @@
 	<img {src} alt={title} />
 	<p class="meta"><span class="file-name">{fileName}</span> · {formatSize(size)}</p>
 	{#snippet actions()}
-		<Button onclick={ondownload}><Icon name="download" />Download</Button>
-		<Button variant="primary" onclick={() => (open = false)}>Close</Button>
+		<Button onclick={ondownload}><Icon name="download" />{$uiText('Download', 'Unduh')}</Button>
+		<Button variant="primary" onclick={() => (open = false)}>{$uiText('Close', 'Tutup')}</Button>
 	{/snippet}
 </Dialog>
 

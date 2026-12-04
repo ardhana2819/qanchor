@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import { TAG_MAX_LENGTH } from '#lib/core/qa/tags.ts';
 import { DEFAULT_PRIORITY, type Priority, type TestCase } from '#lib/core/qa/types.ts';
 import type { CaseField, FieldError, FieldProblem } from '#lib/core/qa/validation.ts';
@@ -99,18 +100,37 @@ export function problemText(field: CaseField, problem: FieldProblem): string {
 	switch (problem.kind) {
 		case 'required': {
 			const step = /^steps\.(\d+)\.action$/.exec(field);
-			if (step) return `Describe what to do in step ${Number(step[1]) + 1}.`;
-			return field === 'title' ? 'Enter a title.' : 'Fill in this field.';
+			if (step)
+				return localText(
+					'Describe what to do in step {1}.',
+					'Jelaskan tindakan untuk langkah {1}.',
+					[Number(step[1]) + 1]
+				);
+			return field === 'title'
+				? localText('Enter a title.', 'Masukkan judul.')
+				: localText('Fill in this field.', 'Isi kolom ini.');
 		}
 		case 'too-long':
-			return `Up to ${problem.max.toLocaleString('en')} characters.`;
+			return localText('Up to {1} characters.', 'Maksimal {1} karakter.', [
+				problem.max.toLocaleString('en')
+			]);
 		case 'too-many':
-			return `Up to ${problem.max} ${field === 'steps' ? 'steps' : 'tags'}.`;
+			return localText('Up to {1} {2}.', 'Maksimal {1} {2}.', [
+				problem.max,
+				field === 'steps' ? 'steps' : 'tags'
+			]);
 		case 'invalid-tag':
-			return `"${problem.tag}" is not a valid tag. A tag can be up to ${TAG_MAX_LENGTH} characters: letters, digits, - _ .`;
+			return localText(
+				'"{1}" is not a valid tag. A tag can be up to {2} characters: letters, digits, - _ .',
+				'Tag "{1}" tidak valid. Gunakan maksimal {2} karakter berupa huruf, angka, atau - _ .',
+				[problem.tag, TAG_MAX_LENGTH]
+			);
 		case 'no-expected':
-			return 'Add an expected result to a step or to the case.';
+			return localText(
+				'Add an expected result to a step or to the case.',
+				'Tambahkan expected result pada langkah atau test case.'
+			);
 		case 'out-of-range':
-			return `From ${problem.min} to ${problem.max}.`;
+			return localText('From {1} to {2}.', 'Dari {1} sampai {2}.', [problem.min, problem.max]);
 	}
 }

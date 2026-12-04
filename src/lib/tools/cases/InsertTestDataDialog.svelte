@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { generateAmountCases } from '#lib/core/amount/cases.ts';
 	import {
 		invalidVariantsFor,
@@ -29,7 +30,7 @@
 		addressText,
 		dummyText,
 		freshSeed,
-		GENERATE_ERROR,
+		generateError,
 		KIND_OPTIONS,
 		targetText,
 		type Caret,
@@ -85,7 +86,7 @@
 		{ value: VALID, label: 'Valid' },
 		...invalidVariantsFor(target).map(({ id, label }) => ({
 			value: id,
-			label: `Invalid: ${label}`
+			label: $uiText('Invalid: {1}', 'Tidak valid: {1}', [label])
 		}))
 	]);
 	const decimals = $derived(PRESETS.find((p) => p.value === preset)?.decimals ?? 18);
@@ -156,7 +157,7 @@
 		} catch {
 			if (id !== request) return;
 			value = null;
-			error = GENERATE_ERROR;
+			error = generateError();
 		} finally {
 			if (id === request) loading = false;
 		}
@@ -170,7 +171,7 @@
 		const rows = await addressJobs.generate({ target, count: 1, variants });
 		// One valid row, then the variant's row when one was asked for.
 		const row = sample === VALID ? rows[0] : rows.find((r) => r.validity !== 'valid');
-		if (!row) throw new Error('No row was generated.');
+		if (!row) throw new Error($uiText('No row was generated.', 'Tidak ada baris yang dihasilkan.'));
 		const shown = row.address === '' ? row.address : visibleAddress(row.address);
 		return { text: addressText(row), shown: addressText({ ...row, address: shown }) };
 	}
@@ -178,7 +179,7 @@
 	async function dummyValue(field: FieldId): Promise<{ text: string; shown: string }> {
 		const settings = { ...defaultSettings(today()), fields: [field], count: 1 };
 		const [row] = await dummyJobs.generate(settings, freshSeed(), () => {});
-		if (!row) throw new Error('No row was generated.');
+		if (!row) throw new Error($uiText('No row was generated.', 'Tidak ada baris yang dihasilkan.'));
 		const text = dummyText(row.person, field);
 		return { text, shown: text };
 	}
@@ -198,11 +199,11 @@
 	}
 </script>
 
-<Dialog bind:open title="Insert test data">
+<Dialog bind:open title={$uiText('Insert test data', 'Sisipkan data uji')}>
 	<p data-testid="case-editor-insert-target">{targetText(step, field)}</p>
 	<div class="kind">
 		<SegmentedControl
-			legend="Kind of test data"
+			legend={$uiText('Kind of test data', 'Jenis data uji')}
 			options={KIND_OPTIONS}
 			value={kind}
 			onchange={(next) => (kind = next)}
@@ -211,7 +212,7 @@
 
 	<div class="fields">
 		{#if kind === 'address'}
-			<Field label="Chain">
+			<Field label={$uiText('Chain', 'Jaringan')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -222,18 +223,18 @@
 				{/snippet}
 			</Field>
 			{#if chain === 'bitcoin'}
-				<Field label="Type">
+				<Field label={$uiText('Type', 'Jenis')}>
 					{#snippet children(control)}
 						<Select {...control} options={BITCOIN_TYPES} bind:value={bitcoinType} />
 					{/snippet}
 				</Field>
-				<Field label="Network">
+				<Field label={$uiText('Network', 'Jaringan')}>
 					{#snippet children(control)}
 						<Select {...control} options={BITCOIN_NETWORKS} bind:value={bitcoinNetwork} />
 					{/snippet}
 				</Field>
 			{/if}
-			<Field label="Sample">
+			<Field label={$uiText('Sample', 'Contoh')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -244,7 +245,7 @@
 				{/snippet}
 			</Field>
 		{:else if kind === 'amount'}
-			<Field label="Token (decimals)">
+			<Field label={$uiText('Token (decimals)', 'Token (desimal)')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -265,7 +266,7 @@
 				{/snippet}
 			</Field>
 		{:else}
-			<Field label="Field">
+			<Field label={$uiText('Field', 'Kolom')}>
 				{#snippet children(control)}
 					<Select
 						{...control}
@@ -279,7 +280,7 @@
 	</div>
 
 	<div class="preview">
-		<span class="label">Inserted as</span>
+		<span class="label">{$uiText('Inserted as', 'Disisipkan sebagai')}</span>
 		<p
 			class="value"
 			aria-live="polite"
@@ -289,25 +290,25 @@
 			{#if error}
 				<span class="error">{error}</span>
 			{:else if value === null}
-				<span class="muted">Generating…</span>
+				<span class="muted">{$uiText('Generating…', 'Sedang membuat…')}</span>
 			{:else}
 				{value.shown}
 			{/if}
 		</p>
 		{#if kind !== 'amount'}
 			<Button size="sm" onclick={() => nonce++} data-testid="case-editor-insert-another"
-				>Generate another</Button
+				>{$uiText('Generate another', 'Buat contoh lain')}</Button
 			>
 		{/if}
 	</div>
 
 	{#snippet actions()}
-		<Button onclick={() => (open = false)}>Cancel</Button>
+		<Button onclick={() => (open = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			variant="primary"
 			disabled={value === null || loading}
 			onclick={insert}
-			data-testid="case-editor-insert-confirm">Insert</Button
+			data-testid="case-editor-insert-confirm">{$uiText('Insert', 'Sisipkan')}</Button
 		>
 	{/snippet}
 </Dialog>

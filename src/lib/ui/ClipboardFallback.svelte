@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { clipboard } from '#lib/state/clipboard.svelte.ts';
 	import Button from './Button.svelte';
 	import Dialog from './Dialog.svelte';
@@ -12,19 +13,21 @@
 
 <Dialog
 	bind:open={() => clipboard.failed, (next) => (next ? undefined : clipboard.dismiss())}
-	title="Could not copy"
+	title={$uiText('Could not copy', 'Gagal menyalin')}
 >
-	<p>Select the value and copy it manually.</p>
+	<p>
+		{$uiText('Select the value and copy it manually.', 'Pilih nilainya dan salin secara manual.')}
+	</p>
 	<!-- svelte-ignore a11y_autofocus -->
 	<textarea
-		aria-label="Value to copy"
+		aria-label={$uiText('Value to copy', 'Nilai yang akan disalin')}
 		readonly
 		autofocus
 		rows={Math.min(8, clipboard.value.split('\n').length)}
 		value={clipboard.value}
 		onfocus={(event) => selectAll(event.currentTarget)}></textarea>
 	{#snippet actions()}
-		<Button onclick={() => clipboard.dismiss()}>Close</Button>
+		<Button onclick={() => clipboard.dismiss()}>{$uiText('Close', 'Tutup')}</Button>
 	{/snippet}
 </Dialog>
 

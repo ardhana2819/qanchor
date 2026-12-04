@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -31,7 +32,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { loadReleaseData, releaseData, releaseDataStatus } from './data.ts';
 	import {
-		COPIED_SUMMARY,
+		copiedSummaryMessage,
 		otherCasesText,
 		passRateDetail,
 		releaseCountsText,
@@ -69,7 +70,10 @@
 
 	function copySummary(): void {
 		if (!group) return;
-		void clipboard.copy(releaseSummaryMarkdown(group, data, Date.now()), COPIED_SUMMARY);
+		void clipboard.copy(
+			releaseSummaryMarkdown(group, data, Date.now(), $uiText),
+			copiedSummaryMessage()
+		);
 	}
 
 	const detailOf = (row: LatestRow) =>
@@ -77,41 +81,53 @@
 			? firstLine(row.result.status === 'fail' ? row.result.actual : row.result.reason)
 			: '';
 
-	const runColumns: Column<Run>[] = [
+	const runColumns: Column<Run>[] = $derived([
 		{ key: 'name', label: 'Run', value: (r) => r.name, cell: runNameCell },
 		{
 			key: 'status',
 			label: 'Status',
-			value: (r) => (r.status === 'completed' ? 'Completed' : 'In progress'),
+			value: (r) =>
+				r.status === 'completed'
+					? $uiText('Completed', 'Selesai')
+					: $uiText('In progress', 'Sedang berjalan'),
 			cell: runStatusCell
 		},
 		{
 			key: 'results',
-			label: 'Results',
-			value: (r) => countsInWords(countStatuses(r.id, r.cases, data.results)),
+			label: $uiText('Results', 'Hasil'),
+			value: (r) => countsInWords(countStatuses(r.id, r.cases, data.results), $uiText),
 			cell: runResultsCell
 		}
-	];
+	]);
 
-	const caseColumns: Column<LatestRow>[] = [
-		{ key: 'key', label: 'Key', value: (row) => formatKey(row.item.number), mono: true },
-		{ key: 'title', label: 'Title', value: (row) => row.item.title },
+	const caseColumns: Column<LatestRow>[] = $derived([
+		{
+			key: 'key',
+			label: $uiText('Key', 'ID'),
+			value: (row) => formatKey(row.item.number),
+			mono: true
+		},
+		{ key: 'title', label: $uiText('Title', 'Judul'), value: (row) => row.item.title },
 		{
 			key: 'status',
 			label: 'Status',
 			value: (row) => row.result?.status ?? 'untested',
 			cell: caseStatusCell
 		},
-		{ key: 'detail', label: 'Actual result or reason', value: detailOf },
+		{
+			key: 'detail',
+			label: $uiText('Actual result or reason', 'Actual result atau alasan'),
+			value: detailOf
+		},
 		{
 			key: 'issue',
-			label: 'Linked issue',
+			label: $uiText('Linked issue', 'Issue terkait'),
 			value: (row) => row.result?.linkedIssue ?? '',
 			cell: issueCell
 		}
-	];
+	]);
 
-	const sessionColumns: Column<Session>[] = [
+	const sessionColumns: Column<Session>[] = $derived([
 		{ key: 'charter', label: 'Charter', value: (s) => s.charter, cell: charterCell },
 		{
 			key: 'status',
@@ -119,14 +135,18 @@
 			value: (s) => s.status[0].toUpperCase() + s.status.slice(1),
 			cell: sessionStatusCell
 		},
-		{ key: 'time', label: 'Time', value: (s) => durationText(elapsedMs(s, now)) },
+		{
+			key: 'time',
+			label: $uiText('Time', 'Waktu'),
+			value: (s) => durationText(elapsedMs(s, now), $uiText)
+		},
 		{
 			key: 'findings',
-			label: 'Findings',
+			label: $uiText('Findings', 'Temuan'),
 			value: (s) =>
-				findingCountsText(countFindings(data.findings.filter((f) => f.sessionId === s.id)))
+				findingCountsText(countFindings(data.findings.filter((f) => f.sessionId === s.id)), $uiText)
 		}
-	];
+	]);
 </script>
 
 {#snippet runNameCell(run: Run)}
@@ -141,7 +161,7 @@
 	{@const counts = countStatuses(run.id, run.cases, data.results)}
 	<span class="results">
 		<ResultsBar {counts} />
-		<span class="counts">{countsInWords(counts)}</span>
+		<span class="counts">{countsInWords(counts, $uiText)}</span>
 	</span>
 {/snippet}
 
@@ -172,50 +192,63 @@
 {/snippet}
 
 <svelte:head>
-	<title>{group ? `${group.name} · Releases` : 'Release'} · QAnchor</title>
+	<title
+		>{group
+			? `${group.key ? group.name : $uiText('No release', 'Tanpa rilis')} · Releases`
+			: 'Release'} · QAnchor</title
+	>
 </svelte:head>
 
 {#if !mounted || status === 'loading' || requested === null}
-	<p class="muted" data-testid="release-loading">Loading release…</p>
+	<p class="muted" data-testid="release-loading">{$uiText('Loading release…', 'Memuat rilis…')}</p>
 {:else if status === 'unavailable'}
 	<p class="muted" data-testid="release-unavailable">
-		Releases are built from your runs and sessions, which need storage. Storage is unavailable in
-		this tab, for example in a private window.
+		{$uiText(
+			'Releases are built from your runs and sessions, which need storage. Storage is unavailable in this tab, for example in a private window.',
+			'Rilis dihimpun dari run dan sesi yang memerlukan penyimpanan. Penyimpanan tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+		)}
 	</p>
 {:else if !group}
 	<div data-testid="release-not-found">
-		<PageState title="Release not found">
+		<PageState title={$uiText('Release not found', 'Rilis tidak ditemukan')}>
 			{unknownReleaseText(requested || 'No release')}
 			{#snippet action()}
-				<a href={resolve('/releases')}>Back to releases</a>
+				<a href={resolve('/releases')}>{$uiText('Back to releases', 'Kembali ke Rilis')}</a>
 			{/snippet}
 		</PageState>
 	</div>
 {:else}
 	<header class="release-header">
 		<div class="title">
-			<h1 data-testid="release-heading">{group.name}</h1>
+			<h1 data-testid="release-heading">
+				{group.key ? group.name : $uiText('No release', 'Tanpa rilis')}
+			</h1>
 			<p class="meta" data-testid="release-meta">{releaseCountsText(group)}</p>
 		</div>
 		<Button variant="primary" onclick={copySummary} data-testid="release-copy">
-			<Icon name="copy" />Copy summary
+			<Icon name="copy" />{$uiText('Copy summary', 'Salin ringkasan')}
 		</Button>
 	</header>
 
 	<!-- The five figures over the latest result per case (FR-140 AC-2, FR-141 AC-2). -->
 	<dl class="stats" data-testid="release-stats">
 		<div>
-			<dt>Executed</dt>
+			<dt>{$uiText('Executed', 'Dijalankan')}</dt>
 			<dd data-testid="release-executed">{totals.executed}</dd>
-			<dd class="stat-note">of {totals.total} {totals.total === 1 ? 'case' : 'cases'}</dd>
+			<dd class="stat-note">
+				{$uiText('of {1} {2}', 'dari {1} {2}', [
+					totals.total,
+					totals.total === 1 ? 'case' : 'cases'
+				])}
+			</dd>
 		</div>
 		<div>
-			<dt>Pass rate</dt>
+			<dt>{$uiText('Pass rate', 'Tingkat kelulusan')}</dt>
 			<dd data-testid="release-pass-rate">{passRateText(totals)}</dd>
 			<dd class="stat-note" data-testid="release-pass-rate-detail">{passRateDetail(totals)}</dd>
 		</div>
 		<div>
-			<dt>Failed</dt>
+			<dt>{$uiText('Failed', 'Gagal')}</dt>
 			<dd class:danger={totals.fail > 0} data-testid="release-failed">{totals.fail}</dd>
 		</div>
 		<div>
@@ -223,18 +256,20 @@
 			<dd class:warning={totals.blocked > 0} data-testid="release-blocked">{totals.blocked}</dd>
 		</div>
 		<div>
-			<dt>Untested</dt>
+			<dt>{$uiText('Untested', 'Belum diuji')}</dt>
 			<dd data-testid="release-untested">{totals.untested}</dd>
 		</div>
 	</dl>
 
 	<section aria-labelledby="release-runs">
-		<h2 id="release-runs">Runs</h2>
+		<h2 id="release-runs">{$uiText('Runs', 'Run')}</h2>
 		{#if group.runs.length === 0}
-			<p class="muted" data-testid="release-no-runs">No run uses this release.</p>
+			<p class="muted" data-testid="release-no-runs">
+				{$uiText('No run uses this release.', 'Tidak ada run yang memakai rilis ini.')}
+			</p>
 		{:else}
 			<DataTable
-				caption="Runs of this release"
+				caption={$uiText('Runs of this release', 'Run untuk rilis ini')}
 				columns={runColumns}
 				rows={group.runs}
 				rowKey={(r) => r.id}
@@ -246,15 +281,26 @@
 
 	{#if rows.length > 0}
 		<section aria-labelledby="release-cases">
-			<h2 id="release-cases">Latest result per case</h2>
+			<h2 id="release-cases">{$uiText('Latest result per case', 'Hasil terbaru per test case')}</h2>
 			<p class="section-note">
-				Each case once, with its most recent result over the runs of this release.
+				{$uiText(
+					'Each case once, with its most recent result over the runs of this release.',
+					'Setiap test case ditampilkan sekali, bersama hasil terbaru dari run untuk rilis ini.'
+				)}
 			</p>
 			{#if open.length === 0}
-				<p class="muted" data-testid="release-no-open">No case failed or is blocked.</p>
+				<p class="muted" data-testid="release-no-open">
+					{$uiText(
+						'No case failed or is blocked.',
+						'Tidak ada test case yang gagal atau berstatus Blocked.'
+					)}
+				</p>
 			{:else}
 				<DataTable
-					caption="Failed and blocked cases"
+					caption={$uiText(
+						'Failed and blocked cases',
+						'Test case yang gagal atau berstatus Blocked'
+					)}
 					columns={caseColumns}
 					rows={open}
 					rowKey={(row) => `${row.item.number}`}
@@ -268,7 +314,7 @@
 						<Icon name="chevron-right" />{otherCasesText(totals.pass, totals.untested)}
 					</summary>
 					<DataTable
-						caption="Passed and untested cases"
+						caption={$uiText('Passed and untested cases', 'Test case yang lulus atau belum diuji')}
 						columns={caseColumns}
 						rows={others}
 						rowKey={(row) => `${row.item.number}`}
@@ -281,12 +327,14 @@
 	{/if}
 
 	<section aria-labelledby="release-sessions">
-		<h2 id="release-sessions">Sessions</h2>
+		<h2 id="release-sessions">{$uiText('Sessions', 'Sesi')}</h2>
 		{#if group.sessions.length === 0}
-			<p class="muted" data-testid="release-no-sessions">No session uses this release.</p>
+			<p class="muted" data-testid="release-no-sessions">
+				{$uiText('No session uses this release.', 'Tidak ada sesi yang memakai rilis ini.')}
+			</p>
 		{:else}
 			<DataTable
-				caption="Sessions of this release"
+				caption={$uiText('Sessions of this release', 'Sesi untuk rilis ini')}
 				columns={sessionColumns}
 				rows={group.sessions}
 				rowKey={(s) => s.id}

@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-04: T-090 localized built-in content
+
+* Settings applies the language to the current tab immediately. The browser preference is excluded from workspace backups. Existing records keep their text. Machine-readable exports keep their existing keys and values even when the app displays localized descriptions.
+* Checklist copies and newly created test cases use the display language. Checklist section tags and item indexes are shared, and the converter recognizes either bundle's title when checking existing cases.
+* Each withdrawal demo fixture is validated against its own PRD text. Both fixtures use the same requirement IDs, case eligibility, network rules, and 50 USDT boundary. ChatGPT prompts request prose in the active language and preserve the JSON contract and exact source quotes.
+
 ### 2026-12-04: T-089 bilingual UI scope
 
 * The owner approved English and Bahasa Indonesia as a post-MVP feature, including explanations, checklists, and the complete demo scenario. Keep familiar terms such as Generate dari PRD, Reject, and Test Runs in Indonesian copy where appropriate. This extends the Phase 1 English-only decision.

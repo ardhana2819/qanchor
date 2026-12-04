@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INDONESIAN_CHECKLISTS } from '#lib/content/checklists/id.ts';
 import { CHECKLISTS, itemCount, type Checklist } from '#lib/content/checklists/index.ts';
 import { isValidTag } from './tags.ts';
 import { caseErrors } from './validation.ts';
@@ -93,4 +94,28 @@ describe('existingItemIds (FR-150 AC-3)', () => {
 			existingItemIds(items, [{ title: 'A QR code is shown.', tags: ['withdraw'] }], 'deposit')
 		).toEqual(new Set());
 	});
+});
+
+it('keeps checklist item IDs and tags and recognizes saved cases across languages (FR-174)', () => {
+	expect(INDONESIAN_CHECKLISTS.map(({ slug }) => slug)).toEqual(CHECKLISTS.map(({ slug }) => slug));
+	for (const [index, english] of CHECKLISTS.entries()) {
+		const indonesian = INDONESIAN_CHECKLISTS[index];
+		expect(indonesian.sections.map(({ items }) => items.length)).toEqual(
+			english.sections.map(({ items }) => items.length)
+		);
+		const englishItems = checklistItems(english, english, indonesian);
+		const indonesianItems = checklistItems(indonesian, english, english);
+		const [firstEnglish] = englishItems;
+		const [firstIndonesian] = indonesianItems;
+		const englishCase = caseFromItem(english.slug, firstEnglish);
+		const indonesianCase = caseFromItem(english.slug, firstIndonesian);
+		expect(indonesianCase.tags).toEqual(englishCase.tags);
+		expect(indonesianCase.title).toBe(firstIndonesian.text);
+		expect(existingItemIds(indonesianItems, [englishCase], english.slug)).toEqual(
+			new Set([firstEnglish.id])
+		);
+		expect(existingItemIds(englishItems, [indonesianCase], english.slug)).toEqual(
+			new Set([firstIndonesian.id])
+		);
+	}
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { countsInWords, type StatusCounts } from '#lib/core/qa/run.ts';
 
 	let { counts }: { counts: StatusCounts } = $props();
@@ -8,7 +9,7 @@
 
 <!-- Static (design 13.5): widths are never transitioned. The name carries the counts, and callers
      show them in words beside the bar too, so colour is never the only carrier (NFR-009). -->
-<div class="results-bar" role="img" aria-label={countsInWords(counts)}>
+<div class="results-bar" role="img" aria-label={countsInWords(counts, $uiText)}>
 	{#each SEGMENTS as status (status)}
 		{#if counts[status] > 0}
 			<span class={status} style:flex-grow={counts[status]}></span>

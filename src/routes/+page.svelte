@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import { groupTools, tools } from '#lib/config/tools.ts';
+	import { localizedTools } from '#lib/config/tools-id.ts';
 
-	const groups = groupTools(tools);
+	const groups = $derived(groupTools($uiLanguage === 'id' ? localizedTools(tools) : tools));
 </script>
 
 <svelte:head>
@@ -11,7 +13,12 @@
 
 <header class="page-header">
 	<h1>QAnchor</h1>
-	<p>QA toolkit for blockchain and crypto testing.</p>
+	<p>
+		{$uiText(
+			'QA toolkit for blockchain and crypto testing.',
+			'Kumpulan tool QA untuk pengujian blockchain dan crypto.'
+		)}
+	</p>
 </header>
 
 {#each groups as { group, entries } (group)}
@@ -27,7 +34,7 @@
 		</ul>
 	</section>
 {:else}
-	<p class="empty">No tools have shipped yet.</p>
+	<p class="empty">{$uiText('No tools have shipped yet.', 'Belum ada tool yang dirilis.')}</p>
 {/each}
 
 <style>

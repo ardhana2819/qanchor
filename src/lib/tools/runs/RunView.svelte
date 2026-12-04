@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
@@ -149,8 +150,10 @@
 		// The form stays as typed; only the stored issue is trimmed.
 		if (item?.number === number) form.linkedIssue = written.value.linkedIssue;
 		const next = countStatuses(run.id, run.cases, runs.results);
-		if (how === 'submit') notify.showToast(`Saved ${formatKey(number)}.`);
-		if (how === 'field') notify.announce(`Saved ${formatKey(number)}.`);
+		if (how === 'submit')
+			notify.showToast($uiText('Saved {1}.', '{1} disimpan.', [formatKey(number)]));
+		if (how === 'field')
+			notify.announce($uiText('Saved {1}.', '{1} disimpan.', [formatKey(number)]));
 		else notify.announce(markedText(number, status, next));
 		return true;
 	}
@@ -169,12 +172,17 @@
 		changingStatus = true;
 		const changed = await runs.setStatus(run.id, 'in-progress');
 		changingStatus = false;
-		notify.showToast(changed.ok ? 'Run reopened.' : WRITE_ERRORS[changed.error]);
+		notify.showToast(
+			changed.ok ? $uiText('Run reopened.', 'Run dibuka kembali.') : WRITE_ERRORS[changed.error]
+		);
 	}
 
 	function copySummary(): void {
 		if (!run) return;
-		void clipboard.copy(runSummaryMarkdown(run, runs.results), 'Copied run summary');
+		void clipboard.copy(
+			runSummaryMarkdown(run, runs.results, $uiText),
+			$uiText('Copied run summary', 'Ringkasan run disalin')
+		);
 	}
 
 	// Single-key shortcuts (design 13.4, FR-111 AC-7).
@@ -202,7 +210,9 @@
 
 {#snippet caseRows()}
 	{#if listed.length === 0}
-		<p class="no-cases" data-testid="run-no-cases">No case with this result.</p>
+		<p class="no-cases" data-testid="run-no-cases">
+			{$uiText('No case with this result.', 'Tidak ada test case dengan hasil ini.')}
+		</p>
 	{:else}
 		<ol>
 			{#each listed as { c, i } (c.number)}
@@ -225,17 +235,23 @@
 {/snippet}
 
 {#if !mounted || runs.status === 'loading'}
-	<p class="muted" data-testid="run-loading">Loading run…</p>
+	<p class="muted" data-testid="run-loading">{$uiText('Loading run…', 'Memuat run…')}</p>
 {:else if runs.status === 'unavailable'}
 	<p class="muted" data-testid="run-unavailable">
-		Test runs need storage, which is unavailable in this tab, for example in a private window.
+		{$uiText(
+			'Test runs need storage, which is unavailable in this tab, for example in a private window.',
+			'Test run memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+		)}
 	</p>
 {:else if !run || !item || !counts}
 	<div data-testid="run-not-found">
-		<PageState title="Run not found">
-			It may have been deleted, or it was created in another browser.
+		<PageState title={$uiText('Run not found', 'Run tidak ditemukan')}>
+			{$uiText(
+				'It may have been deleted, or it was created in another browser.',
+				'Data mungkin sudah dihapus atau dibuat di browser lain.'
+			)}
 			{#snippet action()}
-				<a href={resolve('/runs')}>Back to test runs</a>
+				<a href={resolve('/runs')}>{$uiText('Back to test runs', 'Kembali ke Test Runs')}</a>
 			{/snippet}
 		</PageState>
 	</div>
@@ -248,7 +264,9 @@
 			</h1>
 			{#if run.release || environmentLine}
 				<div class="run-meta">
-					{#if run.release}<span>Release <span class="mono">{run.release}</span></span>{/if}
+					{#if run.release}<span
+							>{$uiText('Release', 'Rilis')} <span class="mono">{run.release}</span></span
+						>{/if}
 					{#if environmentLine}
 						<details data-testid="run-environment">
 							<summary>Environment: {environmentLine}</summary>
@@ -259,30 +277,30 @@
 			{/if}
 			<div class="progress-line">
 				<span class="bar"><ResultsBar {counts} /></span>
-				<span data-testid="run-counts">{countsInWords(counts)}</span>
+				<span data-testid="run-counts">{countsInWords(counts, $uiText)}</span>
 			</div>
 		</div>
 		<div class="header-actions">
 			<Button variant="ghost" onclick={() => (shortcutsOpen = true)} data-testid="run-shortcuts">
-				Keyboard shortcuts
+				{$uiText('Keyboard shortcuts', 'Pintasan keyboard')}
 			</Button>
 			<Button onclick={copySummary} data-testid="run-copy-summary">
-				<Icon name="copy" />Copy summary
+				<Icon name="copy" />{$uiText('Copy summary', 'Salin ringkasan')}
 			</Button>
 			{#if completed}
 				<Button onclick={reopen} loading={changingStatus} data-testid="run-reopen"
-					>Reopen run</Button
+					>{$uiText('Reopen run', 'Buka kembali run')}</Button
 				>
 			{:else}
 				<Button onclick={() => (completeOpen = true)} data-testid="run-complete">
-					Complete run
+					{$uiText('Complete run', 'Selesaikan run')}
 				</Button>
 			{/if}
 		</div>
 	</header>
 
 	<div class="panes">
-		<nav class="case-list" aria-label="Cases in this run">
+		<nav class="case-list" aria-label={$uiText('Cases in this run', 'Test case dalam run ini')}>
 			<details
 				open={wide.current || listOpen}
 				ontoggle={(e) => {
@@ -291,11 +309,14 @@
 				}}
 			>
 				<summary data-testid="run-case-list-toggle">
-					Case {index + 1} of {run.cases.length} · show all
+					{$uiText('Case {1} of {2} · show all', 'Case {1} dari {2} · tampilkan semua', [
+						index + 1,
+						run.cases.length
+					])}
 				</summary>
 				<div class="list-body">
 					<label class="filter">
-						<span class="label">Show</span>
+						<span class="label">{$uiText('Show', 'Tampilkan')}</span>
 						<Select
 							options={CASE_LIST_FILTERS}
 							bind:value={listFilter}
@@ -319,7 +340,7 @@
 					</div>
 					<div class="case-nav">
 						<span class="subtle" data-testid="run-case-position">
-							Case {index + 1} of {run.cases.length}
+							{$uiText('Case {1} of {2}', 'Case {1} dari {2}', [index + 1, run.cases.length])}
 						</span>
 						<Button
 							size="sm"
@@ -327,7 +348,7 @@
 							onclick={() => goTo(index - 1)}
 							data-testid="run-previous"
 						>
-							<Icon name="chevron-left" />Previous
+							<Icon name="chevron-left" />{$uiText('Previous', 'Sebelumnya')}
 						</Button>
 						<Button
 							size="sm"
@@ -335,14 +356,14 @@
 							onclick={() => goTo(index + 1)}
 							data-testid="run-next"
 						>
-							Next<Icon name="chevron-right" />
+							{$uiText('Next', 'Berikutnya')}<Icon name="chevron-right" />
 						</Button>
 					</div>
 				</div>
 
 				{#if item.preconditions.trim()}
 					<div class="block">
-						<h3>Preconditions</h3>
+						<h3>{$uiText('Preconditions', 'Prasyarat')}</h3>
 						<p data-testid="run-preconditions">{item.preconditions}</p>
 					</div>
 				{/if}
@@ -350,12 +371,14 @@
 				{#if item.steps.length > 0}
 					<div class="block">
 						<table class="steps">
-							<caption class="visually-hidden">Steps for {formatKey(item.number)}</caption>
+							<caption class="visually-hidden"
+								>{$uiText('Steps for {1}', 'Langkah untuk {1}', [formatKey(item.number)])}</caption
+							>
 							<thead>
 								<tr>
 									<th scope="col">#</th>
-									<th scope="col">Action</th>
-									<th scope="col">Expected result</th>
+									<th scope="col">{$uiText('Action', 'Tindakan')}</th>
+									<th scope="col">{$uiText('Expected result', 'Hasil yang diharapkan')}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -368,7 +391,7 @@
 										<td>{step.action}</td>
 										<td>
 											{#if step.expected.trim()}{step.expected}{:else}<span class="subtle"
-													>None</span
+													>{$uiText('None', 'Tidak ada')}</span
 												>{/if}
 										</td>
 									</tr>
@@ -380,7 +403,7 @@
 
 				{#if item.expected.trim()}
 					<div class="block">
-						<h3>Expected result</h3>
+						<h3>{$uiText('Expected result', 'Hasil yang diharapkan')}</h3>
 						<p data-testid="run-expected">{item.expected}</p>
 					</div>
 				{/if}
@@ -409,40 +432,52 @@
 		source={{
 			title: reportTitle(formatKey(item.number)),
 			noun: 'result',
-			build: () => (result?.status === 'fail' ? buildBugReport(run, item, result) : null)
+			build: () => (result?.status === 'fail' ? buildBugReport(run, item, result, $uiText) : null)
 		}}
 		shots={shots.itemsOf(run.id, item.number)}
 		preparing={!shots.isOpen(run.id, item.number)}
 	/>
 {/if}
 
-<Dialog bind:open={completeOpen} title="Complete this run?">
+<Dialog bind:open={completeOpen} title={$uiText('Complete this run?', 'Selesaikan run ini?')}>
 	<p data-testid="run-complete-body">{counts ? completeBody(counts.untested) : ''}</p>
 	{#snippet actions()}
-		<Button autofocus onclick={() => (completeOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (completeOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			variant="primary"
 			loading={changingStatus}
 			onclick={complete}
 			data-testid="run-confirm-complete"
 		>
-			Complete run
+			{$uiText('Complete run', 'Selesaikan run')}
 		</Button>
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={shortcutsOpen} title="Keyboard shortcuts">
-	<p>They work when focus is not in a text field, a list, or a dialog.</p>
+<Dialog bind:open={shortcutsOpen} title={$uiText('Keyboard shortcuts', 'Pintasan keyboard')}>
+	<p>
+		{$uiText(
+			'They work when focus is not in a text field, a list, or a dialog.',
+			'Pintasan berfungsi saat fokus berada di luar kolom teks, daftar, atau dialog.'
+		)}
+	</p>
 	<dl class="shortcuts" data-testid="run-shortcut-list">
 		<dt><kbd>P</kbd><kbd>F</kbd><kbd>B</kbd></dt>
-		<dd>Mark the case Pass, Fail, or Blocked</dd>
+		<dd>
+			{$uiText(
+				'Mark the case Pass, Fail, or Blocked',
+				'Tandai test case sebagai Pass, Fail, atau Blocked'
+			)}
+		</dd>
 		<dt><kbd>J</kbd><kbd>K</kbd></dt>
-		<dd>Next case, previous case</dd>
+		<dd>{$uiText('Next case, previous case', 'Test case berikutnya atau sebelumnya')}</dd>
 		<dt><kbd>?</kbd></dt>
-		<dd>Show this list</dd>
+		<dd>{$uiText('Show this list', 'Tampilkan daftar ini')}</dd>
 	</dl>
 	{#snippet actions()}
-		<Button variant="primary" autofocus onclick={() => (shortcutsOpen = false)}>Close</Button>
+		<Button variant="primary" autofocus onclick={() => (shortcutsOpen = false)}
+			>{$uiText('Close', 'Tutup')}</Button
+		>
 	{/snippet}
 </Dialog>
 

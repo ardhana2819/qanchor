@@ -1,3 +1,4 @@
+import type { UiLanguage } from '#lib/core/i18n/language.ts';
 import type { AddressRow, GenerateOptions } from '#lib/core/chains/catalog.ts';
 import type { DummyRow } from '#lib/core/dummy/rows.ts';
 import type { Settings } from '#lib/core/dummy/settings.ts';
@@ -20,7 +21,7 @@ export type AddressJobResponse =
 export interface DummyJobRequest {
 	type: 'generate';
 	id: number;
-	payload: { settings: Settings; seed: string };
+	payload: { settings: Settings; seed: string; language?: UiLanguage };
 }
 
 export type DummyJobResponse =

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT_ERROR, parseCount, targetFor, visibleAddress } from './form.ts';
+import { countErrorMessage, parseCount, targetFor, visibleAddress } from './form.ts';
 
 describe('parseCount (FR-010 AC-3)', () => {
 	it.each([
@@ -17,7 +17,7 @@ describe('parseCount (FR-010 AC-3)', () => {
 	});
 
 	it('states the allowed range', () => {
-		expect(COUNT_ERROR).toBe('Enter a whole number from 1 to 500.');
+		expect(countErrorMessage()).toBe('Enter a whole number from 1 to 500.');
 	});
 });
 

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { priorityLabel } from '#lib/core/qa/label-copy.ts';
+	import { uiLanguage } from '#lib/state/language.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -28,7 +31,6 @@
 		deleteBody,
 		deletedText,
 		duplicatedText,
-		PRIORITY_LABELS,
 		SAVE_ERRORS,
 		visibleTags
 	} from './present.ts';
@@ -104,24 +106,29 @@
 		return query === '' ? resolve('/runs/new') : resolve(`/runs/new?${query}`);
 	}
 
-	const columns: Column<TestCase>[] = [
-		{ key: 'key', label: 'Key', value: (c) => formatKey(c.number), mono: true },
-		{ key: 'title', label: 'Title', value: (c) => c.title, cell: titleCell },
+	const columns: Column<TestCase>[] = $derived([
+		{ key: 'key', label: $uiText('Key', 'ID'), value: (c) => formatKey(c.number), mono: true },
+		{ key: 'title', label: $uiText('Title', 'Judul'), value: (c) => c.title, cell: titleCell },
 		{
 			key: 'priority',
-			label: 'Priority',
-			value: (c) => PRIORITY_LABELS[c.priority],
+			label: $uiText('Priority', 'Prioritas'),
+			value: (c) => priorityLabel(c.priority, $uiText),
 			cell: priorityCell
 		},
-		{ key: 'tags', label: 'Tags', value: (c) => c.tags.join(', '), cell: tagsCell },
-		{ key: 'steps', label: 'Steps', value: (c) => String(c.steps.length), numeric: true },
+		{ key: 'tags', label: $uiText('Tags', 'Tag'), value: (c) => c.tags.join(', '), cell: tagsCell },
+		{
+			key: 'steps',
+			label: $uiText('Steps', 'Langkah'),
+			value: (c) => String(c.steps.length),
+			numeric: true
+		},
 		{
 			key: 'updated',
-			label: 'Updated',
-			value: (c) => relativeTime(c.updatedAt, now),
+			label: $uiText('Updated', 'Diperbarui'),
+			value: (c) => relativeTime(c.updatedAt, now, $uiLanguage),
 			cell: updatedCell
 		}
-	];
+	]);
 </script>
 
 {#snippet titleCell(item: TestCase)}
@@ -138,7 +145,8 @@
 		{#each shown as tag (tag)}<TagChip {tag} />{/each}
 		{#if more > 0}
 			<span class="more"
-				><span aria-hidden="true">+{more}</span><span class="visually-hidden">and {more} more</span
+				><span aria-hidden="true">+{more}</span><span class="visually-hidden"
+					>{$uiText('and {1} more', 'dan {1} lainnya', [more])}</span
 				></span
 			>
 		{/if}
@@ -148,29 +156,38 @@
 {#snippet updatedCell(item: TestCase)}
 	<time
 		datetime={new Date(item.updatedAt).toISOString()}
-		title={fullDateTime(item.updatedAt)}
-		class="updated">{relativeTime(item.updatedAt, now)}</time
+		title={fullDateTime(item.updatedAt, $uiLanguage)}
+		class="updated">{relativeTime(item.updatedAt, now, $uiLanguage)}</time
 	>
 {/snippet}
 
 {#if status === 'loading'}
-	<p class="muted" data-testid="cases-loading">Loading test cases…</p>
+	<p class="muted" data-testid="cases-loading">
+		{$uiText('Loading test cases…', 'Memuat test case…')}
+	</p>
 {:else if status === 'unavailable'}
 	<div data-testid="cases-unavailable">
-		<Callout variant="warning" title="Storage unavailable">
-			Test cases need storage, which is unavailable in this tab, for example in a private window.
-			Nothing can be saved here.
+		<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+			{$uiText(
+				'Test cases need storage, which is unavailable in this tab, for example in a private window. Nothing can be saved here.',
+				'Test case memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat. Perubahan tidak bisa disimpan di sini.'
+			)}
 		</Callout>
 	</div>
 {:else if testCases.list.length === 0}
 	<div data-testid="cases-empty">
 		<EmptyState>
-			No test cases yet. Write one, or create them from a checklist.
+			{$uiText(
+				'No test cases yet. Write one, or create them from a checklist.',
+				'Belum ada test case. Buat sendiri atau gunakan checklist.'
+			)}
 			{#snippet action()}
 				<span class="empty-actions">
-					<Button variant="primary" href={resolve('/cases/new')}>New test case</Button>
+					<Button variant="primary" href={resolve('/cases/new')}
+						>{$uiText('New test case', 'Test case baru')}</Button
+					>
 					<Button href={resolve('/checklists')} data-testid="cases-empty-checklists">
-						Checklists
+						{$uiText('Checklists', 'Checklist')}
 					</Button>
 				</span>
 			{/snippet}
@@ -182,7 +199,7 @@
 		bind:filter
 		cases={testCases.list}
 		href={(query) => (query === '' ? resolve('/cases') : resolve(`/cases?${query}`))}
-		label="Filter test cases"
+		label={$uiText('Filter test cases', 'Filter test case')}
 		testId="cases"
 	/>
 
@@ -193,7 +210,7 @@
 		{#if matches.length > 0}
 			<!-- Opens New run with the same filter (design 13.3 P2-01). -->
 			<Button size="sm" href={newRunHref(filter)} data-testid="cases-new-run">
-				New run with these
+				{$uiText('New run with these', 'Buat run dari hasil ini')}
 			</Button>
 		{/if}
 	</div>
@@ -201,7 +218,10 @@
 	{#if matches.length === 0}
 		<div data-testid="cases-no-match">
 			<EmptyState>
-				No test case matches these filters.
+				{$uiText(
+					'No test case matches these filters.',
+					'Tidak ada test case yang cocok dengan filter.'
+				)}
 				{#snippet action()}
 					<Button
 						variant="ghost"
@@ -209,7 +229,7 @@
 						onclick={() => filterBar?.clear()}
 						data-testid="cases-clear-filters"
 					>
-						Clear filters
+						{$uiText('Clear filters', 'Hapus semua filter')}
 					</Button>
 				{/snippet}
 			</EmptyState>
@@ -217,7 +237,7 @@
 	{:else}
 		<div class="table">
 			<DataTable
-				caption="Test cases"
+				caption={$uiText('Test cases', 'Test Cases')}
 				{columns}
 				rows={testCases.list}
 				rowKey={(c) => c.id}
@@ -228,10 +248,14 @@
 				{#snippet actions(item)}
 					<span class="actions">
 						<Button size="sm" onclick={() => duplicate(item)} data-testid="cases-duplicate">
-							Duplicate<span class="visually-hidden"> {formatKey(item.number)}</span>
+							{$uiText('Duplicate', 'Duplikat')}<span class="visually-hidden">
+								{formatKey(item.number)}</span
+							>
 						</Button>
 						<Button size="sm" onclick={() => confirmDelete(item)} data-testid="cases-delete">
-							Delete<span class="visually-hidden"> {formatKey(item.number)}</span>
+							{$uiText('Delete', 'Hapus')}<span class="visually-hidden">
+								{formatKey(item.number)}</span
+							>
 						</Button>
 					</span>
 				{/snippet}
@@ -242,7 +266,7 @@
 
 <Dialog
 	bind:open={deleteOpen}
-	title={deleting ? `Delete ${formatKey(deleting.number)}?` : ''}
+	title={deleting ? $uiText('Delete {1}?', 'Hapus {1}?', [formatKey(deleting.number)]) : ''}
 	destructive
 >
 	<p data-testid="cases-delete-runs">
@@ -250,9 +274,9 @@
 	</p>
 	{#snippet actions()}
 		<!-- Cancel comes first and takes focus: deleting cannot be undone. -->
-		<Button autofocus onclick={() => (deleteOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (deleteOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button variant="danger" loading={removing} onclick={remove} data-testid="cases-confirm-delete">
-			Delete
+			{$uiText('Delete', 'Hapus')}
 		</Button>
 	{/snippet}
 </Dialog>

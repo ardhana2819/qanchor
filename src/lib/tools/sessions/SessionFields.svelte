@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { distinctReleases } from '#lib/core/qa/run.ts';
 	import { TIMEBOX_MAX, TIMEBOX_MIN, type SessionField } from '#lib/core/qa/validation.ts';
@@ -45,7 +46,10 @@
 	<div data-field="charter" class="wide">
 		<Field
 			label="Charter"
-			hint="What to explore, with what, to find what."
+			hint={$uiText(
+				'What to explore, with what, to find what.',
+				'Apa yang akan dieksplorasi, dengan alat apa, dan temuan apa yang dicari.'
+			)}
 			error={errors.get('charter')}
 		>
 			{#snippet children(control)}
@@ -66,8 +70,8 @@
 			{#if form.choice === 'custom'}
 				<div data-field="timebox" class="minutes">
 					<Field
-						label="Minutes"
-						hint="From {TIMEBOX_MIN} to {TIMEBOX_MAX}."
+						label={$uiText('Minutes', 'Menit')}
+						hint={$uiText('From {1} to {2}.', 'Dari {1} sampai {2}.', [TIMEBOX_MIN, TIMEBOX_MAX])}
 						error={errors.get('timebox')}
 					>
 						{#snippet children(control)}
@@ -85,8 +89,11 @@
 	</div>
 	<div data-field="release">
 		<Field
-			label="Release (optional)"
-			hint="Sessions and runs with the same release are grouped, whatever the letter case."
+			label={$uiText('Release (optional)', 'Rilis (opsional)')}
+			hint={$uiText(
+				'Sessions and runs with the same release are grouped, whatever the letter case.',
+				'Sesi dan run dengan rilis yang sama dikelompokkan bersama, meski huruf besar atau kecilnya berbeda.'
+			)}
 			error={errors.get('release')}
 		>
 			{#snippet children(control)}
@@ -104,8 +111,11 @@
 	</div>
 	<div data-field="environment">
 		<Field
-			label="Environment (optional)"
-			hint="Build, device, OS, browser, network."
+			label={$uiText('Environment (optional)', 'Environment (opsional)')}
+			hint={$uiText(
+				'Build, device, OS, browser, network.',
+				'Build, perangkat, OS, browser, dan jaringan.'
+			)}
 			error={errors.get('environment')}
 		>
 			{#snippet children(control)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { ScreenshotError } from '#lib/core/qa/screenshots.ts';
@@ -75,7 +76,7 @@
 			notify.showToast(WRITE_ERRORS[removed.error]);
 			return;
 		}
-		notify.announce('Screenshot removed.');
+		notify.announce($uiText('Screenshot removed.', 'Screenshot dihapus.'));
 		// Its thumbnail is gone, so focus goes to the first control left in the area.
 		await tick();
 		wrapper?.querySelector<HTMLElement>('[data-testid="screenshot-area"] button')?.focus();
@@ -83,7 +84,7 @@
 </script>
 
 {#snippet settingsLink()}
-	<a href={resolve('/settings')}>Open Settings</a>
+	<a href={resolve('/settings')}>{$uiText('Open Settings', 'Buka Pengaturan')}</a>
 {/snippet}
 
 {#if !readonly || items.length > 0}
@@ -118,13 +119,22 @@
 {/if}
 
 {#if !readonly}
-	<Dialog bind:open={removeOpen} title="Remove this screenshot?" destructive>
-		<p>The image is deleted from this finding. This cannot be undone.</p>
+	<Dialog
+		bind:open={removeOpen}
+		title={$uiText('Remove this screenshot?', 'Hapus screenshot ini?')}
+		destructive
+	>
+		<p>
+			{$uiText(
+				'The image is deleted from this finding. This cannot be undone.',
+				'Gambar akan dihapus dari temuan ini secara permanen.'
+			)}
+		</p>
 		{#snippet actions()}
 			<!-- Cancel comes first and takes focus: removing cannot be undone. -->
-			<Button autofocus onclick={() => (removeOpen = false)}>Cancel</Button>
+			<Button autofocus onclick={() => (removeOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 			<Button variant="danger" onclick={remove} data-testid="finding-remove-screenshot"
-				>Remove</Button
+				>{$uiText('Remove', 'Hapus')}</Button
 			>
 		{/snippet}
 	</Dialog>

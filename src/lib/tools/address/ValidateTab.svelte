@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
@@ -26,29 +27,45 @@
 	// Changes whenever the verdict does, so the panel fades in again (design 2.4).
 	const key = $derived(JSON.stringify([main, cleaned, check?.issues]));
 
-	const BADGE = {
+	const BADGE = $derived({
 		valid: { variant: 'success', text: 'Valid' },
 		risky: { variant: 'warning', text: 'Risky' },
-		invalid: { variant: 'danger', text: 'Invalid' }
-	} as const;
+		invalid: { variant: 'danger', text: $uiText('Invalid', 'Tidak valid') }
+	} as const);
 </script>
 
 <div class="validate">
-	<Field label="Address" hint="Paste one address. It is checked in this browser only.">
+	<Field
+		label={$uiText('Address', 'Alamat')}
+		hint={$uiText(
+			'Paste one address. It is checked in this browser only.',
+			'Tempel satu alamat. Pemeriksaan dilakukan di browser ini.'
+		)}
+	>
 		{#snippet children(control)}
 			<TextInput {...control} mono data-testid="address-validate-input" bind:value={text} />
 		{/snippet}
 	</Field>
 
 	<!-- role="status" is a polite live region: the verdict is read when typing pauses. -->
-	<div class="verdict" role="status" aria-label="Verdict" data-testid="address-verdict">
+	<div
+		class="verdict"
+		role="status"
+		aria-label={$uiText('Verdict', 'Hasil validasi')}
+		data-testid="address-verdict"
+	>
 		{#if check && main}
 			{#key key}
 				<div class="panel {check.issues.length > 0 ? 'invalid' : main.tone}">
 					{#if check.issues.length > 0}
 						<p class="headline">
-							<Badge variant="danger">Invalid</Badge>
-							<span>The input has characters that are not part of an address.</span>
+							<Badge variant="danger">{$uiText('Invalid', 'Tidak valid')}</Badge>
+							<span
+								>{$uiText(
+									'The input has characters that are not part of an address.',
+									'Input berisi karakter yang bukan bagian dari alamat.'
+								)}</span
+							>
 						</p>
 						<ul class="details">
 							{#each check.issues as issue, i (i)}
@@ -57,7 +74,7 @@
 						</ul>
 						{#if cleaned && check.cleaned}
 							<div class="cleaned">
-								<p class="label">Without them:</p>
+								<p class="label">{$uiText('Without them:', 'Tanpa karakter itu:')}</p>
 								<p class="headline">
 									<Badge variant={BADGE[cleaned.tone].variant}>{BADGE[cleaned.tone].text}</Badge>
 									<span>{cleaned.headline}</span>

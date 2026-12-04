@@ -1,3 +1,5 @@
+import type { UiLanguage } from '#lib/core/i18n/language.ts';
+import { localText } from '#lib/state/language.ts';
 import type { DummyRow } from '#lib/core/dummy/rows.ts';
 import type { Settings } from '#lib/core/dummy/settings.ts';
 import type { DummyJobRequest, DummyJobResponse } from '#lib/workers/messages.ts';
@@ -9,7 +11,8 @@ export interface DummyJobs {
 	generate(
 		settings: Settings,
 		seed: string,
-		onProgress: (done: number, total: number) => void
+		onProgress: (done: number, total: number) => void,
+		language?: UiLanguage
 	): Promise<DummyRow[]>;
 	dispose(): void;
 }
@@ -42,7 +45,11 @@ export function createDummyJobs(
 		worker.onerror = (event) => {
 			event.preventDefault();
 			for (const job of pending.values())
-				job.reject(new Error(event.message || 'The worker failed.'));
+				job.reject(
+					new Error(
+						event.message || localText('The worker failed.', 'Gagal memproses data di worker.')
+					)
+				);
 			pending.clear();
 			worker?.terminate();
 			worker = undefined;
@@ -51,9 +58,13 @@ export function createDummyJobs(
 	}
 
 	return {
-		generate(settings, seed, onProgress) {
+		generate(settings, seed, onProgress, language) {
 			const id = ++nextId;
-			const request: DummyJobRequest = { type: 'generate', id, payload: { settings, seed } };
+			const request: DummyJobRequest = {
+				type: 'generate',
+				id,
+				payload: { settings, seed, language }
+			};
 			return new Promise((resolve, reject) => {
 				pending.set(id, { resolve, reject, onProgress });
 				connect().postMessage(request);
@@ -62,7 +73,8 @@ export function createDummyJobs(
 		dispose() {
 			worker?.terminate();
 			worker = undefined;
-			for (const job of pending.values()) job.reject(new Error('Cancelled.'));
+			for (const job of pending.values())
+				job.reject(new Error(localText('Cancelled.', 'Dibatalkan.')));
 			pending.clear();
 		}
 	};

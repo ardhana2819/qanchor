@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { networkById } from '#lib/config/networks.ts';
 	import { CHAIN_NAMES } from '#lib/core/chains/catalog.ts';
@@ -82,7 +83,11 @@
 		const removed = await wallets.remove(deleting.id);
 		removing = false;
 		deleteOpen = false;
-		notify.showToast(removed.ok ? `Deleted "${deleting.label}"` : WRITE_ERRORS[removed.error]);
+		notify.showToast(
+			removed.ok
+				? $uiText('Deleted "{1}"', '"{1}" dihapus', [deleting.label])
+				: WRITE_ERRORS[removed.error]
+		);
 	}
 
 	/** The balance as plain text, for the table's text form of the cell. */
@@ -92,13 +97,23 @@
 		return network && value ? amount(value.amount, network).display : '';
 	}
 
-	const columns: Column<Wallet>[] = [
+	const columns: Column<Wallet>[] = $derived([
 		{ key: 'label', label: 'Label', value: (w) => w.label, cell: labelCell },
-		{ key: 'chain', label: 'Chain', value: (w) => CHAIN_NAMES[w.chain] },
-		{ key: 'network', label: 'Network', value: (w) => networkName(w.networkId) },
-		{ key: 'address', label: 'Address', value: (w) => w.address, mono: true, cell: addressCell },
-		{ key: 'balance', label: 'Balance', value: balanceText, cell: balanceCell }
-	];
+		{ key: 'chain', label: $uiText('Chain', 'Jaringan'), value: (w) => CHAIN_NAMES[w.chain] },
+		{
+			key: 'network',
+			label: $uiText('Network', 'Jaringan'),
+			value: (w) => networkName(w.networkId)
+		},
+		{
+			key: 'address',
+			label: $uiText('Address', 'Alamat'),
+			value: (w) => w.address,
+			mono: true,
+			cell: addressCell
+		},
+		{ key: 'balance', label: $uiText('Balance', 'Saldo'), value: balanceText, cell: balanceCell }
+	]);
 </script>
 
 {#snippet balanceCell(wallet: Wallet)}
@@ -106,21 +121,23 @@
 	{@const state = balances.get(wallet.networkId, wallet.address)}
 	<span class="balance" aria-live="polite" data-testid="wallets-balance">
 		{#if !network}
-			<span class="muted">No endpoint for this network</span>
+			<span class="muted"
+				>{$uiText('No endpoint for this network', 'Tidak ada endpoint untuk jaringan ini')}</span
+			>
 		{:else}
 			{#if state.value}
 				<span class="amount">{amount(state.value.amount, network).display}</span>
 				<span class="fetched">
-					{#if state.error}<Badge variant="warning">stale</Badge>{/if}
+					{#if state.error}<Badge variant="warning">{$uiText('stale', 'data lama')}</Badge>{/if}
 					<time datetime={new Date(state.value.fetchedAt).toISOString()}
-						>fetched {clockTime(state.value.fetchedAt)}</time
+						>{$uiText('fetched {1}', 'diperbarui {1}', [clockTime(state.value.fetchedAt)])}</time
 					>
 				</span>
 			{:else if !state.refreshing && !state.error}
-				<span class="muted">Not fetched</span>
+				<span class="muted">{$uiText('Not fetched', 'Belum diambil')}</span>
 			{/if}
 			{#if state.refreshing}
-				<span class="muted">Refreshing…</span>
+				<span class="muted">{$uiText('Refreshing…', 'Memperbarui…')}</span>
 			{:else if state.error}
 				<span
 					class="error"
@@ -153,7 +170,7 @@
 <div class="toolbar">
 	<span class="count" aria-live="polite" data-testid="wallets-count">
 		{#if wallets.status === 'ready' && wallets.list.length > 0}
-			{wallets.list.length} {wallets.list.length === 1 ? 'wallet' : 'wallets'}
+			{wallets.list.length} {wallets.list.length === 1 ? 'wallet' : $uiText('wallets', 'wallet')}
 		{/if}
 	</span>
 	<Button
@@ -162,24 +179,31 @@
 		disabled={wallets.status !== 'ready'}
 		data-testid="wallets-add"
 	>
-		Add wallet
+		{$uiText('Add wallet', 'Tambah wallet')}
 	</Button>
 </div>
 
 {#if wallets.status === 'loading'}
-	<p class="muted" data-testid="wallets-loading">Loading wallets…</p>
+	<p class="muted" data-testid="wallets-loading">{$uiText('Loading wallets…', 'Memuat wallet…')}</p>
 {:else if wallets.status === 'unavailable'}
-	<Callout variant="warning" title="Storage unavailable">
-		Saving wallets needs browser storage, which is unavailable in this tab, for example in a private
-		window.
+	<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+		{$uiText(
+			'Saving wallets needs browser storage, which is unavailable in this tab, for example in a private window.',
+			'Menyimpan wallet memerlukan penyimpanan browser yang tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+		)}
 	</Callout>
 {:else if wallets.list.length === 0}
 	<div data-testid="wallets-empty">
-		<EmptyState>No wallets yet. Add a testnet address to keep it at hand.</EmptyState>
+		<EmptyState
+			>{$uiText(
+				'No wallets yet. Add a testnet address to keep it at hand.',
+				'Belum ada wallet. Tambahkan alamat testnet agar mudah digunakan kembali.'
+			)}</EmptyState
+		>
 	</div>
 {:else}
 	<DataTable
-		caption="Testnet wallets"
+		caption={$uiText('Testnet wallets', 'Wallet testnet')}
 		{columns}
 		rows={wallets.list}
 		rowKey={(w) => w.id}
@@ -195,16 +219,22 @@
 						aria-disabled={state.refreshing || undefined}
 						data-testid="wallets-refresh"
 					>
-						{state.error ? 'Retry' : 'Refresh'}
-						<span class="visually-hidden">balance of {wallet.label}</span>
+						{state.error ? $uiText('Retry', 'Coba lagi') : $uiText('Refresh', 'Perbarui')}
+						<span class="visually-hidden"
+							>{$uiText('balance of {1}', 'saldo {1}', [wallet.label])}</span
+						>
 					</Button>
 				{/if}
-				<CopyButton label="Copy address of {wallet.label}" value={wallet.address} size="sm" />
+				<CopyButton
+					label={$uiText('Copy address of {1}', 'Salin alamat {1}', [wallet.label])}
+					value={wallet.address}
+					size="sm"
+				/>
 				<Button size="sm" onclick={() => edit(wallet)} data-testid="wallets-edit">
 					Edit<span class="visually-hidden"> {wallet.label}</span>
 				</Button>
 				<Button size="sm" onclick={() => confirmDelete(wallet)} data-testid="wallets-delete">
-					Delete<span class="visually-hidden"> {wallet.label}</span>
+					{$uiText('Delete', 'Hapus')}<span class="visually-hidden"> {wallet.label}</span>
 				</Button>
 			</span>
 		{/snippet}
@@ -215,21 +245,27 @@
 
 <FaucetDialog bind:open={faucetOpen} networkId={faucetNetwork} />
 
-<Dialog bind:open={deleteOpen} title={`Delete "${deleting?.label ?? ''}"?`} destructive>
+<Dialog
+	bind:open={deleteOpen}
+	title={$uiText('Delete "{1}"?', 'Hapus "{1}"?', [deleting?.label ?? ''])}
+	destructive
+>
 	<p>
-		The entry is removed from this browser. The address itself, and anything sent to it, is not
-		affected.
+		{$uiText(
+			'The entry is removed from this browser. The address itself, and anything sent to it, is not affected.',
+			'Entri dihapus dari browser ini. Alamat dan dana yang dikirim ke alamat tersebut tetap tersedia di jaringan.'
+		)}
 	</p>
 	{#snippet actions()}
 		<!-- Cancel comes first and takes focus: deleting cannot be undone. -->
-		<Button autofocus onclick={() => (deleteOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (deleteOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			variant="danger"
 			loading={removing}
 			onclick={remove}
 			data-testid="wallets-confirm-delete"
 		>
-			Delete
+			{$uiText('Delete', 'Hapus')}
 		</Button>
 	{/snippet}
 </Dialog>

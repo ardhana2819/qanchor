@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { uiLanguage } from '#lib/state/language.ts';
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
@@ -30,52 +32,78 @@
 		void loadReleaseData().then(() => (now = Date.now()));
 	});
 
-	const columns: Column<ReleaseGroup>[] = [
-		{ key: 'release', label: 'Release', value: (g) => g.name, cell: releaseCell },
-		{ key: 'runs', label: 'Runs', value: (g) => `${g.runs.length}`, numeric: true },
-		{ key: 'sessions', label: 'Sessions', value: (g) => `${g.sessions.length}`, numeric: true },
-		{ key: 'rate', label: 'Pass rate', value: rateOf, numeric: true },
+	const columns: Column<ReleaseGroup>[] = $derived([
+		{
+			key: 'release',
+			label: $uiText('Release', 'Rilis'),
+			value: (g) => g.name,
+			cell: releaseCell
+		},
+		{
+			key: 'runs',
+			label: $uiText('Runs', 'Run'),
+			value: (g) => `${g.runs.length}`,
+			numeric: true
+		},
+		{
+			key: 'sessions',
+			label: $uiText('Sessions', 'Sesi'),
+			value: (g) => `${g.sessions.length}`,
+			numeric: true
+		},
+		{ key: 'rate', label: $uiText('Pass rate', 'Tingkat kelulusan'), value: rateOf, numeric: true },
 		{
 			key: 'activity',
-			label: 'Last activity',
-			value: (g) => relativeTime(g.lastActivity, now),
+			label: $uiText('Last activity', 'Aktivitas terakhir'),
+			value: (g) => relativeTime(g.lastActivity, now, $uiLanguage),
 			cell: activityCell
 		}
-	];
+	]);
 </script>
 
 {#snippet releaseCell(group: ReleaseGroup)}
-	<a class="release" href={resolve(`/releases/view?${releaseQuery(group)}`)}>{group.name}</a>
+	<a class="release" href={resolve(`/releases/view?${releaseQuery(group)}`)}
+		>{group.key ? group.name : $uiText('No release', 'Tanpa rilis')}</a
+	>
 {/snippet}
 
 {#snippet activityCell(group: ReleaseGroup)}
 	<time
 		datetime={new Date(group.lastActivity).toISOString()}
-		title={fullDateTime(group.lastActivity)}
-		class="activity">{relativeTime(group.lastActivity, now)}</time
+		title={fullDateTime(group.lastActivity, $uiLanguage)}
+		class="activity">{relativeTime(group.lastActivity, now, $uiLanguage)}</time
 	>
 {/snippet}
 
 {#if status === 'loading'}
-	<p class="muted" data-testid="releases-loading">Loading releases…</p>
+	<p class="muted" data-testid="releases-loading">
+		{$uiText('Loading releases…', 'Memuat rilis…')}
+	</p>
 {:else if status === 'unavailable'}
 	<div data-testid="releases-unavailable">
-		<Callout variant="warning" title="Storage unavailable">
-			Releases are built from your runs and sessions, which need storage. Storage is unavailable in
-			this tab, for example in a private window.
+		<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+			{$uiText(
+				'Releases are built from your runs and sessions, which need storage. Storage is unavailable in this tab, for example in a private window.',
+				'Rilis dihimpun dari run dan sesi yang memerlukan penyimpanan. Penyimpanan tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+			)}
 		</Callout>
 	</div>
 {:else if groups.length === 0}
 	<div data-testid="releases-empty">
-		<EmptyState>No releases yet. Add a release to a run or a session to see it here.</EmptyState>
+		<EmptyState
+			>{$uiText(
+				'No releases yet. Add a release to a run or a session to see it here.',
+				'Belum ada rilis. Tambahkan rilis ke run atau sesi untuk melihatnya di sini.'
+			)}</EmptyState
+		>
 	</div>
 {:else}
 	<p class="count" data-testid="releases-count">
 		{groups.length.toLocaleString('en')}
-		{groups.length === 1 ? 'release' : 'releases'}
+		{groups.length === 1 ? $uiText('release', 'rilis') : $uiText('releases', 'rilis')}
 	</p>
 	<DataTable
-		caption="Releases"
+		caption={$uiText('Releases', 'Rilis')}
 		{columns}
 		rows={groups}
 		rowKey={(g) => g.key}

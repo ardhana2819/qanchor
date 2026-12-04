@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import DummyData from '#lib/tools/dummy/DummyData.svelte';
 </script>
 
@@ -9,8 +10,10 @@
 <header class="page-header">
 	<h1>Dummy data</h1>
 	<p>
-		Fake Indonesian identities for filling forms and seeding databases. The same seed always gives
-		the same rows.
+		{$uiText(
+			'Fake Indonesian identities for filling forms and seeding databases. The same seed always gives the same rows.',
+			'Identitas Indonesia fiktif untuk mengisi formulir dan membuat data awal di database. Seed yang sama selalu menghasilkan baris yang sama.'
+		)}
 	</p>
 </header>
 

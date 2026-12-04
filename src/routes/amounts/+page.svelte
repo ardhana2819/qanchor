@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import AmountCases from '#lib/tools/amounts/AmountCases.svelte';
 </script>
 
 <svelte:head>
-	<title>Amount edge cases · QAnchor</title>
+	<title>{$uiText('Amount edge cases · QAnchor', 'Nominal edge case · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
-	<h1>Amount edge cases</h1>
-	<p>Boundary and format inputs for an amount field, computed exactly from the token's decimals.</p>
+	<h1>{$uiText('Amount edge cases', 'Nominal edge case')}</h1>
+	<p>
+		{$uiText(
+			"Boundary and format inputs for an amount field, computed exactly from the token's decimals.",
+			'Input batas dan variasi format nominal, dihitung secara presisi dari jumlah desimal token.'
+		)}
+	</p>
 </header>
 
 <AmountCases />

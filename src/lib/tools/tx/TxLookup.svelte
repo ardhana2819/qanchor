@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { explorerTxUrl, NETWORKS, networkById, type Network } from '#lib/config/networks.ts';
 	import { parseTxHash, TX_HASH_FORMAT } from '#lib/core/tx/hash.ts';
@@ -87,7 +88,9 @@
 		if (!parsedHash.ok) {
 			// Checked before any request (FR-040 AC-4).
 			hashError =
-				parsedHash.error === 'empty' ? 'Paste a transaction hash.' : TX_HASH_FORMAT[network.chain];
+				parsedHash.error === 'empty'
+					? $uiText('Paste a transaction hash.', 'Tempel hash transaksi.')
+					: TX_HASH_FORMAT[network.chain];
 			return;
 		}
 		void run({ network, hash: parsedHash.value });
@@ -104,9 +107,9 @@
 	);
 </script>
 
-<FormPanel aria-label="Lookup" onsubmit={submit} novalidate>
+<FormPanel aria-label={$uiText('Lookup', 'Pencarian transaksi')} onsubmit={submit} novalidate>
 	<div class="grid">
-		<Field label="Network">
+		<Field label={$uiText('Network', 'Jaringan')}>
 			{#snippet children(control)}
 				<Select
 					{...control}
@@ -118,8 +121,11 @@
 			{/snippet}
 		</Field>
 		<Field
-			label="Transaction hash"
-			hint="The network cannot be told from the hash, so pick it first."
+			label={$uiText('Transaction hash', 'Hash transaksi')}
+			hint={$uiText(
+				'The network cannot be told from the hash, so pick it first.',
+				'Hash tidak menunjukkan jaringannya. Pilih jaringan terlebih dahulu.'
+			)}
 			error={hashError}
 		>
 			{#snippet children(control)}
@@ -138,7 +144,7 @@
 
 	{#snippet footer()}
 		<span class="summary" aria-live="polite" data-testid="tx-progress">
-			{#if running}Asking {running.endpoint.host}…{/if}
+			{#if running}{$uiText('Asking {1}…', 'Menghubungi {1}…', [running.endpoint.host])}{/if}
 		</span>
 		<span class="actions">
 			{#if explorerUrl}
@@ -151,12 +157,14 @@
 					rel="noopener noreferrer"
 					data-testid="tx-explorer"
 				>
-					Open in explorer<span class="visually-hidden"> (opens in a new tab)</span>
+					{$uiText('Open in explorer', 'Buka di explorer')}<span class="visually-hidden">
+						{$uiText('(opens in a new tab)', '(dibuka di tab baru)')}</span
+					>
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
 			<Button type="submit" variant="primary" loading={running !== null} data-testid="tx-lookup">
-				{running ? 'Looking up…' : 'Look up'}
+				{running ? $uiText('Looking up…', 'Mencari…') : $uiText('Look up', 'Cari transaksi')}
 			</Button>
 		</span>
 	{/snippet}
@@ -165,15 +173,15 @@
 <!-- Not a labelled region: with aria-labelledby here, an axe scan crashed Playwright's Firefox
 	once the error callout had focus (T-040). The h2 still heads the section. -->
 <section class="output" bind:this={outcomeBox}>
-	<h2 id="results">Result</h2>
+	<h2 id="results">{$uiText('Result', 'Hasil')}</h2>
 	{#if outcome?.kind === 'error' && shown}
 		<div data-testid="tx-error">
-			<Callout variant="danger" title="Lookup failed" role="alert">
+			<Callout variant="danger" title={$uiText('Lookup failed', 'Pencarian gagal')} role="alert">
 				<p>{shown.text}</p>
 				{#if shown.hint}<p>{shown.hint}</p>{/if}
 				{#snippet action()}
 					<Button size="sm" onclick={retry} loading={running !== null} data-testid="tx-retry">
-						Retry
+						{$uiText('Retry', 'Coba lagi')}
 					</Button>
 				{/snippet}
 			</Callout>
@@ -187,7 +195,10 @@
 		/>
 	{:else}
 		<EmptyState>
-			Paste a transaction hash to look it up. Nothing is requested until you submit.
+			{$uiText(
+				'Paste a transaction hash to look it up. Nothing is requested until you submit.',
+				'Tempel hash transaksi untuk mencarinya. Permintaan baru dikirim setelah kamu klik Cari transaksi.'
+			)}
 		</EmptyState>
 	{/if}
 </section>

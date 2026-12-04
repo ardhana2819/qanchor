@@ -1,3 +1,5 @@
+import { findingLabel } from './label-copy.ts';
+import { englishMessages, type Message } from '#lib/core/i18n/messages.ts';
 import { shorten, SUMMARY_MAX, type BugReport } from './report.ts';
 import { escapeInlineMarkdown, firstLine, oneLine } from './summary.ts';
 import {
@@ -47,23 +49,35 @@ export function msUntilNextMinute(session: Session, now: number): number | null 
 }
 
 /** "23 min elapsed · 37 min left", or "65 min elapsed · 5 min over" past the timebox. */
-export function clockText(session: Clock & Pick<Session, 'timeboxMinutes'>, now: number): string {
+export function clockText(
+	session: Clock & Pick<Session, 'timeboxMinutes'>,
+	now: number,
+	localText: Message = englishMessages
+): string {
 	const elapsed = wholeMinutes(elapsedMs(session, now));
 	const left = session.timeboxMinutes - elapsed;
-	return `${elapsed} min elapsed · ${left >= 0 ? `${left} min left` : `${-left} min over`}`;
+	return localText('{1} min elapsed · {2}', '{1} menit berlalu · {2}', [
+		elapsed,
+		left >= 0
+			? localText('{1} min left', '{1} menit tersisa', [left])
+			: localText('{1} min over', 'Lewat {1} menit', [-left])
+	]);
 }
 
 /** A duration in whole minutes: "45 min", "1 h", "1 h 5 min". */
-export function durationText(ms: number): string {
+export function durationText(ms: number, localText: Message = englishMessages): string {
 	const minutes = wholeMinutes(Math.max(0, ms));
 	const hours = Math.floor(minutes / 60);
 	const rest = minutes % 60;
-	if (hours === 0) return `${rest} min`;
-	return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+	if (hours === 0) return localText('{1} min', '{1} menit', [rest]);
+	return rest === 0
+		? localText('{1} h', '{1} jam', [hours])
+		: localText('{1} h {2} min', '{1} jam {2} menit', [hours, rest]);
 }
 
 /** "at 12 min": when a finding was added, in session time (FR-131 AC-1). */
-export const findingTime = (finding: Pick<Finding, 'at'>) => `at ${wholeMinutes(finding.at)} min`;
+export const findingTime = (finding: Pick<Finding, 'at'>, localText: Message = englishMessages) =>
+	localText('at {1} min', 'pada menit ke-{1}', [wholeMinutes(finding.at)]);
 
 /** The clock fields after Pause; unchanged unless running. */
 export function pauseSession(session: Session, now: number): Session {
@@ -104,11 +118,17 @@ export function countFindings(findings: readonly Pick<Finding, 'type'>[]): Findi
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** "3 bugs · 2 questions" with zero counts left out; "No findings" when there are none. */
-export function findingCountsText(counts: FindingCounts): string {
+export function findingCountsText(
+	counts: FindingCounts,
+	localText: Message = englishMessages
+): string {
 	const parts = FINDING_TYPES.filter((type) => counts[type] > 0).map((type) =>
-		plural(counts[type], FINDING_TYPE_LABELS[type].toLowerCase())
+		localText(
+			plural(counts[type], FINDING_TYPE_LABELS[type].toLowerCase()),
+			`${counts[type]} ${findingLabel(type, localText).toLowerCase()}`
+		)
 	);
-	return parts.length > 0 ? parts.join(' · ') : 'No findings';
+	return parts.length > 0 ? parts.join(' · ') : localText('No findings', 'Tidak ada temuan');
 }
 
 /** Findings in time order, then in the order they were stored (FR-131 AC-2). */
@@ -132,24 +152,39 @@ const STATUS_WORDS: Record<Session['status'], string> = {
 export function sessionMarkdown(
 	session: Session,
 	findings: readonly Finding[],
-	now: number
+	now: number,
+	localText: Message = englishMessages
 ): string {
 	const md = (text: string) => escapeInlineMarkdown(oneLine(text));
-	const lines = [`## Session: ${md(session.charter)}`, ''];
-	if (session.release.trim() !== '') lines.push(`- Release: ${md(session.release)}`);
+	const lines = [localText('## Session: {1}', '## Sesi: {1}', [md(session.charter)]), ''];
+	if (session.release.trim() !== '')
+		lines.push(localText('- Release: {1}', '- Rilis: {1}', [md(session.release)]));
 	if (session.environment.trim() !== '') lines.push(`- Environment: ${md(session.environment)}`);
 	lines.push(
-		`- Timebox: ${durationText(session.timeboxMinutes * MINUTE)}`,
-		`- Time: ${durationText(elapsedMs(session, now))} (${STATUS_WORDS[session.status]})`
+		`- Timebox: ${durationText(session.timeboxMinutes * MINUTE, localText)}`,
+		localText('- Time: {1} ({2})', '- Waktu: {1} ({2})', [
+			durationText(elapsedMs(session, now), localText),
+			localText(
+				STATUS_WORDS[session.status],
+				{ running: 'berjalan', paused: 'dijeda', ended: 'selesai' }[session.status]
+			)
+		])
 	);
 
 	const sorted = sortFindings(findings.filter((finding) => finding.sessionId === session.id));
-	if (sorted.length === 0) lines.push('', 'No findings.');
+	if (sorted.length === 0) lines.push('', localText('No findings.', 'Tidak ada temuan.'));
 	for (const type of FINDING_TYPES) {
 		const ofType = sorted.filter((finding) => finding.type === type);
 		if (ofType.length === 0) continue;
-		lines.push('', `### ${FINDING_TYPE_LABELS[type]}s (${ofType.length})`);
-		for (const finding of ofType) lines.push(`- ${findingTime(finding)}: ${md(finding.text)}`);
+		lines.push(
+			'',
+			localText(
+				`### ${FINDING_TYPE_LABELS[type]}s (${ofType.length})`,
+				`### ${findingLabel(type, localText)} (${ofType.length})`
+			)
+		);
+		for (const finding of ofType)
+			lines.push(`- ${findingTime(finding, localText)}: ${md(finding.text)}`);
 	}
 	return `${lines.join('\n')}\n`;
 }
@@ -160,7 +195,11 @@ export function sessionMarkdown(
  * expected result, preconditions, and labels start empty for the tester to fill in. Priority
  * starts at Medium, as a new case does. Notes name the session and the finding's time.
  */
-export function buildFindingReport(session: Session, finding: Finding): BugReport {
+export function buildFindingReport(
+	session: Session,
+	finding: Finding,
+	localText: Message = englishMessages
+): BugReport {
 	const release = session.release.trim();
 	return {
 		summary: shorten(firstLine(finding.text), SUMMARY_MAX),
@@ -171,6 +210,10 @@ export function buildFindingReport(session: Session, finding: Finding): BugRepor
 		steps: '',
 		expected: '',
 		actual: finding.text.trim(),
-		notes: `Session: ${oneLine(session.charter)}${release ? ` (${release})` : ''}, ${findingTime(finding)}.`
+		notes: localText('Session: {1}{2}, {3}.', 'Sesi: {1}{2}, {3}.', [
+			oneLine(session.charter),
+			release ? ` (${release})` : '',
+			findingTime(finding, localText)
+		])
 	};
 }

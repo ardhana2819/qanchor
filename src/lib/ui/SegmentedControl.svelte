@@ -3,12 +3,13 @@
 		/** Group name for screen readers; visually hidden. */
 		legend: string;
 		/** 2 to 5 options (design section 6). */
-		options: readonly { value: T; label: string }[];
+		options: readonly { value: T; disabled?: boolean; label: string }[];
 		value: T;
+		disabled?: boolean;
 		onchange: (value: T) => void;
 	}
 
-	let { legend, options, value, onchange }: Props = $props();
+	let { legend, options, value, disabled = false, onchange }: Props = $props();
 
 	const name = $props.id();
 	const index = $derived(
@@ -27,7 +28,7 @@
 	}
 </script>
 
-<fieldset class="segmented">
+<fieldset class="segmented" {disabled}>
 	<legend class="visually-hidden">{legend}</legend>
 	<div class="track" class:animated style:--count={options.length} style:--index={index}>
 		<span class="thumb" aria-hidden="true"></span>
@@ -113,6 +114,10 @@
 	label:hover .option,
 	input:checked + .option {
 		color: var(--color-text);
+	}
+
+	input:disabled {
+		cursor: default;
 	}
 
 	input:focus-visible + .option {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { onDestroy } from 'svelte';
 	import { isoDate } from '#lib/core/dummy/dates.ts';
 	import type { NpwpFormat, PhoneFormat, Realism } from '#lib/core/dummy/fields.ts';
@@ -59,10 +60,35 @@
 	let maxAgeText = $state(String(ADULT_AGES.max));
 	let asOfText = $state(isoDate(defaults.asOf));
 
-	const presetOptions = [
-		{ value: '', label: 'None' },
-		...PRESETS.map(({ id, label }) => ({ value: id, label }))
-	];
+	const presetCopy = $derived({
+		kyc: [
+			$uiText('KYC happy path', 'Alur normal KYC'),
+			'Orang dewasa dengan NIK yang cocok dengan alamat, tanggal lahir, dan jenis kelamin.'
+		],
+		underage: [
+			$uiText('Underage', 'Di bawah umur'),
+			'Usia 10–16 tahun, di bawah usia minimum KTP (17 tahun).'
+		],
+		'name-edge-cases': [
+			$uiText('Name edge cases', 'Edge case nama'),
+			'Nama satu kata, nama dengan apostrof, nama sangat panjang, dan nama bergelar.'
+		],
+		'invalid-formats': [
+			$uiText('Invalid formats', 'Format tidak valid'),
+			'Satu NIK atau nomor telepon yang salah per baris, beserta alasannya, untuk pengujian negatif.'
+		],
+		'duplicate-nik': [
+			$uiText('Duplicate NIK', 'NIK duplikat'),
+			'Setiap baris genap memakai NIK dari baris sebelumnya untuk menguji aturan keunikan.'
+		]
+	});
+	const presetOptions = $derived([
+		{ value: '', label: $uiText('None', 'Tidak ada') },
+		...PRESETS.map(({ id, label }) => ({
+			value: id,
+			label: $uiLanguage === 'id' ? presetCopy[id][0] : label
+		}))
+	]);
 	const chosenPreset = $derived(PRESETS.find((p) => p.id === preset));
 
 	const settings: Settings = $derived({
@@ -105,12 +131,17 @@
 		failure = null;
 		progress = { done: 0, total: run.settings.count };
 		try {
-			const rows = await jobs.generate(run.settings, run.seed, (done, total) => {
-				progress = { done, total };
-			});
+			const rows = await jobs.generate(
+				run.settings,
+				run.seed,
+				(done, total) => {
+					progress = { done, total };
+				},
+				$uiLanguage
+			);
 			result = { ...run, rows };
 			runs += 1;
-			notify.announce(`${count(rows.length)} generated`);
+			notify.announce($uiText('{1} generated', '{1} dihasilkan', [count(rows.length)]));
 		} catch (error) {
 			failure = error instanceof Error ? error.message : String(error);
 		} finally {
@@ -119,7 +150,10 @@
 	}
 
 	function count(n: number): string {
-		return `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}`;
+		return $uiText('{1} {2}', '{1} baris', [
+			n.toLocaleString($uiLanguage === 'id' ? 'id-ID' : 'en-US'),
+			n === 1 ? 'row' : 'rows'
+		]);
 	}
 
 	interface PreviewRow extends DummyRow {
@@ -132,26 +166,40 @@
 			.map((row) => ({ ...row, key: `${runs}-${row.number}` }))
 	);
 
-	const COLUMNS: Readonly<Record<FieldId, Column<PreviewRow>>> = {
-		name: { key: 'name', label: 'Full name', value: (r) => r.person.name },
-		gender: { key: 'gender', label: 'Gender', value: (r) => r.person.gender },
+	const COLUMNS: Readonly<Record<FieldId, Column<PreviewRow>>> = $derived({
+		name: { key: 'name', label: $uiText('Full name', 'Nama lengkap'), value: (r) => r.person.name },
+		gender: {
+			key: 'gender',
+			label: $uiText('Gender', 'Jenis kelamin'),
+			value: (r) =>
+				r.person.gender === 'male' ? $uiText('male', 'laki-laki') : $uiText('female', 'perempuan')
+		},
 		birthDate: {
 			key: 'birthDate',
-			label: 'Birth date',
+			label: $uiText('Birth date', 'Tanggal lahir'),
 			value: (r) => r.person.birthDate,
 			mono: true
 		},
 		nik: { key: 'nik', label: 'NIK', value: (r) => r.person.nik, mono: true },
 		npwp: { key: 'npwp', label: 'NPWP', value: (r) => r.person.npwp, mono: true },
-		phone: { key: 'phone', label: 'Phone', value: (r) => r.person.phone, mono: true },
-		address: { key: 'address', label: 'Address', value: (r) => r.person.address.full },
+		phone: {
+			key: 'phone',
+			label: $uiText('Phone', 'Nomor telepon'),
+			value: (r) => r.person.phone,
+			mono: true
+		},
+		address: {
+			key: 'address',
+			label: $uiText('Address', 'Alamat'),
+			value: (r) => r.person.address.full
+		},
 		bank: {
 			key: 'bank',
-			label: 'Bank account',
+			label: $uiText('Bank account', 'Rekening bank'),
 			value: (r) => `${r.person.bank.name} (${r.person.bank.code}) ${r.person.bank.account}`,
 			cell: bank
 		}
-	};
+	});
 
 	const columns = $derived.by(() => {
 		if (!result) return [];
@@ -161,7 +209,11 @@
 			...FIELD_IDS.filter((id) => shown.includes(id)).map((id) => COLUMNS[id])
 		];
 		if (scenario && NOTED.includes(scenario)) {
-			list.push({ key: 'note', label: 'Note', value: (r) => r.note ?? '' });
+			list.push({
+				key: 'note',
+				label: $uiText('Note', 'Catatan'),
+				value: (r) => ($uiLanguage === 'id' ? (r.indonesianNote ?? r.note) : r.note) ?? ''
+			});
 		}
 		return list;
 	});
@@ -178,11 +230,16 @@
 	<span class="mono">{row.person.bank.account}</span>
 {/snippet}
 
-<FormPanel aria-label="Dummy data options" onsubmit={generate}>
+<FormPanel aria-label={$uiText('Dummy data options', 'Opsi dummy data')} onsubmit={generate}>
 	<div class="grid">
 		<Field
 			label="Preset"
-			hint={chosenPreset?.description ?? 'Sets fields and options; you can still change them.'}
+			hint={(chosenPreset &&
+				($uiLanguage === 'id' ? presetCopy[chosenPreset.id][1] : chosenPreset.description)) ??
+				$uiText(
+					'Sets fields and options; you can still change them.',
+					'Mengisi kolom dan opsi. Semua pilihan masih bisa diubah.'
+				)}
 		>
 			{#snippet children(control)}
 				<Select
@@ -194,7 +251,11 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Rows" hint="1 to 10,000" error={errors.count}>
+		<Field
+			label={$uiText('Rows', 'Jumlah baris')}
+			hint={$uiText('1 to 10,000', '1 sampai 10.000')}
+			error={errors.count}
+		>
 			{#snippet children(control)}
 				<TextInput
 					{...control}
@@ -204,17 +265,30 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Seed" hint="Same seed, same rows. Leave empty for a random one.">
+		<Field
+			label="Seed"
+			hint={$uiText(
+				'Same seed, same rows. Leave empty for a random one.',
+				'Seed yang sama menghasilkan baris yang sama. Kosongkan untuk memakai seed acak.'
+			)}
+		>
 			{#snippet children(control)}
 				<TextInput {...control} mono data-testid="dummy-seed-input" bind:value={seedText} />
 			{/snippet}
 		</Field>
-		<Field label="Ages as of" hint="YYYY-MM-DD. Saved with the seed." error={errors.asOf}>
+		<Field
+			label={$uiText('Ages as of', 'Usia per tanggal')}
+			hint={$uiText(
+				'YYYY-MM-DD. Saved with the seed.',
+				'YYYY-MM-DD. Tanggal disimpan bersama seed.'
+			)}
+			error={errors.asOf}
+		>
 			{#snippet children(control)}
 				<TextInput {...control} mono data-testid="dummy-as-of" bind:value={asOfText} />
 			{/snippet}
 		</Field>
-		<Field label="Youngest age" error={errors.ages}>
+		<Field label={$uiText('Youngest age', 'Usia termuda')} error={errors.ages}>
 			{#snippet children(control)}
 				<TextInput
 					{...control}
@@ -224,7 +298,7 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Oldest age">
+		<Field label={$uiText('Oldest age', 'Usia tertua')}>
 			{#snippet children(control)}
 				<TextInput
 					{...control}
@@ -235,7 +309,7 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Phone format">
+		<Field label={$uiText('Phone format', 'Format nomor telepon')}>
 			{#snippet children(control)}
 				<Select
 					{...control}
@@ -245,7 +319,7 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="NPWP format">
+		<Field label={$uiText('NPWP format', 'Format NPWP')}>
 			{#snippet children(control)}
 				<Select
 					{...control}
@@ -255,7 +329,10 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Identifier realism" hint="For NIK and phone numbers.">
+		<Field
+			label={$uiText('Identifier realism', 'Format identitas')}
+			hint={$uiText('For NIK and phone numbers.', 'Untuk NIK dan nomor telepon.')}
+		>
 			{#snippet children(control)}
 				<Select
 					{...control}
@@ -269,11 +346,18 @@
 
 	{#if realism === 'non-colliding'}
 		<div class="note" data-testid="dummy-realism-note">
-			<Callout variant="warning" title="Stricter validators may reject these">
+			<Callout
+				variant="warning"
+				title={$uiText(
+					'Stricter validators may reject these',
+					'Validator yang lebih ketat bisa me-reject data ini'
+				)}
+			>
 				<p>
-					NIKs use province code 00 and phones use the unallocated prefixes 0801 to 0803 and 0805,
-					so no real person has them. A validator that checks region codes or operator prefixes may
-					reject them.
+					{$uiText(
+						'NIKs use province code 00 and phones use the unallocated prefixes 0801 to 0803 and 0805, so no real person has them. A validator that checks region codes or operator prefixes may reject them.',
+						'NIK memakai kode provinsi 00 dan nomor telepon memakai awalan 0801 sampai 0803 serta 0805 yang belum dialokasikan. Nomor tersebut bukan milik orang sungguhan. Validator yang memeriksa kode wilayah atau awalan operator bisa me-reject data ini.'
+					)}
 				</p>
 			</Callout>
 		</div>
@@ -281,7 +365,7 @@
 
 	<div class="fields">
 		<CheckboxGroup
-			legend="Fields"
+			legend={$uiText('Fields', 'Kolom')}
 			options={FIELD_OPTIONS}
 			columns={2}
 			error={errors.fields}
@@ -292,10 +376,13 @@
 	{#snippet footer()}
 		<span class="summary">
 			{#if Number.isInteger(settings.count) && settings.count >= 1}
-				{count(settings.count)} with {settings.fields.length}
-				{settings.fields.length === 1 ? 'field' : 'fields'}.
+				{$uiText('{1} with {2} {3}.', '{1} dengan {2} {3}.', [
+					count(settings.count),
+					settings.fields.length,
+					settings.fields.length === 1 ? 'field' : 'fields'
+				])}
 			{:else}
-				Enter a row count to generate.
+				{$uiText('Enter a row count to generate.', 'Masukkan jumlah baris yang ingin dibuat.')}
 			{/if}
 		</span>
 		<Button
@@ -305,17 +392,21 @@
 			disabled={!valid}
 			data-testid="dummy-generate"
 		>
-			{progress ? 'Generating…' : 'Generate'}
+			{progress ? $uiText('Generating…', 'Sedang membuat…') : $uiText('Generate', 'Buat')}
 		</Button>
 	{/snippet}
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
-	<h2 id="results">Results</h2>
+	<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
 
 	{#if failure}
 		<div class="block" data-testid="dummy-error">
-			<Callout variant="danger" title="Generation failed" role="alert">
+			<Callout
+				variant="danger"
+				title={$uiText('Generation failed', 'Gagal membuat data')}
+				role="alert"
+			>
 				<p>{failure}</p>
 			</Callout>
 		</div>
@@ -324,7 +415,7 @@
 	{#if progress}
 		<div class="block">
 			<Progress
-				label="Generating {count(progress.total)}…"
+				label={$uiText('Generating {1}…', 'Sedang membuat {1}…', [count(progress.total)])}
 				value={progress.done}
 				max={progress.total}
 				data-testid="dummy-progress"
@@ -336,15 +427,25 @@
 		<div class="block" data-testid="dummy-fake-note">
 			<Callout variant="info">
 				<p>
-					Fake data for testing only. These people, NIKs, and accounts are generated and do not
-					exist.
+					{$uiText(
+						'Fake data for testing only. These people, NIKs, and accounts are generated and do not exist.',
+						'Data fiktif untuk pengujian. Orang, NIK, dan rekening ini dibuat oleh sistem.'
+					)}
 				</p>
 			</Callout>
 		</div>
 		{#if negative}
 			<div class="block" data-testid="dummy-negative-note">
-				<Callout variant="warning" title="Negative-test data">
-					<p>Every row is deliberately invalid. The Note column says why.</p>
+				<Callout
+					variant="warning"
+					title={$uiText('Negative-test data', 'Data untuk negative test')}
+				>
+					<p>
+						{$uiText(
+							'Every row is deliberately invalid. The Note column says why.',
+							'Setiap baris sengaja dibuat tidak valid. Kolom Catatan menjelaskan alasannya.'
+						)}
+					</p>
 				</Callout>
 			</div>
 		{/if}
@@ -353,11 +454,11 @@
 				<dt>Seed</dt>
 				<dd>
 					<code data-testid="dummy-seed">{result.seed}</code>
-					<CopyButton label="Copy seed" value={result.seed} size="sm" />
+					<CopyButton label={$uiText('Copy seed', 'Salin seed')} value={result.seed} size="sm" />
 				</dd>
 			</div>
 			<div>
-				<dt>Ages as of</dt>
+				<dt>{$uiText('Ages as of', 'Usia per tanggal')}</dt>
 				<dd><code data-testid="dummy-run-as-of">{isoDate(result.settings.asOf)}</code></dd>
 			</div>
 			<div>
@@ -372,25 +473,34 @@
 	{#if result && result.rows.length > 0}
 		<p class="shown" data-testid="dummy-row-count">
 			{#if result.rows.length > PREVIEW_ROWS}
-				Showing the first {PREVIEW_ROWS} of {count(result.rows.length)}.
+				{$uiText('Showing the first {1} of {2}.', 'Menampilkan {1} pertama dari {2}.', [
+					PREVIEW_ROWS,
+					count(result.rows.length)
+				])}
 			{:else}
-				Showing all {count(result.rows.length)}.
+				{$uiText('Showing all {1}.', 'Menampilkan seluruh {1}.', [count(result.rows.length)])}
 			{/if}
 		</p>
 		<DataTable
-			caption="Generated dummy data"
+			caption={$uiText('Generated dummy data', 'Dummy data yang dihasilkan')}
 			{columns}
 			rows={preview}
 			rowKey={(row) => row.key}
 			rowTestId="dummy-preview-row"
 		/>
 	{:else if !progress}
-		<EmptyState>Choose fields and a row count, then generate.</EmptyState>
+		<EmptyState
+			>{$uiText(
+				'Choose fields and a row count, then generate.',
+				'Pilih kolom dan jumlah baris, lalu klik Generate.'
+			)}</EmptyState
+		>
 	{/if}
 </section>
 
 <p class="credit">
-	Region data: <a href="https://github.com/cahyadsn/wilayah" rel="noreferrer">Cahya DSN</a>, MIT.
+	{$uiText('Region data:', 'Data wilayah:')}
+	<a href="https://github.com/cahyadsn/wilayah" rel="noreferrer">Cahya DSN</a>, MIT.
 </p>
 
 <style>

@@ -1,16 +1,19 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import CalldataDecoder from '#lib/tools/calldata/CalldataDecoder.svelte';
 </script>
 
 <svelte:head>
-	<title>Calldata decoder · QAnchor</title>
+	<title>{$uiText('Calldata decoder · QAnchor', 'Decoder calldata · QAnchor')}</title>
 </svelte:head>
 
 <header class="page-header">
-	<h1>Calldata decoder</h1>
+	<h1>{$uiText('Calldata decoder', 'Decoder calldata')}</h1>
 	<p>
-		Decode the input data of an EVM transaction into its function and arguments. Decoding runs in
-		this browser; nothing is sent anywhere.
+		{$uiText(
+			'Decode the input data of an EVM transaction into its function and arguments. Decoding runs in this browser; nothing is sent anywhere.',
+			'Decode data input transaksi EVM untuk melihat fungsi dan argumennya. Prosesnya berlangsung di browser ini tanpa mengirim data.'
+		)}
 	</p>
 </header>
 

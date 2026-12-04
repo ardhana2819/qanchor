@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import type { PrdAnalysisSnapshot, PrdCaseProvenance } from '#lib/core/prd/contract.ts';
 	import { storage } from '#lib/state/storage.svelte.ts';
@@ -30,16 +31,21 @@
 	});
 </script>
 
-<section aria-label="PRD source">
-	<h2>PRD source</h2>
-	{#if loading}<p role="status">Loading reviewed requirements…</p>
+<section aria-label={$uiText('PRD source', 'Sumber PRD')}>
+	<h2>{$uiText('PRD source', 'Sumber PRD')}</h2>
+	{#if loading}<p role="status">
+			{$uiText('Loading reviewed requirements…', 'Memuat requirement yang sudah ditinjau…')}
+		</p>
 	{:else if !snapshot}<p>
-			Reviewed requirement wording is unavailable. The saved quotes are shown below.
+			{$uiText(
+				'Reviewed requirement wording is unavailable. The saved quotes are shown below.',
+				'Requirement yang sudah ditinjau tidak tersedia. Kutipan yang tersimpan ditampilkan di bawah.'
+			)}
 		</p>
 	{:else}
 		<p>
 			<a href={resolve(`/generate?analysis=${encodeURIComponent(snapshot.id)}`)}
-				>Open PRD coverage</a
+				>{$uiText('Open PRD coverage', 'Buka Coverage PRD')}</a
 			>
 		</p>
 	{/if}

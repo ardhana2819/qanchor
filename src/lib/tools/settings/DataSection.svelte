@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy } from 'svelte';
 	import { formatSize } from '#lib/core/qa/screenshots.ts';
 	import { backupFileName, describeImportError, type BackupFile } from '#lib/storage/backup.ts';
@@ -30,12 +31,21 @@
 		screenshots: number;
 	}
 
-	const WRITE_ERRORS: Record<StorageErrorCode, string> = {
-		quota: 'Storage is full. Free up space in this browser, then try again.',
-		unavailable: 'Storage is unavailable in this browser session.',
-		closed: 'QAnchor was updated in another tab. Reload this tab, then try again.',
-		failed: 'The data could not be written.'
-	};
+	const WRITE_ERRORS: Record<StorageErrorCode, string> = $derived({
+		quota: $uiText(
+			'Storage is full. Free up space in this browser, then try again.',
+			'Penyimpanan penuh. Kosongkan sebagian ruang di browser lalu coba lagi.'
+		),
+		unavailable: $uiText(
+			'Storage is unavailable in this browser session.',
+			'Penyimpanan tidak tersedia di sesi browser ini.'
+		),
+		closed: $uiText(
+			'QAnchor was updated in another tab. Reload this tab, then try again.',
+			'QAnchor diperbarui di tab lain. Muat ulang tab ini lalu coba lagi.'
+		),
+		failed: $uiText('The data could not be written.', 'Data gagal disimpan.')
+	});
 
 	let busy: 'preparing' | 'reading' | 'writing' | null = $state(null);
 	let outcome: Outcome | null = $state(null);
@@ -71,8 +81,8 @@
 			if (!records?.ok) {
 				await show({
 					kind: 'danger',
-					title: 'Export failed',
-					message: 'The stored data could not be read.'
+					title: $uiText('Export failed', 'Ekspor gagal'),
+					message: $uiText('The stored data could not be read.', 'Data tersimpan gagal dibaca.')
 				});
 				return;
 			}
@@ -92,8 +102,11 @@
 		} catch {
 			await show({
 				kind: 'danger',
-				title: 'Export failed',
-				message: 'The backup file could not be built in this browser.'
+				title: $uiText('Export failed', 'Ekspor gagal'),
+				message: $uiText(
+					'The backup file could not be built in this browser.',
+					'Browser ini gagal membuat file cadangan.'
+				)
 			});
 		} finally {
 			busy = null;
@@ -102,7 +115,7 @@
 
 	function save({ name, file }: Ready): void {
 		downloadBlob(name, file);
-		notify.showToast(`Exported ${name}`);
+		notify.showToast($uiText('Exported {1}', '{1} diekspor', [name]));
 	}
 
 	function closeDownload(confirmed: boolean): void {
@@ -120,7 +133,10 @@
 			if (!parsed.ok) {
 				await show({
 					kind: 'danger',
-					title: 'Import failed. Nothing was changed.',
+					title: $uiText(
+						'Import failed. Nothing was changed.',
+						'Impor gagal. Data sebelumnya tetap tersimpan.'
+					),
 					message: `${file.name}: ${describeImportError(parsed.error)}`
 				});
 				return;
@@ -130,8 +146,11 @@
 			if (!now?.ok) {
 				await show({
 					kind: 'danger',
-					title: 'Import failed. Nothing was changed.',
-					message: 'The stored data could not be read.'
+					title: $uiText(
+						'Import failed. Nothing was changed.',
+						'Impor gagal. Data sebelumnya tetap tersimpan.'
+					),
+					message: $uiText('The stored data could not be read.', 'Data tersimpan gagal dibaca.')
 				});
 				return;
 			}
@@ -140,8 +159,15 @@
 		} catch {
 			await show({
 				kind: 'danger',
-				title: 'Import failed. Nothing was changed.',
-				message: `${file.name}: The file could not be read in this browser.`
+				title: $uiText(
+					'Import failed. Nothing was changed.',
+					'Impor gagal. Data sebelumnya tetap tersimpan.'
+				),
+				message: $uiText(
+					'{1}: The file could not be read in this browser.',
+					'{1}: Browser ini gagal membaca file.',
+					[file.name]
+				)
 			});
 		} finally {
 			busy = null;
@@ -160,7 +186,12 @@
 		dialogOpen = false;
 		if (cancelled) {
 			pending = null;
-			notify.showToast('Import cancelled. Nothing was changed.');
+			notify.showToast(
+				$uiText(
+					'Import cancelled. Nothing was changed.',
+					'Impor dibatalkan. Data sebelumnya tetap tersimpan.'
+				)
+			);
 		}
 	}
 
@@ -177,7 +208,10 @@
 		if (!written?.ok) {
 			await show({
 				kind: 'danger',
-				title: 'Import failed. Nothing was changed.',
+				title: $uiText(
+					'Import failed. Nothing was changed.',
+					'Impor gagal. Data sebelumnya tetap tersimpan.'
+				),
 				message: WRITE_ERRORS[written?.error ?? 'unavailable']
 			});
 			return;
@@ -186,35 +220,76 @@
 		theme.set(settings.theme);
 		// The Endpoints section above shows the imported overrides at once.
 		await endpointOverrides.load();
-		await show({ kind: 'success', title: 'Import complete', message: summary(records) });
-		notify.showToast('Import complete');
+		await show({
+			kind: 'success',
+			title: $uiText('Import complete', 'Impor selesai'),
+			message: summary(records)
+		});
+		notify.showToast($uiText('Import complete', 'Impor selesai'));
 	}
 
 	function count(n: number, one: string, many: string): string {
 		return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 	}
 
-	const ROWS: { label: string; key: BackupStoreName; one: string; many: string }[] = [
-		{ label: 'Wallets', key: 'wallets', one: 'wallet', many: 'wallets' },
+	const ROWS: { label: string; key: BackupStoreName; one: string; many: string }[] = $derived([
 		{
-			label: 'Endpoint overrides',
-			key: 'endpoints',
-			one: 'endpoint override',
-			many: 'endpoint overrides'
+			label: $uiText('Wallets', 'Wallet'),
+			key: 'wallets',
+			one: 'wallet',
+			many: $uiText('wallets', 'wallet')
 		},
-		{ label: 'Faucet links', key: 'faucets', one: 'faucet link', many: 'faucet links' },
-		{ label: 'PRD analyses', key: 'prdAnalyses', one: 'PRD analysis', many: 'PRD analyses' },
-		{ label: 'Test cases', key: 'testCases', one: 'test case', many: 'test cases' },
-		{ label: 'Test runs', key: 'runs', one: 'test run', many: 'test runs' },
-		{ label: 'Results', key: 'results', one: 'result', many: 'results' },
-		{ label: 'Sessions', key: 'sessions', one: 'session', many: 'sessions' },
-		{ label: 'Findings', key: 'findings', one: 'finding', many: 'findings' },
-		{ label: 'Screenshots', key: 'screenshots', one: 'screenshot', many: 'screenshots' }
-	];
+		{
+			label: $uiText('Endpoint overrides', 'Endpoint kustom'),
+			key: 'endpoints',
+			one: $uiText('endpoint override', 'endpoint kustom'),
+			many: $uiText('endpoint overrides', 'endpoint kustom')
+		},
+		{
+			label: $uiText('Faucet links', 'Tautan faucet'),
+			key: 'faucets',
+			one: $uiText('faucet link', 'tautan faucet'),
+			many: $uiText('faucet links', 'tautan faucet')
+		},
+		{
+			label: $uiText('PRD analyses', 'Analisis PRD'),
+			key: 'prdAnalyses',
+			one: $uiText('PRD analysis', 'analisis PRD'),
+			many: $uiText('PRD analyses', 'Analisis PRD')
+		},
+		{
+			label: $uiText('Test cases', 'Test Cases'),
+			key: 'testCases',
+			one: 'test case',
+			many: $uiText('test cases', 'test case')
+		},
+		{
+			label: $uiText('Test runs', 'Test Runs'),
+			key: 'runs',
+			one: 'test run',
+			many: $uiText('test runs', 'test run')
+		},
+		{ label: $uiText('Results', 'Hasil'), key: 'results', one: 'result', many: 'results' },
+		{
+			label: $uiText('Sessions', 'Sesi'),
+			key: 'sessions',
+			one: $uiText('session', 'sesi'),
+			many: $uiText('sessions', 'sesi')
+		},
+		{ label: $uiText('Findings', 'Temuan'), key: 'findings', one: 'finding', many: 'findings' },
+		{
+			label: $uiText('Screenshots', 'Screenshot'),
+			key: 'screenshots',
+			one: 'screenshot',
+			many: 'screenshots'
+		}
+	]);
 
 	function summary(records: StoredRecords): string {
 		const parts = ROWS.map((row) => count(records[row.key].length, row.one, row.many));
-		return `Imported ${parts.join(', ')}, and the theme setting.`;
+		return $uiText('Imported {1}, and the theme setting.', '{1} dan pengaturan tema diimpor.', [
+			parts.join(', ')
+		]);
 	}
 
 	function exportedAt(iso: string): string {
@@ -225,8 +300,10 @@
 <section class="section" aria-labelledby="data">
 	<h2 id="data">Data</h2>
 	<p class="intro">
-		Everything QAnchor saves stays in this browser. Export it to keep a backup or to move to another
-		browser; importing a backup replaces what is stored here.
+		{$uiText(
+			'Everything QAnchor saves stays in this browser. Export it to keep a backup or to move to another browser; importing a backup replaces what is stored here.',
+			'Semua data QAnchor tersimpan di browser ini. Ekspor untuk membuat cadangan atau pindah ke browser lain. Mengimpor cadangan akan mengganti data yang tersimpan di sini.'
+		)}
 	</p>
 
 	<div class="actions">
@@ -235,21 +312,21 @@
 			onclick={exportBackup}
 			data-testid="settings-export"
 		>
-			Export backup
+			{$uiText('Export backup', 'Ekspor cadangan')}
 		</Button>
 		<Button
 			disabled={!available || busy !== null}
 			onclick={() => fileInput?.click()}
 			data-testid="settings-import"
 		>
-			Import backup…
+			{$uiText('Import backup…', 'Impor cadangan…')}
 		</Button>
 		<input
 			bind:this={fileInput}
 			class="visually-hidden"
 			type="file"
 			accept="application/json,.json"
-			aria-label="Backup file to import"
+			aria-label={$uiText('Backup file to import', 'File cadangan untuk diimpor')}
 			tabindex="-1"
 			data-testid="settings-import-file"
 			onchange={onFileChosen}
@@ -257,17 +334,24 @@
 	</div>
 
 	{#if storage.status === 'checking'}
-		<p class="status" data-testid="settings-status">Checking storage…</p>
+		<p class="status" data-testid="settings-status">
+			{$uiText('Checking storage…', 'Memeriksa penyimpanan…')}
+		</p>
 	{:else if !available}
 		<p class="status" data-testid="settings-status">
-			Export and import need storage, which is unavailable in this tab.
+			{$uiText(
+				'Export and import need storage, which is unavailable in this tab.',
+				'Ekspor dan impor memerlukan penyimpanan yang tidak tersedia di tab ini.'
+			)}
 		</p>
 	{:else if busy === 'preparing'}
-		<p class="status" data-testid="settings-status">Preparing backup…</p>
+		<p class="status" data-testid="settings-status">
+			{$uiText('Preparing backup…', 'Menyiapkan cadangan…')}
+		</p>
 	{:else if busy === 'reading'}
-		<p class="status" data-testid="settings-status">Reading file…</p>
+		<p class="status" data-testid="settings-status">{$uiText('Reading file…', 'Membaca file…')}</p>
 	{:else if busy === 'writing'}
-		<p class="status" data-testid="settings-status">Importing…</p>
+		<p class="status" data-testid="settings-status">{$uiText('Importing…', 'Mengimpor…')}</p>
 	{/if}
 
 	<div class="outcome" bind:this={outcomeBox} data-testid="settings-outcome">
@@ -285,22 +369,26 @@
 
 <Dialog
 	bind:open={() => dialogOpen, (next) => (next ? undefined : closeDialog(true))}
-	title="Replace all data?"
+	title={$uiText('Replace all data?', 'Ganti semua data?')}
 	destructive
 >
 	{#if pending}
 		<p>
-			From <span class="file-name">{pending.fileName}</span>, exported {exportedAt(
-				pending.backup.exportedAt
-			)}.
+			{$uiText('From', 'Dari')} <span class="file-name">{pending.fileName}</span>{$uiText(
+				', exported {1}.',
+				', diekspor {1}.',
+				[exportedAt(pending.backup.exportedAt)]
+			)}
 		</p>
 		<table class="counts" data-testid="settings-import-counts">
-			<caption class="visually-hidden">Stored now and after the import</caption>
+			<caption class="visually-hidden"
+				>{$uiText('Stored now and after the import', 'Data saat ini dan setelah impor')}</caption
+			>
 			<thead>
 				<tr>
-					<th scope="col">Type</th>
-					<th scope="col" class="num">Stored now</th>
-					<th scope="col" class="num">After import</th>
+					<th scope="col">{$uiText('Type', 'Jenis')}</th>
+					<th scope="col" class="num">{$uiText('Stored now', 'Saat ini')}</th>
+					<th scope="col" class="num">{$uiText('After import', 'Setelah impor')}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -314,39 +402,44 @@
 					</tr>
 				{/each}
 				<tr>
-					<th scope="row">Theme</th>
+					<th scope="row">{$uiText('Theme', 'Tema')}</th>
 					<td class="num">{theme.preference}</td>
 					<td class="num">{pending.backup.data.settings.theme}</td>
 				</tr>
 			</tbody>
 		</table>
-		<p class="warning">Importing replaces all existing data. This cannot be undone.</p>
+		<p class="warning">
+			{$uiText(
+				'Importing replaces all existing data. This cannot be undone.',
+				'Impor akan mengganti semua data yang ada secara permanen.'
+			)}
+		</p>
 	{/if}
 	{#snippet actions()}
-		<Button onclick={() => closeDialog(true)}>Cancel</Button>
+		<Button onclick={() => closeDialog(true)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button variant="danger" onclick={confirmImport} data-testid="settings-confirm-import">
-			Replace all data
+			{$uiText('Replace all data', 'Ganti semua data')}
 		</Button>
 	{/snippet}
 </Dialog>
 
 <Dialog
 	bind:open={() => downloadOpen, (next) => (next ? undefined : closeDownload(false))}
-	title="Download backup?"
+	title={$uiText('Download backup?', 'Unduh cadangan?')}
 >
 	{#if ready}
 		<p data-testid="settings-export-size">
-			<span class="file-name">{ready.name}</span>, {formatSize(ready.file.size)}, with {count(
-				ready.screenshots,
-				'screenshot',
-				'screenshots'
-			)}.
+			<span class="file-name">{ready.name}</span>{$uiText(
+				', {1}, with {2}.',
+				', {1}, dengan {2}.',
+				[formatSize(ready.file.size), count(ready.screenshots, 'screenshot', 'screenshots')]
+			)}
 		</p>
 	{/if}
 	{#snippet actions()}
-		<Button onclick={() => closeDownload(false)}>Cancel</Button>
+		<Button onclick={() => closeDownload(false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button variant="primary" onclick={() => closeDownload(true)} data-testid="settings-download">
-			Download
+			{$uiText('Download', 'Unduh')}
 		</Button>
 	{/snippet}
 </Dialog>

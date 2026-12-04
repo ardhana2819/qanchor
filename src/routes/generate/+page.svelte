@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -15,24 +16,30 @@
 </script>
 
 <svelte:head>
-	<title>Generate from PRD · QAnchor</title>
+	<title>{$uiText('Generate from PRD · QAnchor', 'Generate dari PRD · QAnchor')}</title>
 </svelte:head>
 
 <header>
 	<div>
-		<h1>Generate from PRD</h1>
-		<p>Review a PRD, use ChatGPT prompts, and save source-linked test cases.</p>
+		<h1>{$uiText('Generate from PRD', 'Generate dari PRD')}</h1>
+		<p>
+			{$uiText(
+				'Review a PRD, use ChatGPT prompts, and save source-linked test cases.',
+				'Tinjau PRD, gunakan prompt ChatGPT, lalu simpan test case yang terhubung ke sumbernya.'
+			)}
+		</p>
 	</div>
 	<Button href={resolve('/demo')} target="_blank" rel="noopener">
-		Try demo <Icon name="external" size={14} />
-		<span class="visually-hidden">(opens in a new tab)</span>
+		{$uiText('Try demo', 'Coba demo')}
+		<Icon name="external" size={14} />
+		<span class="visually-hidden">{$uiText('(opens in a new tab)', '(dibuka di tab baru)')}</span>
 	</Button>
 </header>
 
 {#if analysisId}
 	<div class="saved">
 		<h2>Coverage</h2>
-		<Button href={resolve('/generate')}>New PRD draft</Button>
+		<Button href={resolve('/generate')}>{$uiText('New PRD draft', 'Draf PRD baru')}</Button>
 	</div>
 	{#key analysisId}<PrdCoverage {analysisId} />{/key}
 {:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -38,18 +39,25 @@
 </script>
 
 <div class="start">
-	<FormPanel aria-label="Start session" onsubmit={start} data-testid="session-start-form">
+	<FormPanel
+		aria-label={$uiText('Start session', 'Mulai sesi')}
+		onsubmit={start}
+		data-testid="session-start-form"
+	>
 		<SessionFields bind:this={fields} {form} />
 		{#snippet footer()}
 			<span class="status">
 				{#if saveError}
 					<span class="error" role="alert" data-testid="session-start-error">{saveError}</span>
 				{:else}
-					The clock keeps counting with the tab closed, until you pause or end the session.
+					{$uiText(
+						'The clock keeps counting with the tab closed, until you pause or end the session.',
+						'Timer terus berjalan saat tab ditutup sampai kamu menjeda atau mengakhiri sesi.'
+					)}
 				{/if}
 			</span>
 			<Button type="submit" variant="primary" loading={starting} data-testid="session-start">
-				{starting ? 'Starting…' : 'Start session'}
+				{starting ? $uiText('Starting…', 'Memulai…') : $uiText('Start session', 'Mulai sesi')}
 			</Button>
 		{/snippet}
 	</FormPanel>

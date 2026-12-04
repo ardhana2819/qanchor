@@ -18,3 +18,113 @@ test('falls back to English for an unknown stored language across routes (FR-173
 	await expect(navigation).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
+
+test('switches language with the keyboard and remembers the selection (FR-173)', async ({
+	page
+}) => {
+	await page.goto('/settings');
+	const english = page.getByRole('radio', { name: 'English' });
+	const indonesian = page.getByRole('radio', { name: 'Bahasa Indonesia' });
+	await expect(english).toBeChecked();
+	await expect(english).toBeEnabled();
+	await english.focus();
+	await english.press('ArrowRight');
+	await expect(indonesian).toBeFocused();
+	await expect(indonesian).toBeChecked();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	await expect(page.getByRole('heading', { name: 'Pengaturan', exact: true })).toBeVisible();
+	await page.reload();
+	await expect(indonesian).toBeChecked();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: 'Generate dari PRD' }).first()).toBeVisible();
+	await page.goto('/settings');
+	await english.check();
+	await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('shows localized checklist content and verified demo evidence (FR-174)', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('qanchor.language', 'id'));
+	await page.goto('/checklists/withdraw');
+	await expect(page.getByRole('heading', { level: 1, name: 'Penarikan' })).toBeVisible();
+	await expect(page.getByText(/jaringan yang dipilih/i).first()).toBeVisible();
+
+	await page.goto('/demo');
+	await page.getByRole('button', { name: 'Tinjau requirement' }).click();
+	const quote = page.getByText('Nilai batas minimum belum ditentukan.', { exact: false });
+	await quote.locator('..').getByText('Kutipan sumber').click();
+	await expect(quote).toBeVisible();
+	await page.getByRole('button', { name: 'Tinjau test case' }).click();
+	await page.getByRole('button', { name: 'Lihat Coverage' }).click();
+	const title = 'Terima penarikan tepat pada batas 50 USDT';
+	await page.getByRole('checkbox', { name: title }).check();
+	await page.getByRole('button', { name: 'Mulai run demo' }).click();
+	const demoCase = page.getByRole('article', { name: title });
+	await demoCase.getByRole('radio', { name: 'Fail' }).check();
+	await demoCase.getByRole('button', { name: 'Buat bug report' }).click();
+	const report = page.getByRole('dialog', { name: 'Bug report · Data demo' });
+	await expect(report).toBeVisible();
+	await expect(report.getByTestId('bug-report-preview')).toContainText(title);
+});
+
+test('keeps the selected language in the tab when language storage is blocked (FR-173)', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const setItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (key: string, value: string) {
+			if (key === 'qanchor.language') throw new DOMException('Blocked', 'SecurityError');
+			setItem.call(this, key, value);
+		};
+	});
+	await page.goto('/settings');
+	await page.getByRole('radio', { name: 'Bahasa Indonesia' }).check();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	await expect(page.getByText('Browser ini tidak bisa menyimpan pilihan bahasamu.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('localizes generated explanations without changing literal amount inputs (FR-174)', async ({
+	page
+}) => {
+	await page.addInitScript(() => localStorage.setItem('qanchor.language', 'id'));
+	await page.goto('/amounts');
+	await page.getByTestId('amounts-preset').selectOption('usdt-ethereum');
+	await expect(page.getByRole('option', { name: 'USDT di Ethereum (6)' })).toHaveCount(1);
+	await page.getByTestId('amounts-generate').click();
+	const cases = page.getByRole('table', { name: 'Nominal edge case' });
+	await expect(cases.getByText('0.000001', { exact: true })).toBeVisible();
+	await expect(cases.getByText(/Nominal terkecil yang bisa diwakili token/)).toBeVisible();
+	await expect(page.getByText(/Saldo belum diisi/)).toBeVisible();
+
+	await page.goto('/address');
+	await page.getByTestId('address-generate').click();
+	await expect(page.getByText('20 byte dengan checksum EIP-55 yang cocok.').first()).toBeVisible();
+
+	await page.goto('/dummy-data');
+	await page.getByTestId('dummy-preset').selectOption('duplicate-nik');
+	await page.getByTestId('dummy-generate').click();
+	await expect(page.getByText('NIK sama dengan baris 1.', { exact: true })).toBeVisible();
+});
+
+test('keeps language selection disabled until JavaScript is ready (FR-173)', async ({ page }) => {
+	const { promise: ready, resolve: loadScript } = Promise.withResolvers<void>();
+	await page.route('**/_app/immutable/entry/start.*.js', async (route) => {
+		await ready;
+		await route.continue();
+	});
+	await page.goto('/settings', { waitUntil: 'commit' });
+	const indonesian = page.getByRole('radio', { name: 'Bahasa Indonesia' });
+	try {
+		await expect(indonesian).toBeDisabled();
+	} finally {
+		loadScript();
+	}
+	await indonesian.check();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	await page.reload();
+	await expect(indonesian).toBeChecked();
+});

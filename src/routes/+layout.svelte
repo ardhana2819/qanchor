@@ -7,8 +7,9 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { groupTools, tools } from '#lib/config/tools.ts';
-	import { DEFAULT_UI_LANGUAGE, readUiLanguage, type UiLanguage } from '#lib/core/i18n/language.ts';
+	import { localizedTools } from '#lib/config/tools-id.ts';
 	import { shellMessages } from '#lib/core/i18n/shell.ts';
+	import { loadLanguage, uiLanguage } from '#lib/state/language.ts';
 	import ClipboardFallback from '#lib/ui/ClipboardFallback.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import StorageBanner from '#lib/ui/StorageBanner.svelte';
@@ -18,14 +19,10 @@
 
 	let { children }: LayoutProps = $props();
 
-	const groups = groupTools(tools);
-	let language = $state<UiLanguage>(DEFAULT_UI_LANGUAGE);
-	const messages = $derived(shellMessages[language]);
+	const groups = $derived(groupTools($uiLanguage === 'id' ? localizedTools(tools) : tools));
+	const messages = $derived(shellMessages[$uiLanguage]);
 
-	onMount(() => {
-		language = readUiLanguage(() => localStorage);
-		document.documentElement.lang = language;
-	});
+	onMount(loadLanguage);
 
 	// The small-screen menu; on wide screens its content is always shown (see CSS).
 	let menuOpen = $state(false);

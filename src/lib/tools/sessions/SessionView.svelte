@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
@@ -41,7 +42,7 @@
 		deleteFindingBody,
 		FINDING_FILTER_OPTIONS,
 		noFindingsOfType,
-		TIMEBOX_REACHED,
+		timeboxReachedMessage,
 		type FindingFilter
 	} from './present.ts';
 
@@ -129,7 +130,7 @@
 		const isReached = reached;
 		untrack(() => {
 			if (reachedOnOpen === null) reachedOnOpen = isReached;
-			else if (isReached && !reachedOnOpen) notify.announce(TIMEBOX_REACHED);
+			else if (isReached && !reachedOnOpen) notify.announce(timeboxReachedMessage());
 		});
 	});
 
@@ -153,7 +154,7 @@
 	async function end(): Promise<void> {
 		endOpen = false;
 		await change((id) => sessions.end(id), 'session-edit');
-		if (session?.status === 'ended') notify.showToast('Session ended.');
+		if (session?.status === 'ended') notify.showToast($uiText('Session ended.', 'Sesi diakhiri.'));
 	}
 
 	function confirmDelete(finding: Finding): void {
@@ -173,7 +174,7 @@
 			return;
 		}
 		shots.forget(ids);
-		notify.showToast('Finding deleted.');
+		notify.showToast($uiText('Finding deleted.', 'Temuan dihapus.'));
 		// Its row is gone: focus goes to the findings heading.
 		await tick();
 		document.getElementById('findings-heading')?.focus();
@@ -183,8 +184,8 @@
 	function copySession(): void {
 		if (!session) return;
 		void clipboard.copy(
-			sessionMarkdown(session, sessions.findingsOf(session.id), Date.now()),
-			'Copied session'
+			sessionMarkdown(session, sessions.findingsOf(session.id), Date.now(), $uiText),
+			$uiText('Copied session', 'Sesi disalin')
 		);
 	}
 
@@ -207,17 +208,23 @@
 </svelte:head>
 
 {#if !mounted || sessions.status === 'loading'}
-	<p class="muted" data-testid="session-loading">Loading session…</p>
+	<p class="muted" data-testid="session-loading">{$uiText('Loading session…', 'Memuat sesi…')}</p>
 {:else if sessions.status === 'unavailable'}
 	<p class="muted" data-testid="session-unavailable">
-		Sessions need storage, which is unavailable in this tab, for example in a private window.
+		{$uiText(
+			'Sessions need storage, which is unavailable in this tab, for example in a private window.',
+			'Sesi memerlukan penyimpanan yang tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+		)}
 	</p>
 {:else if !session}
 	<div data-testid="session-not-found">
-		<PageState title="Session not found">
-			It may have been deleted, or it was started in another browser.
+		<PageState title={$uiText('Session not found', 'Sesi tidak ditemukan')}>
+			{$uiText(
+				'It may have been deleted, or it was started in another browser.',
+				'Sesi mungkin sudah dihapus atau dimulai di browser lain.'
+			)}
 			{#snippet action()}
-				<a href={resolve('/sessions')}>Back to sessions</a>
+				<a href={resolve('/sessions')}>{$uiText('Back to sessions', 'Kembali ke Sesi')}</a>
 			{/snippet}
 		</PageState>
 	</div>
@@ -229,8 +236,14 @@
 				<StatusBadge status={session.status} />
 			</h1>
 			<div class="meta" data-testid="session-meta">
-				<span>Timebox {durationText(session.timeboxMinutes * 60_000)}</span>
-				{#if session.release}<span>Release <span class="mono">{session.release}</span></span>{/if}
+				<span
+					>{$uiText('Timebox {1}', 'Timebox {1}', [
+						durationText(session.timeboxMinutes * 60_000, $uiText)
+					])}</span
+				>
+				{#if session.release}<span
+						>{$uiText('Release', 'Rilis')} <span class="mono">{session.release}</span></span
+					>{/if}
 				{#if environmentLine}
 					<details data-testid="session-environment-line">
 						<summary>Environment: {environmentLine}</summary>
@@ -242,25 +255,27 @@
 		</div>
 		<div class="header-actions">
 			<Button onclick={copySession} data-testid="session-copy">
-				<Icon name="copy" />Copy session
+				<Icon name="copy" />{$uiText('Copy session', 'Salin sesi')}
 			</Button>
-			<Button onclick={() => editDialog?.show()} data-testid="session-edit">Edit details</Button>
+			<Button onclick={() => editDialog?.show()} data-testid="session-edit"
+				>{$uiText('Edit details', 'Edit detail')}</Button
+			>
 			{#if session.status === 'running'}
 				<Button
 					onclick={() => change((id) => sessions.pause(id), 'session-resume')}
 					loading={changing}
-					data-testid="session-pause">Pause</Button
+					data-testid="session-pause">{$uiText('Pause', 'Jeda')}</Button
 				>
 			{:else if session.status === 'paused'}
 				<Button
 					onclick={() => change((id) => sessions.resume(id), 'session-pause')}
 					loading={changing}
-					data-testid="session-resume">Resume</Button
+					data-testid="session-resume">{$uiText('Resume', 'Lanjutkan')}</Button
 				>
 			{/if}
 			{#if session.status !== 'ended'}
 				<Button variant="primary" onclick={() => (endOpen = true)} data-testid="session-end">
-					End session
+					{$uiText('End session', 'Akhiri sesi')}
 				</Button>
 			{/if}
 		</div>
@@ -268,7 +283,7 @@
 
 	{#if reached}
 		<div class="callout" class:animate={reachedOnOpen === false} data-testid="session-timebox">
-			<Callout variant="info">{TIMEBOX_REACHED}</Callout>
+			<Callout variant="info">{timeboxReachedMessage()}</Callout>
 		</div>
 	{/if}
 
@@ -276,14 +291,14 @@
 
 	<section aria-labelledby="findings-heading">
 		<div class="findings-head">
-			<h2 id="findings-heading" tabindex="-1">Findings</h2>
+			<h2 id="findings-heading" tabindex="-1">{$uiText('Findings', 'Temuan')}</h2>
 			<span class="counts" data-testid="session-finding-counts">
-				{findingCountsText(countFindings(findings))}
+				{findingCountsText(countFindings(findings), $uiText)}
 			</span>
 			{#if findings.length > 0}
 				<div class="filter">
 					<SegmentedControl
-						legend="Show findings of type"
+						legend={$uiText('Show findings of type', 'Tampilkan temuan berdasarkan jenis')}
 						options={FINDING_FILTER_OPTIONS}
 						value={filter}
 						onchange={(next) => (filter = next)}
@@ -294,7 +309,12 @@
 
 		{#if findings.length === 0}
 			<div data-testid="session-findings-empty">
-				<EmptyState>No findings yet. Note what you observe as you go.</EmptyState>
+				<EmptyState
+					>{$uiText(
+						'No findings yet. Note what you observe as you go.',
+						'Belum ada temuan. Catat hal yang kamu amati selama sesi.'
+					)}</EmptyState
+				>
 			</div>
 		{:else if shown.length === 0 && filter !== 'all'}
 			<p class="muted" data-testid="session-findings-none">{noFindingsOfType(filter)}</p>
@@ -321,41 +341,50 @@
 		<BugReportDialog
 			bind:this={bugReport}
 			source={{
-				title: reportTitle(`finding ${findingTime(finding)}`),
+				title: reportTitle(`finding ${findingTime(finding, $uiText)}`),
 				noun: 'finding',
-				build: () => buildFindingReport(session, finding)
+				build: () => buildFindingReport(session, finding, $uiText)
 			}}
 			shots={shots.itemsOf(target)}
 			preparing={!shots.loaded}
 		/>
 	{/if}
 
-	<Dialog bind:open={endOpen} title="End this session?">
+	<Dialog bind:open={endOpen} title={$uiText('End this session?', 'Akhiri sesi ini?')}>
 		<p data-testid="session-end-body">
-			The clock stops at {durationText(elapsedMs(session, now))}. An ended session cannot be
-			restarted; you can still edit its details and findings, and add findings.
+			{$uiText(
+				'The clock stops at {1}. An ended session cannot be restarted; you can still edit its details and findings, and add findings.',
+				'Timer berhenti pada {1}. Sesi yang sudah berakhir tidak bisa dimulai ulang. Kamu masih bisa mengedit detail dan menambah atau mengedit temuan.',
+				[durationText(elapsedMs(session, now), $uiText)]
+			)}
 		</p>
 		{#snippet actions()}
-			<Button autofocus onclick={() => (endOpen = false)}>Cancel</Button>
-			<Button variant="primary" onclick={end} data-testid="session-confirm-end">End session</Button>
+			<Button autofocus onclick={() => (endOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
+			<Button variant="primary" onclick={end} data-testid="session-confirm-end"
+				>{$uiText('End session', 'Akhiri sesi')}</Button
+			>
 		{/snippet}
 	</Dialog>
 {/if}
 
-<Dialog bind:open={deleteOpen} title="Delete this finding?" destructive>
+<Dialog
+	bind:open={deleteOpen}
+	title={$uiText('Delete this finding?', 'Hapus temuan ini?')}
+	destructive
+>
 	<p data-testid="finding-delete-body">
 		{deleting ? deleteFindingBody(sessions.screenshotsOf(deleting).length) : ''}
 	</p>
 	{#snippet actions()}
 		<!-- Cancel comes first and takes focus: deleting cannot be undone. -->
-		<Button autofocus onclick={() => (deleteOpen = false)}>Cancel</Button>
+		<Button autofocus onclick={() => (deleteOpen = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			variant="danger"
 			loading={removing}
 			onclick={removeFinding}
 			data-testid="finding-confirm-delete"
 		>
-			Delete
+			{$uiText('Delete', 'Hapus')}
 		</Button>
 	{/snippet}
 </Dialog>

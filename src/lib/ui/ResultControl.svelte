@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import type { ResultStatus } from '#lib/core/qa/types.ts';
 	import Icon, { type IconName } from './Icon.svelte';
 
@@ -53,7 +54,7 @@
 		{/each}
 	</fieldset>
 	{#if value === null}
-		<span class="untested">Untested</span>
+		<span class="untested">{$uiText('Untested', 'Belum diuji')}</span>
 	{/if}
 </div>
 

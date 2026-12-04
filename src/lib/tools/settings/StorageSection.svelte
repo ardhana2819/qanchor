@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
-	import { PERSIST_REFUSED, usageText } from './storage-status.ts';
+	import { persistRefusedMessage, usageText } from './storage-status.ts';
 
 	// Storage in Settings (design 13.3 S-10, 13.7; FR-092 AC-1, AC-2). The browser is asked to
 	// keep data persistent only when "Keep data persistent" is clicked: Firefox shows a prompt, and
@@ -44,7 +45,10 @@
 		answer = null;
 		try {
 			persisted = await storage.persist();
-			if (persisted) notify.announce('Storage is now persistent.');
+			if (persisted)
+				notify.announce(
+					$uiText('Storage is now persistent.', 'Penyimpanan persisten sudah aktif.')
+				);
 			else answer = 'refused';
 		} catch {
 			answer = 'failed';
@@ -59,13 +63,18 @@
 </script>
 
 <section class="storage" aria-labelledby="storage" data-testid="settings-storage">
-	<h3 id="storage">Storage</h3>
+	<h3 id="storage">{$uiText('Storage', 'Penyimpanan')}</h3>
 
 	{#if status === 'checking'}
-		<p class="muted" data-testid="storage-status">Checking storage…</p>
+		<p class="muted" data-testid="storage-status">
+			{$uiText('Checking storage…', 'Memeriksa penyimpanan…')}
+		</p>
 	{:else if status === 'unsupported'}
 		<p class="muted" data-testid="storage-status">
-			This browser does not report how much storage is used or whether it is persistent.
+			{$uiText(
+				'This browser does not report how much storage is used or whether it is persistent.',
+				'Browser ini tidak melaporkan penggunaan penyimpanan atau apakah data disimpan secara persisten.'
+			)}
 		</p>
 	{:else}
 		{#if usage}
@@ -82,11 +91,21 @@
 		{#if persisted !== null}
 			<div class="line" data-testid="storage-persistence">
 				{#if persisted}
-					<Badge variant="success">Persistent</Badge>
-					<span class="muted">The browser keeps this data unless you clear it.</span>
+					<Badge variant="success">{$uiText('Persistent', 'Persisten')}</Badge>
+					<span class="muted"
+						>{$uiText(
+							'The browser keeps this data unless you clear it.',
+							'Browser menyimpan data sampai kamu menghapusnya.'
+						)}</span
+					>
 				{:else}
-					<Badge variant="warning">Not persistent</Badge>
-					<span class="muted">The browser may delete this data when disk space runs low.</span>
+					<Badge variant="warning">{$uiText('Not persistent', 'Tidak persisten')}</Badge>
+					<span class="muted"
+						>{$uiText(
+							'The browser may delete this data when disk space runs low.',
+							'Browser dapat menghapus data saat ruang penyimpanan hampir habis.'
+						)}</span
+					>
 				{/if}
 			</div>
 		{/if}
@@ -94,22 +113,39 @@
 		{#if persisted === false && api()?.persist}
 			<div class="actions">
 				<Button loading={asking} onclick={keepPersistent} data-testid="storage-persist">
-					Keep data persistent
+					{$uiText('Keep data persistent', 'Minta penyimpanan persisten')}
 				</Button>
 				{#if asking}
-					<span class="muted" data-testid="storage-asking">Waiting for the browser's answer…</span>
+					<span class="muted" data-testid="storage-asking"
+						>{$uiText("Waiting for the browser's answer…", 'Menunggu jawaban browser…')}</span
+					>
 				{/if}
 			</div>
 		{/if}
 
 		<div bind:this={outcomeBox}>
 			{#if answer === 'refused'}
-				<Callout variant="info" title="The browser did not make storage persistent.">
-					<p>{PERSIST_REFUSED}</p>
+				<Callout
+					variant="info"
+					title={$uiText(
+						'The browser did not make storage persistent.',
+						'Browser tidak mengaktifkan penyimpanan persisten.'
+					)}
+				>
+					<p>{persistRefusedMessage()}</p>
 				</Callout>
 			{:else if answer === 'failed'}
-				<Callout variant="danger" title="The browser could not be asked." role="alert">
-					<p>Reload the page, then try again.</p>
+				<Callout
+					variant="danger"
+					title={$uiText(
+						'The browser could not be asked.',
+						'Gagal meminta penyimpanan persisten ke browser.'
+					)}
+					role="alert"
+				>
+					<p>
+						{$uiText('Reload the page, then try again.', 'Muat ulang halaman, lalu coba lagi.')}
+					</p>
 				</Callout>
 			{/if}
 		</div>

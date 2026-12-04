@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick, type Component } from 'svelte';
 	import type { CaseField } from '#lib/core/qa/validation.ts';
 	import { STEPS_MAX } from '#lib/core/qa/validation.ts';
@@ -100,7 +101,7 @@
 	async function add(): Promise<void> {
 		const step = newStep();
 		steps = [...steps, step];
-		notify.announce(`Step ${steps.length} added.`);
+		notify.announce($uiText('Step {1} added.', 'Langkah {1} ditambahkan.', [steps.length]));
 		await tick();
 		focusStep(step.key, 'action');
 	}
@@ -109,7 +110,11 @@
 		const { key } = steps[index];
 		steps = moveStep(steps, index, by);
 		notify.announce(
-			`Step ${index + 1} moved ${by < 0 ? 'up' : 'down'}. It is now step ${index + by + 1}.`
+			$uiText(
+				'Step {1} moved {2}. It is now step {3}.',
+				'Langkah {1} dipindah {2}. Sekarang menjadi langkah {3}.',
+				[index + 1, by < 0 ? 'up' : 'down', index + by + 1]
+			)
 		);
 		await tick();
 		focusStep(key, by < 0 ? 'up' : 'down');
@@ -118,7 +123,7 @@
 	async function remove(index: number): Promise<void> {
 		const neighbour = neighbourAfterRemove(steps.length, index);
 		steps = steps.toSpliced(index, 1);
-		notify.announce(`Step ${index + 1} removed.`);
+		notify.announce($uiText('Step {1} removed.', 'Langkah {1} dihapus.', [index + 1]));
 		await tick();
 		if (neighbour === null) addBox?.querySelector('button')?.focus();
 		else focusStep(steps[neighbour].key, 'action');
@@ -126,7 +131,7 @@
 </script>
 
 <fieldset class="steps" data-field="steps" tabindex="-1">
-	<legend>Steps</legend>
+	<legend>{$uiText('Steps', 'Langkah')}</legend>
 	{#if errors.get('steps')}
 		<p class="error"><Icon name="warning" size={14} />{errors.get('steps')}</p>
 	{/if}
@@ -137,12 +142,15 @@
 					<div
 						class="step"
 						role="group"
-						aria-label="Step {index + 1}"
+						aria-label={$uiText('Step {1}', 'Langkah {1}', [index + 1])}
 						onfocusout={(event) => rememberCaret(step.key, event)}
 					>
 						<span class="number" aria-hidden="true">{index + 1}</span>
 						<div data-field="steps.{index}.action">
-							<Field label="Action" error={errors.get(`steps.${index}.action`)}>
+							<Field
+								label={$uiText('Action', 'Tindakan')}
+								error={errors.get(`steps.${index}.action`)}
+							>
 								{#snippet children(control)}
 									<Textarea
 										{...control}
@@ -156,7 +164,7 @@
 						</div>
 						<div data-field="steps.{index}.expected">
 							<Field
-								label="Expected result (optional)"
+								label={$uiText('Expected result (optional)', 'Expected result (opsional)')}
 								error={errors.get(`steps.${index}.expected`)}
 							>
 								{#snippet children(control)}
@@ -173,14 +181,18 @@
 						<div class="buttons">
 							<!-- Not `loading`: a disabled button drops focus, which the dialog returns to on close. -->
 							<IconButton
-								label="Insert test data into step {index + 1}"
+								label={$uiText(
+									'Insert test data into step {1}',
+									'Sisipkan data uji ke langkah {1}',
+									[index + 1]
+								)}
 								onclick={() => openInsert(index)}
 								data-testid="case-editor-step-insert"
 							>
 								<Icon name="insert" />
 							</IconButton>
 							<IconButton
-								label="Move step {index + 1} up"
+								label={$uiText('Move step {1} up', 'Pindahkan langkah {1} ke atas', [index + 1])}
 								disabled={index === 0}
 								onclick={() => move(index, -1)}
 								data-move="up"
@@ -188,14 +200,17 @@
 								<Icon name="arrow-up" />
 							</IconButton>
 							<IconButton
-								label="Move step {index + 1} down"
+								label={$uiText('Move step {1} down', 'Pindahkan langkah {1} ke bawah', [index + 1])}
 								disabled={index === steps.length - 1}
 								onclick={() => move(index, 1)}
 								data-move="down"
 							>
 								<Icon name="arrow-down" />
 							</IconButton>
-							<IconButton label="Remove step {index + 1}" onclick={() => remove(index)}>
+							<IconButton
+								label={$uiText('Remove step {1}', 'Hapus langkah {1}', [index + 1])}
+								onclick={() => remove(index)}
+							>
 								<Icon name="trash" />
 							</IconButton>
 						</div>
@@ -206,10 +221,10 @@
 	{/if}
 	<div class="add" bind:this={addBox}>
 		<Button onclick={add} disabled={steps.length >= STEPS_MAX} data-testid="case-editor-add-step">
-			Add step
+			{$uiText('Add step', 'Tambah langkah')}
 		</Button>
 		{#if steps.length >= STEPS_MAX}
-			<span class="hint">Up to {STEPS_MAX} steps.</span>
+			<span class="hint">{$uiText('Up to {1} steps.', 'Maksimal {1} langkah.', [STEPS_MAX])}</span>
 		{/if}
 	</div>
 </fieldset>

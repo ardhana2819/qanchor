@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import type { AddressRow, GenerateOptions } from '#lib/core/chains/catalog.ts';
 import type { AddressJobRequest, AddressJobResponse } from '#lib/workers/messages.ts';
 
@@ -33,7 +34,11 @@ export function createAddressJobs(
 		worker.onerror = (event) => {
 			event.preventDefault();
 			for (const job of pending.values())
-				job.reject(new Error(event.message || 'The worker failed.'));
+				job.reject(
+					new Error(
+						event.message || localText('The worker failed.', 'Gagal memproses data di worker.')
+					)
+				);
 			pending.clear();
 			worker?.terminate();
 			worker = undefined;
@@ -53,7 +58,8 @@ export function createAddressJobs(
 		dispose() {
 			worker?.terminate();
 			worker = undefined;
-			for (const job of pending.values()) job.reject(new Error('Cancelled.'));
+			for (const job of pending.values())
+				job.reject(new Error(localText('Cancelled.', 'Dibatalkan.')));
 			pending.clear();
 		}
 	};

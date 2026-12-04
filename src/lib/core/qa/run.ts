@@ -1,3 +1,4 @@
+import { englishMessages, type Message } from '#lib/core/i18n/messages.ts';
 import type { CaseSnapshot, ResultStatus, TestCase, TestResult } from './types.ts';
 
 // Rules of a run: snapshots, progress counts, releases, and linked issues.
@@ -39,10 +40,13 @@ export function countStatuses(
 }
 
 /** "18 passed, 3 failed, 2 blocked, 17 untested": the counts in words (NFR-009, design 13.8). */
-export function countsInWords(counts: StatusCounts): string {
+export function countsInWords(counts: StatusCounts, localText: Message = englishMessages): string {
 	return (
-		`${counts.pass} passed, ${counts.fail} failed, ${counts.blocked} blocked, ` +
-		`${counts.untested} untested`
+		localText('{1} passed, {2} failed, {3} blocked, ', '{1} lulus, {2} gagal, {3} Blocked, ', [
+			counts.pass,
+			counts.fail,
+			counts.blocked
+		]) + localText('{1} untested', '{1} belum diuji', [counts.untested])
 	);
 }
 

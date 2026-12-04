@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Network } from '#lib/config/networks.ts';
@@ -36,12 +37,14 @@
 		decode?: boolean;
 	}
 
-	const PENDING = 'Not available while pending';
-	const STATUS = {
+	const PENDING = $derived(
+		$uiText('Not available while pending', 'Belum tersedia selama status Pending')
+	);
+	const STATUS = $derived({
 		success: { variant: 'success', text: 'Success' },
-		failed: { variant: 'danger', text: 'Failed' },
+		failed: { variant: 'danger', text: $uiText('Failed', 'Gagal') },
 		pending: { variant: 'warning', text: 'Pending' }
-	} as const;
+	} as const);
 
 	const money = (value: bigint | null): Pick<Row, 'value' | 'detail'> => {
 		if (value === null) return { value: null };
@@ -51,30 +54,33 @@
 
 	function recipient(): string | null {
 		if (tx.to !== null) return tx.to;
-		if (tx.extra.chain === 'evm') return 'None (contract creation)';
-		return tx.status === 'pending' && tx.extra.chain === 'solana' ? null : 'No single recipient';
+		if (tx.extra.chain === 'evm')
+			return $uiText('None (contract creation)', 'Tidak ada (pembuatan kontrak)');
+		return tx.status === 'pending' && tx.extra.chain === 'solana'
+			? null
+			: $uiText('No single recipient', 'Tidak ada satu penerima tunggal');
 	}
 
 	const rows: Row[] = $derived.by(() => {
 		const e = tx.extra;
 		const list: Row[] = [
-			{ key: 'network', label: 'Network', value: network.name },
+			{ key: 'network', label: $uiText('Network', 'Jaringan'), value: network.name },
 			{ key: 'hash', label: e.chain === 'solana' ? 'Signature' : 'Hash', value: hash, copy: true },
 			{ key: 'block', label: e.chain === 'solana' ? 'Slot' : 'Block', value: tx.block, copy: true }
 		];
 		if (e.chain !== 'bitcoin') {
 			list.push(
-				{ key: 'from', label: 'From', value: tx.from, copy: true },
-				{ key: 'to', label: 'To', value: recipient(), copy: tx.to !== null }
+				{ key: 'from', label: $uiText('From', 'Dari'), value: tx.from, copy: true },
+				{ key: 'to', label: $uiText('To', 'Ke'), value: recipient(), copy: tx.to !== null }
 			);
 		}
 		list.push(
 			{
 				key: 'value',
-				label: e.chain === 'bitcoin' ? 'Total output' : 'Value',
+				label: e.chain === 'bitcoin' ? 'Total output' : $uiText('Value', 'Nilai'),
 				...money(tx.valueBase)
 			},
-			{ key: 'fee', label: 'Fee', ...money(tx.fee) }
+			{ key: 'fee', label: $uiText('Fee', 'Biaya'), ...money(tx.fee) }
 		);
 		switch (e.chain) {
 			case 'evm':
@@ -82,28 +88,39 @@
 					{ key: 'nonce', label: 'Nonce', value: e.nonce.toString() },
 					{
 						key: 'gas',
-						label: 'Gas used',
-						value: e.gasUsed === null ? null : `${e.gasUsed} of ${e.gasLimit}`,
-						detail: e.gasUsed === null ? `Gas limit ${e.gasLimit}` : undefined
+						label: $uiText('Gas used', 'Gas terpakai'),
+						value:
+							e.gasUsed === null
+								? null
+								: $uiText('{1} of {2}', '{1} dari {2}', [e.gasUsed, e.gasLimit]),
+						detail:
+							e.gasUsed === null
+								? $uiText('Gas limit {1}', 'Batas gas {1}', [e.gasLimit])
+								: undefined
 					},
 					{
 						key: 'gas-price',
-						label: 'Gas price',
+						label: $uiText('Gas price', 'Harga gas'),
 						value: e.effectiveGasPrice === null ? null : `${e.effectiveGasPrice} wei`
 					}
 				);
-				if (e.l1Fee !== null) list.push({ key: 'l1-fee', label: 'L1 data fee', ...money(e.l1Fee) });
+				if (e.l1Fee !== null)
+					list.push({
+						key: 'l1-fee',
+						label: $uiText('L1 data fee', 'Biaya data L1'),
+						...money(e.l1Fee)
+					});
 				if (e.contractAddress !== null) {
 					list.push({
 						key: 'contract',
-						label: 'Contract created',
+						label: $uiText('Contract created', 'Kontrak dibuat'),
 						value: e.contractAddress,
 						copy: true
 					});
 				}
 				list.push({
 					key: 'input',
-					label: 'Input data',
+					label: $uiText('Input data', 'Data input'),
 					value: e.input,
 					copy: true,
 					// "0x" is a plain transfer: there is nothing to decode.
@@ -114,41 +131,60 @@
 				list.push(
 					{
 						key: 'time',
-						label: 'Block time',
+						label: $uiText('Block time', 'Waktu blok'),
 						value: e.blockTime === null ? null : utc(e.blockTime * 1000)
 					},
-					{ key: 'compute', label: 'Compute units', value: e.computeUnits?.toString() ?? null }
+					{
+						key: 'compute',
+						label: $uiText('Compute units', 'Unit komputasi'),
+						value: e.computeUnits?.toString() ?? null
+					}
 				);
 				if (e.error !== null)
-					list.push({ key: 'error', label: 'Error', value: e.error, copy: true });
+					list.push({
+						key: 'error',
+						label: $uiText('Error', 'Kesalahan'),
+						value: e.error,
+						copy: true
+					});
 				break;
 			case 'tron':
 				list.push(
-					{ key: 'contract-type', label: 'Contract type', value: e.contractType },
-					{ key: 'result', label: 'Result', value: e.result },
+					{
+						key: 'contract-type',
+						label: $uiText('Contract type', 'Jenis kontrak'),
+						value: e.contractType
+					},
+					{ key: 'result', label: $uiText('Result', 'Hasil'), value: e.result },
 					{
 						key: 'time',
-						label: 'Block time',
+						label: $uiText('Block time', 'Waktu blok'),
 						value: e.blockTime === null ? null : utc(e.blockTime)
 					},
 					{
 						key: 'energy',
-						label: 'Energy used',
+						label: $uiText('Energy used', 'Energi terpakai'),
 						value: tx.status === 'pending' ? null : (e.energyUsed ?? 0n).toString()
 					}
 				);
-				if (e.message !== null) list.push({ key: 'reason', label: 'Reason', value: e.message });
+				if (e.message !== null)
+					list.push({ key: 'reason', label: $uiText('Reason', 'Alasan'), value: e.message });
 				if (e.input !== null)
-					list.push({ key: 'input', label: 'Input data', value: e.input, copy: true });
+					list.push({
+						key: 'input',
+						label: $uiText('Input data', 'Data input'),
+						value: e.input,
+						copy: true
+					});
 				break;
 			case 'bitcoin':
 				list.push(
 					{
 						key: 'time',
-						label: 'Block time',
+						label: $uiText('Block time', 'Waktu blok'),
 						value: e.blockTime === null ? null : utc(e.blockTime * 1000)
 					},
-					{ key: 'size', label: 'Virtual size', value: `${e.vsize} vB` }
+					{ key: 'size', label: $uiText('Virtual size', 'Ukuran virtual'), value: `${e.vsize} vB` }
 				);
 				break;
 		}
@@ -162,36 +198,53 @@
 
 	const btc = (value: bigint | null) => (value === null ? '' : amount(value, network).display);
 
-	const inputColumns: Column<BitcoinInput & { index: number }>[] = [
+	const inputColumns: Column<BitcoinInput & { index: number }>[] = $derived([
 		{ key: 'index', label: '#', value: (row) => String(row.index), numeric: true },
 		{
 			key: 'address',
-			label: 'Address',
+			label: $uiText('Address', 'Alamat'),
 			value: (row) =>
-				row.txid === null ? 'Coinbase (new coins)' : (row.address ?? 'No address form'),
+				row.txid === null
+					? $uiText('Coinbase (new coins)', 'Coinbase (koin baru)')
+					: (row.address ?? $uiText('No address form', 'Tidak berbentuk alamat')),
 			mono: true
 		},
-		{ key: 'value', label: 'Value', value: (row) => btc(row.value), mono: true, numeric: true }
-	];
+		{
+			key: 'value',
+			label: $uiText('Value', 'Nilai'),
+			value: (row) => btc(row.value),
+			mono: true,
+			numeric: true
+		}
+	]);
 
-	const outputColumns: Column<BitcoinOutput & { index: number }>[] = [
+	const outputColumns: Column<BitcoinOutput & { index: number }>[] = $derived([
 		{ key: 'index', label: '#', value: (row) => String(row.index), numeric: true },
 		{
 			key: 'address',
-			label: 'Address',
-			value: (row) => row.address ?? 'No address form',
+			label: $uiText('Address', 'Alamat'),
+			value: (row) => row.address ?? $uiText('No address form', 'Tidak berbentuk alamat'),
 			mono: true
 		},
-		{ key: 'type', label: 'Type', value: (row) => row.type },
-		{ key: 'value', label: 'Value', value: (row) => btc(row.value), mono: true, numeric: true }
-	];
+		{ key: 'type', label: $uiText('Type', 'Jenis'), value: (row) => row.type },
+		{
+			key: 'value',
+			label: $uiText('Value', 'Nilai'),
+			value: (row) => btc(row.value),
+			mono: true,
+			numeric: true
+		}
+	]);
 </script>
 
 <div class="result" data-testid="tx-result">
 	<div class="head">
 		<Badge variant={STATUS[tx.status].variant}>{STATUS[tx.status].text}</Badge>
 		<span class="endpoint">
-			from {endpoint.host}{endpoint.isOverride ? ' (your endpoint)' : ''}
+			{$uiText('from {1}{2}', 'dari {1}{2}', [
+				endpoint.host,
+				endpoint.isOverride ? ' (your endpoint)' : ''
+			])}
 		</span>
 	</div>
 
@@ -222,7 +275,11 @@
 									Decode input
 								</Button>
 							{/if}
-							<CopyButton value={row.value} label="Copy {row.label.toLowerCase()}" size="sm" />
+							<CopyButton
+								value={row.value}
+								label={$uiText('Copy {1}', 'Salin {1}', [row.label.toLowerCase()])}
+								size="sm"
+							/>
 						</span>
 					{/if}
 				</dd>
@@ -231,17 +288,17 @@
 	</dl>
 
 	{#if tx.extra.chain === 'bitcoin'}
-		<h3>Inputs</h3>
+		<h3>{$uiText('Inputs', 'Input')}</h3>
 		<DataTable
-			caption="Inputs"
+			caption={$uiText('Inputs', 'Input')}
 			columns={inputColumns}
 			rows={tx.extra.inputs.map((input, i) => ({ ...input, index: i + 1 }))}
 			rowKey={(row) => String(row.index)}
 			rowTestId="tx-input-row"
 		/>
-		<h3>Outputs</h3>
+		<h3>{$uiText('Outputs', 'Output')}</h3>
 		<DataTable
-			caption="Outputs"
+			caption={$uiText('Outputs', 'Output')}
 			columns={outputColumns}
 			rows={tx.extra.outputs.map((output, i) => ({ ...output, index: i + 1 }))}
 			rowKey={(row) => String(row.index)}

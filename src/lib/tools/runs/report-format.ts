@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import { REPORT_FORMATS, type BugReport, type ReportFormat } from '#lib/core/qa/report.ts';
 
 // The bug report's format control (design 13.3 P2-05; FR-121 AC-1). The last choice is a
@@ -43,11 +44,14 @@ export function storeReportFormat(
  * Shown while Jira wiki is chosen: the Jira Cloud editor does not read wiki markup and turns a
  * `#` step into a heading, but it formats pasted Markdown (owner check, 2026-11-26).
  */
-export const JIRA_CLOUD_HINT = 'For Jira Cloud, use Markdown.';
+export const jiraCloudHint = () =>
+	localText('For Jira Cloud, use Markdown.', 'Gunakan Markdown untuk Jira Cloud.');
 
 /** The toast after a copy (design 13.7). */
 export const copiedText = (format: ReportFormat) =>
-	format === 'markdown' ? 'Copied as Markdown' : 'Copied as Jira wiki markup';
+	format === 'markdown'
+		? localText('Copied as Markdown', 'Disalin sebagai Markdown')
+		: localText('Copied as Jira wiki markup', 'Disalin sebagai markup Jira wiki');
 
 /** The dialog's title (design 13.3 P2-05): "Bug report: TC-12". */
 export const reportTitle = (key: string) => `Bug report: ${key}`;

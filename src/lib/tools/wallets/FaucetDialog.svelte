@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { tick } from 'svelte';
 	import { builtinFaucets } from '#lib/config/networks.ts';
 	import { checkFaucetUrl, FAUCET_LABEL_MAX } from '#lib/core/faucets.ts';
@@ -53,11 +54,17 @@
 			url: !checked.ok
 				? FAUCET_URL_ERRORS[checked.error]
 				: isListed(checked.value)
-					? `This faucet is already listed for ${networkName(networkId)}.`
+					? $uiText(
+							'This faucet is already listed for {1}.',
+							'Faucet ini sudah terdaftar untuk {1}.',
+							[networkName(networkId)]
+						)
 					: undefined,
 			label:
 				trimmedLabel.length > FAUCET_LABEL_MAX
-					? `Keep the label to ${FAUCET_LABEL_MAX} characters.`
+					? $uiText('Keep the label to {1} characters.', 'Gunakan label maksimal {1} karakter.', [
+							FAUCET_LABEL_MAX
+						])
 					: undefined
 		};
 		if (!checked.ok || errors.url || errors.label) {
@@ -73,15 +80,26 @@
 			return;
 		}
 		open = false;
-		notify.showToast(`Added a faucet link for ${networkName(networkId)}`);
+		notify.showToast(
+			$uiText('Added a faucet link for {1}', 'Tautan faucet untuk {1} ditambahkan', [
+				networkName(networkId)
+			])
+		);
 	}
 </script>
 
-<Dialog bind:open title={`Add faucet link: ${networkName(networkId)}`}>
+<Dialog
+	bind:open
+	title={$uiText('Add faucet link: {1}', 'Tambah tautan faucet: {1}', [networkName(networkId)])}
+>
 	<form id={formId} bind:this={form} onsubmit={submit} novalidate data-testid="wallets-faucet-form">
 		<Field
-			label="Faucet address"
-			hint={`Listed on every wallet on ${networkName(networkId)}. QAnchor only opens the page; it never fills in or submits anything.`}
+			label={$uiText('Faucet address', 'Alamat faucet')}
+			hint={$uiText(
+				'Listed on every wallet on {1}. QAnchor only opens the page; it never fills in or submits anything.',
+				'Tautan muncul di setiap wallet pada {1}. QAnchor hanya membuka halaman, tanpa mengisi atau mengirim formulir.',
+				[networkName(networkId)]
+			)}
 			error={errors.url}
 		>
 			{#snippet children(control)}
@@ -95,7 +113,14 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field label="Label (optional)" hint="Shown instead of the web address." error={errors.label}>
+		<Field
+			label={$uiText('Label (optional)', 'Label (opsional)')}
+			hint={$uiText(
+				'Shown instead of the web address.',
+				'Ditampilkan sebagai pengganti alamat web.'
+			)}
+			error={errors.label}
+		>
 			{#snippet children(control)}
 				<TextInput
 					{...control}
@@ -111,7 +136,7 @@
 	</form>
 
 	{#snippet actions()}
-		<Button onclick={() => (open = false)}>Cancel</Button>
+		<Button onclick={() => (open = false)}>{$uiText('Cancel', 'Batal')}</Button>
 		<Button
 			type="submit"
 			form={formId}
@@ -119,7 +144,7 @@
 			loading={saving}
 			data-testid="wallets-faucet-save"
 		>
-			Add link
+			{$uiText('Add link', 'Tambah tautan')}
 		</Button>
 	{/snippet}
 </Dialog>

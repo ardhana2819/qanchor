@@ -1,3 +1,4 @@
+import { localText } from '#lib/state/language.ts';
 import { SvelteMap } from 'svelte/reactivity';
 import {
 	checkCount,
@@ -187,6 +188,9 @@ export class FindingShots {
 /** Alt text and buttons' names (design 13.8): "Screenshot 2 of the finding at 12 min". */
 export function shotName(target: ShotTarget, n: number): string {
 	return target.saved
-		? `Screenshot ${n} of the finding ${findingTime(target)}`
-		: `Screenshot ${n} of the new finding`;
+		? localText('Screenshot {1} of the finding {2}', 'Screenshot {1} untuk temuan {2}', [
+				n,
+				findingTime(target, localText)
+			])
+		: localText('Screenshot {1} of the new finding', 'Screenshot {1} untuk temuan baru', [n]);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import type { ImportedCase } from '#lib/core/prd/contract.ts';
 	import { formatKey } from '#lib/core/qa/keys.ts';
@@ -19,7 +20,7 @@
 		selected = [],
 		disabled = false,
 		onSelect,
-		caption = 'Draft test cases'
+		caption
 	}: {
 		cases: readonly ImportedCase[];
 		saved?: readonly (TestCase | undefined)[];
@@ -30,30 +31,35 @@
 	} = $props();
 
 	const rows = $derived(cases.map((item, index): Row => ({ item, index, saved: saved[index] })));
-	const selectionColumn: Column<Row> = {
+	const selectionColumn: Column<Row> = $derived({
 		key: 'select',
-		label: 'Select',
+		label: $uiText('Select', 'Pilih'),
 		value: () => '',
 		cell: selection
-	};
-	const detailColumns: Column<Row>[] = [
+	});
+	const detailColumns: Column<Row>[] = $derived([
 		{ key: 'case', label: 'Test case', value: ({ item }) => item.title, cell: details },
 		{
 			key: 'requirements',
-			label: 'Requirements',
+			label: $uiText('Requirements', 'Requirement'),
 			value: ({ item }) =>
 				[...new Set(item.sources.map((source) => source.requirementId).filter(Boolean))].join(
 					', '
-				) || 'None'
+				) || $uiText('None', 'Tidak ada')
 		},
-		{ key: 'status', label: 'Source status', value: () => '', cell: status }
-	];
+		{
+			key: 'status',
+			label: $uiText('Source status', 'Status sumber'),
+			value: () => '',
+			cell: status
+		}
+	]);
 </script>
 
 {#snippet selection({ index, item, saved: record }: Row)}
 	<input
 		type="checkbox"
-		aria-label={`Select ${item.title}`}
+		aria-label={$uiText('Select {1}', 'Pilih {1}', [item.title])}
 		checked={selected.includes(index)}
 		disabled={disabled || !!record || item.issues.length > 0}
 		onchange={(event) => onSelect?.(index, event.currentTarget.checked)}
@@ -64,16 +70,22 @@
 	<details>
 		<summary>{item.title}</summary>
 		<div class="content">
-			{#if item.preconditions}<p><strong>Preconditions</strong> {item.preconditions}</p>{/if}
+			{#if item.preconditions}<p>
+					<strong>{$uiText('Preconditions', 'Prasyarat')}</strong>
+					{item.preconditions}
+				</p>{/if}
 			{#if item.steps.length}
-				<strong>Steps</strong>
+				<strong>{$uiText('Steps', 'Langkah')}</strong>
 				<ol>
 					{#each item.steps as step, index (index)}<li>{step}</li>{/each}
 				</ol>
 			{/if}
-			{#if item.expected}<p><strong>Expected result</strong> {item.expected}</p>{/if}
+			{#if item.expected}<p>
+					<strong>{$uiText('Expected result', 'Hasil yang diharapkan')}</strong>
+					{item.expected}
+				</p>{/if}
 			{#each item.sources as source, index (index)}
-				<p><code>{source.requirementId || 'Missing ID'}</code></p>
+				<p><code>{source.requirementId || $uiText('Missing ID', 'ID tidak ada')}</code></p>
 				<blockquote>{source.quote}</blockquote>
 			{/each}
 			{#if item.issues.length}
@@ -89,19 +101,19 @@
 {#snippet status({ item, saved: record }: Row)}
 	{#if record}
 		<a href={resolve(`/cases/edit?id=${encodeURIComponent(record.id)}`)}
-			>Open {formatKey(record.number)}</a
+			>{$uiText('Open {1}', 'Buka {1}', [formatKey(record.number)])}</a
 		>
 	{:else if item.status === 'needs-clarification'}
-		<Badge variant="warning">Needs clarification</Badge>
+		<Badge variant="warning">{$uiText('Needs clarification', 'Perlu klarifikasi')}</Badge>
 	{:else if item.issues.length}
-		<Badge variant="danger">Needs review</Badge>
+		<Badge variant="danger">{$uiText('Needs review', 'Perlu ditinjau')}</Badge>
 	{:else}
-		<Badge variant="success">Verified sources</Badge>
+		<Badge variant="success">{$uiText('Verified sources', 'Sumber terverifikasi')}</Badge>
 	{/if}
 {/snippet}
 
 <DataTable
-	{caption}
+	caption={caption ?? $uiText('Draft test cases', 'Draf test case')}
 	{rows}
 	columns={onSelect ? [selectionColumn, ...detailColumns] : detailColumns}
 	rowKey={(row) => String(row.index)}
