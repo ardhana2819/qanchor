@@ -26,6 +26,7 @@ test('switches language with the keyboard and remembers the selection (FR-173)',
 	const english = page.getByRole('radio', { name: 'English' });
 	const indonesian = page.getByRole('radio', { name: 'Bahasa Indonesia' });
 	await expect(english).toBeChecked();
+	await expect(english).toBeEnabled();
 	await english.focus();
 	await english.press('ArrowRight');
 	await expect(indonesian).toBeFocused();
@@ -107,4 +108,23 @@ test('localizes generated explanations without changing literal amount inputs (F
 	await page.getByTestId('dummy-preset').selectOption('duplicate-nik');
 	await page.getByTestId('dummy-generate').click();
 	await expect(page.getByText('NIK sama dengan baris 1.', { exact: true })).toBeVisible();
+});
+
+test('keeps language selection disabled until JavaScript is ready (FR-173)', async ({ page }) => {
+	const { promise: ready, resolve: loadScript } = Promise.withResolvers<void>();
+	await page.route('**/_app/immutable/entry/start.*.js', async (route) => {
+		await ready;
+		await route.continue();
+	});
+	await page.goto('/settings', { waitUntil: 'commit' });
+	const indonesian = page.getByRole('radio', { name: 'Bahasa Indonesia' });
+	try {
+		await expect(indonesian).toBeDisabled();
+	} finally {
+		loadScript();
+	}
+	await indonesian.check();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+	await page.reload();
+	await expect(indonesian).toBeChecked();
 });

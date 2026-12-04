@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { SHIPPED_UI_LANGUAGES, type UiLanguage } from '#lib/core/i18n/language.ts';
 	import { selectLanguage, uiLanguage, uiText } from '#lib/state/language.ts';
 	import DataSection from '#lib/tools/settings/DataSection.svelte';
@@ -10,6 +11,11 @@
 	const names: Record<UiLanguage, string> = { en: 'English', id: 'Bahasa Indonesia' };
 	const languages = SHIPPED_UI_LANGUAGES.map((value) => ({ value, label: names[value] }));
 	let saveFailed = $state(false);
+	let languageReady = $state(false);
+
+	onMount(() => {
+		languageReady = true;
+	});
 </script>
 
 <svelte:head>
@@ -34,6 +40,7 @@
 				legend={$uiText('Language', 'Bahasa')}
 				options={languages}
 				value={$uiLanguage}
+				disabled={!languageReady}
 				onchange={(value) => (saveFailed = !selectLanguage(value))}
 			/>
 			{#if saveFailed}
