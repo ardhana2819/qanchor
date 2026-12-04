@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { scanA11y } from './helpers.ts';
 
 test('falls back to English for an unknown stored language across routes (FR-173)', async ({
 	page
@@ -128,3 +129,76 @@ test('keeps language selection disabled until JavaScript is ready (FR-173)', asy
 	await page.reload();
 	await expect(indonesian).toBeChecked();
 });
+
+const localeCopy = {
+	en: {
+		settings: 'Settings',
+		navigation: 'Main',
+		language: 'Language',
+		requirements: 'Review requirements',
+		testCases: 'Review test cases',
+		coverage: 'View coverage',
+		coverageList: 'Requirement coverage'
+	},
+	id: {
+		settings: 'Pengaturan',
+		navigation: 'Utama',
+		language: 'Bahasa',
+		requirements: 'Tinjau requirement',
+		testCases: 'Tinjau test case',
+		coverage: 'Lihat Coverage',
+		coverageList: 'Coverage requirement'
+	}
+} as const;
+
+function pageOverflow(page: Page): Promise<number> {
+	return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+}
+
+for (const locale of ['en', 'id'] as const) {
+	for (const { width, theme } of [
+		{ width: 375, theme: 'dark' },
+		{ width: 1440, theme: 'light' }
+	] as const) {
+		test(`${locale} Settings and demo Coverage are readable at ${width}px in ${theme} (FR-173, FR-174, NFR-009)`, async ({
+			page
+		}) => {
+			const copy = localeCopy[locale];
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				({ locale, theme }) => {
+					localStorage.setItem('qanchor.language', locale);
+					localStorage.setItem('qanchor.theme', theme);
+				},
+				{ locale, theme }
+			);
+			await page.goto('/settings');
+			const html = page.locator('html');
+			await expect(html).toHaveAttribute('lang', locale);
+			await expect(html).toHaveAttribute('data-theme', theme);
+			await expect(
+				page.getByRole('navigation', { name: copy.navigation, exact: true })
+			).toHaveCount(1);
+			await expect(
+				page.getByRole('heading', { name: copy.settings, exact: true, level: 1 })
+			).toHaveCount(1);
+			const language = page.getByRole('group', { name: copy.language, exact: true });
+			await expect(language.getByRole('radio', { name: 'English', exact: true })).toHaveCount(1);
+			await expect(
+				language.getByRole('radio', { name: 'Bahasa Indonesia', exact: true })
+			).toHaveCount(1);
+			await expect.poll(() => pageOverflow(page)).toBe(0);
+			expect(await scanA11y(page)).toEqual([]);
+
+			await page.goto('/demo');
+			await page.getByRole('button', { name: copy.requirements, exact: true }).click();
+			await page.getByRole('button', { name: copy.testCases, exact: true }).click();
+			await page.getByRole('button', { name: copy.coverage, exact: true }).click();
+			await expect(page.getByRole('heading', { name: 'Coverage', exact: true })).toBeFocused();
+			await expect(page.getByRole('list', { name: copy.coverageList })).toHaveCount(1);
+			await expect(html).toHaveAttribute('lang', locale);
+			await expect.poll(() => pageOverflow(page)).toBe(0);
+			expect(await scanA11y(page)).toEqual([]);
+		});
+	}
+}

@@ -431,7 +431,7 @@ Screen readers:
 * Status badges are text, so validity is read out; the icon is decorative.
 * Copy confirmations and result counts go through one polite live region; errors use `role="alert"`.
 * Tables use `<th scope>` and a caption.
-* Theme, language (`lang="en"`), and reduced motion follow the system by default.
+* Theme and reduced motion follow the system by default. The document language defaults to English and follows the selected interface language (section 16).
 
 ## 10. Platform conventions (web)
 

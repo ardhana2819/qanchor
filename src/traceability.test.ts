@@ -119,3 +119,18 @@ describe('Phase 4 traceability', () => {
 		expect(untested(requirements)).toEqual([]);
 	});
 });
+
+describe('Post-MVP localization traceability', () => {
+	const requirements = requirementsBetween(
+		'## 13. Post-MVP localization',
+		'### 13.1 Release criteria'
+	);
+
+	it('reads both shipped localization requirements from the PRD', () => {
+		expect(requirements.map(({ id }) => id)).toEqual(['FR-173', 'FR-174']);
+	});
+
+	it('names each localization requirement in at least one test', () => {
+		expect(untested(requirements)).toEqual([]);
+	});
+});
