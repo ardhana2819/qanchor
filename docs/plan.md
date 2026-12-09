@@ -692,3 +692,9 @@ Owner manual acceptance follows the Phase 4 production deployment. The existing 
 | ID | Task | Requirements | Definition of done and verification | Status |
 | --- | --- | --- | --- | --- |
 | T-092 | Add bilingual learning guides and contextual Blockchain tool help | FR-175 to FR-177, NFR-001, NFR-008, NFR-009 | All six tool guides and contextual links work. The 50 USDT lesson reaches a simulated bug report. Verify both languages, keyboard, narrow layouts, static build, bundle size, and production after merge. | in progress |
+
+## Post-MVP QA return navigation
+
+| ID | Task | Requirements | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- |
+| T-093 | Add contextual Back links on QA pages | FR-090, FR-100, FR-101, FR-110, FR-140 | Verify keyboard activation, the unsaved case guard, original filter restoration after reload, release return links, and direct-link fallbacks in all three browsers. | in progress |

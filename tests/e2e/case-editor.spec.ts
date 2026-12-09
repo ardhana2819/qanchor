@@ -272,6 +272,29 @@ test('free text is stored exactly as typed and shown as text (FR-100 AC-8)', asy
 	await expect(page.locator('img[src="x"]')).toHaveCount(0);
 });
 
+test('header back restores list filters and guards an unsaved draft', async ({ page }) => {
+	const listUrl = '/cases?q=Deposit&tag=tron&priority=high';
+	const back = page.getByRole('link', { name: 'Back to test cases', exact: true });
+	await seeded(page, [STORED], listUrl);
+	await expect(page.getByTestId('cases-filter')).toHaveValue('Deposit');
+	await page.getByTestId('cases-new').click();
+	await expect(title(page)).toBeVisible();
+	await expect(back).toHaveText('Back');
+	await title(page).fill('Unsaved withdrawal case');
+	await back.press('Enter');
+	await expect(page.getByRole('dialog', { name: 'Discard this new test case?' })).toBeVisible();
+	await page.getByTestId('case-editor-keep-editing').click();
+	await expect(title(page)).toHaveValue('Unsaved withdrawal case');
+	await back.press('Enter');
+	await page.getByTestId('case-editor-discard').click();
+	await expect(page).toHaveURL(listUrl);
+	await expect(page.getByTestId('cases-filter')).toHaveValue('Deposit');
+	await page.getByRole('link', { name: 'Deposit USDT on Tron', exact: true }).click();
+	await expect(title(page)).toHaveValue('Deposit USDT on Tron');
+	await back.click();
+	await expect(page).toHaveURL(listUrl);
+});
+
 test.describe('unsaved changes (FR-100 AC-7)', () => {
 	test('an in-app link asks first; Keep editing stays, Discard leaves', async ({ page }) => {
 		await openNew(page);

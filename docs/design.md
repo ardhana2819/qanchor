@@ -774,3 +774,10 @@ R-02  Enforce the withdrawal minimum
 * Add an inline How to use link to the six Blockchain headers. Open the matching guide section in a new tab and name that behavior so current tool inputs remain available. Use a single inline next-action link alongside relevant results, and keep Tx lookup's existing Decode input action.
 * Explain blockchain concepts in withdrawal order, with a test idea for each step. End with the existing demo's 50 USDT exercise, including the expected Pending result, simulated rejection and report instructions.
 * Translate both guides and help links with the existing language preference. Use semantic headings and native links for keyboard navigation.
+
+## 18. QA return navigation
+
+* Place a secondary Back button immediately above the title of the test case editor, New run, run detail, session detail, and release detail. Show Back in English and Kembali in Bahasa Indonesia. Keep native link behavior and include the destination in the accessible name.
+* Return from the editor to the Test cases list with its original text, tag, and priority filters. Use the existing unsaved-changes dialog for the link and the footer Cancel action.
+* Return from New run to Test Runs, or to the original Test cases filter when opened using New run with these. Changes to the picker filter apply to the picker.
+* Run and session details reached from a release link back to that release. When opened directly, each detail page links to its own list. The release detail links to Releases.

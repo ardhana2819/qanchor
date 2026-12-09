@@ -6,12 +6,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { copyOfCase } from '#lib/core/qa/duplicate.ts';
+	import { filterFromQuery } from '#lib/core/qa/filter.ts';
 	import { formatKey } from '#lib/core/qa/keys.ts';
 	import { PRIORITIES } from '#lib/core/qa/types.ts';
 	import { caseErrors, type CaseField } from '#lib/core/qa/validation.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import { runs } from '#lib/state/runs.svelte.ts';
 	import { testCases } from '#lib/state/test-cases.svelte.ts';
+	import BackLink from '#lib/ui/BackLink.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -27,6 +29,7 @@
 	import { deleteBody, deletedText, duplicatedText, SAVE_ERRORS } from './present.ts';
 	import StepsEditor from './StepsEditor.svelte';
 	import PrdSource from './PrdSource.svelte';
+	import { caseListPath, editCasePath } from './navigation.ts';
 
 	// Test case editor (design 13.3 P2-02; FR-100, FR-102). `/cases/new` and `/cases/edit?id=`;
 	// the ID is read after mount (T-047), so the prerendered page holds only the loading state.
@@ -50,6 +53,8 @@
 	let discardOpen = $state(false);
 	let pendingUrl: URL | null = null;
 
+	const search = $derived(mounted ? (page.shallow?.url ?? page.url).search : '');
+	const backPath = $derived(caseListPath(search));
 	const id = $derived(
 		mode === 'edit' && mounted ? (page.shallow?.url ?? page.url).searchParams.get('id') : null
 	);
@@ -147,7 +152,7 @@
 		notify.showToast($uiText('Saved {1}.', '{1} disimpan.', [formatKey(saved.value.number)]));
 		// A new case continues in its own edit URL, so a reload or a shared link finds it.
 		if (mode === 'new') {
-			void goto(resolve(`/cases/edit?id=${encodeURIComponent(saved.value.id)}`), {
+			void goto(resolve(editCasePath(saved.value.id, filterFromQuery(search))), {
 				replace: true
 			});
 		}
@@ -162,7 +167,7 @@
 		}
 		notify.showToast(duplicatedText(created.value.number));
 		// FR-102 AC-1: the copy opens in the editor.
-		void goto(resolve(`/cases/edit?id=${encodeURIComponent(created.value.id)}`));
+		void goto(resolve(editCasePath(created.value.id, filterFromQuery(search))));
 	}
 
 	async function remove(): Promise<void> {
@@ -179,7 +184,7 @@
 		deleted = true;
 		baseline = $state.snapshot(draft);
 		notify.showToast(deletedText(number));
-		void goto(resolve('/cases'));
+		void goto(resolve(backPath));
 	}
 </script>
 
@@ -208,11 +213,18 @@
 				'Data mungkin sudah dihapus atau dibuat di browser lain.'
 			)}
 			{#snippet action()}
-				<a href={resolve('/cases')}>{$uiText('Back to test cases', 'Kembali ke Test Cases')}</a>
+				<BackLink
+					href={resolve(backPath)}
+					label={$uiText('Back to test cases', 'Kembali ke Test Cases')}
+				/>
 			{/snippet}
 		</PageState>
 	</div>
 {:else if loadedFor !== null}
+	<BackLink
+		href={resolve(backPath)}
+		label={$uiText('Back to test cases', 'Kembali ke Test Cases')}
+	/>
 	<header class="page-header">
 		<div>
 			{#if key}<p class="key" data-testid="case-editor-key">{key}</p>{/if}
@@ -331,7 +343,7 @@
 					{/if}
 				{/snippet}
 				{#snippet actions()}
-					<Button onclick={() => goto(resolve('/cases'))} data-testid="case-editor-cancel">
+					<Button onclick={() => goto(resolve(backPath))} data-testid="case-editor-cancel">
 						{$uiText('Cancel', 'Batal')}
 					</Button>
 					<Button type="submit" variant="primary" loading={saving} data-testid="case-editor-save">

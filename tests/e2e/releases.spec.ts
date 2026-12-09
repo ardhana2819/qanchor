@@ -224,7 +224,7 @@ test.describe('Release page (FR-140 AC-2 to AC-4, FR-141)', () => {
 			'1 bug · 1 question'
 		]);
 		await sessionRow.getByRole('link').click();
-		await expect(page).toHaveURL(/\/sessions\/view\?id=s1$/);
+		await expect(page).toHaveURL('/sessions/view?id=s1&fromRelease=v2.3.0');
 	});
 
 	test("copies T-067's Markdown summary (FR-141)", async ({ page }) => {
@@ -310,3 +310,34 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		expect(await scanA11y(page)).toEqual([]);
 	});
 }
+
+test('returns from run and session details to the originating release', async ({ page }) => {
+	await seed(page);
+	const releaseUrl = '/releases/view?name=v2.3.0';
+	await openRelease(page, 'name=v2.3.0');
+	const back = page.getByRole('link', { name: 'Back to release', exact: true });
+	await page.getByRole('link', { name: 'Smoke', exact: true }).click();
+	await expect(back).toHaveAttribute('href', releaseUrl);
+	await page.getByRole('navigation', { name: 'Cases in this run' }).getByText('TC-2').click();
+	await expect(page).toHaveURL((url) => url.searchParams.get('case') === 'TC-2');
+	await page.reload();
+	await back.click();
+	await expect(page).toHaveURL(releaseUrl);
+	await page.getByRole('link', { name: 'Explore withdraw limits', exact: true }).click();
+	await expect(back).toHaveAttribute('href', releaseUrl);
+	await back.click();
+	await expect(page).toHaveURL(releaseUrl);
+	await page.getByRole('link', { name: 'Back to releases', exact: true }).click();
+	await expect(page).toHaveURL('/releases');
+
+	await page.goto('/runs/view?id=r1');
+	await expect(page.getByRole('link', { name: 'Back to test runs', exact: true })).toHaveAttribute(
+		'href',
+		'/runs'
+	);
+	await page.goto('/sessions/view?id=s1');
+	await expect(page.getByRole('link', { name: 'Back to sessions', exact: true })).toHaveAttribute(
+		'href',
+		'/sessions'
+	);
+});

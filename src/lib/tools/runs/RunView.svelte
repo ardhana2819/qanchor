@@ -13,6 +13,7 @@
 	import { clipboard } from '#lib/state/clipboard.svelte.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import { runs } from '#lib/state/runs.svelte.ts';
+	import BackLink from '#lib/ui/BackLink.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -21,6 +22,7 @@
 	import ResultsBar from '#lib/ui/ResultsBar.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { releaseReturnHref } from '#lib/tools/releases/present.ts';
 	import { WRITE_ERRORS } from '#lib/tools/wallets/present.ts';
 	import {
 		CASE_LIST_FILTERS,
@@ -64,6 +66,16 @@
 	const shots = new RunShots();
 	onDestroy(() => shots.dispose());
 
+	const fromRelease = $derived(mounted ? page.url.searchParams.get('fromRelease') : null);
+	const backHref = $derived(
+		fromRelease === null ? resolve('/runs') : releaseReturnHref(fromRelease)
+	);
+	const backLabel = $derived(
+		fromRelease === null
+			? $uiText('Back to test runs', 'Kembali ke Test Runs')
+			: $uiText('Back to release', 'Kembali ke detail rilis')
+	);
+
 	const id = $derived(mounted ? (page.shallow?.url ?? page.url).searchParams.get('id') : null);
 	const run = $derived(id ? runs.list.find((r) => r.id === id) : undefined);
 	const completed = $derived(run?.status === 'completed');
@@ -104,7 +116,11 @@
 		index = next;
 		form = drafts.get(target.number) ?? formFor(byCase.get(target.number), target.steps.length);
 		drafts.delete(target.number);
-		const query = `id=${encodeURIComponent(of.id)}&case=${formatKey(target.number)}`;
+		const query = new URLSearchParams({
+			id: of.id,
+			case: formatKey(target.number),
+			...(fromRelease === null ? {} : { fromRelease })
+		}).toString();
 		if ((page.shallow?.url ?? page.url).search !== `?${query}`) {
 			void goto(resolve(`/runs/view?${query}`), { shallow: true, replace: true });
 		}
@@ -251,11 +267,12 @@
 				'Data mungkin sudah dihapus atau dibuat di browser lain.'
 			)}
 			{#snippet action()}
-				<a href={resolve('/runs')}>{$uiText('Back to test runs', 'Kembali ke Test Runs')}</a>
+				<BackLink href={backHref} label={backLabel} />
 			{/snippet}
 		</PageState>
 	</div>
 {:else}
+	<BackLink href={backHref} label={backLabel} />
 	<header class="run-header">
 		<div class="run-title">
 			<h1>
