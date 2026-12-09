@@ -93,8 +93,8 @@ test('localizes generated explanations without changing literal amount inputs (F
 }) => {
 	await page.addInitScript(() => localStorage.setItem('qanchor.language', 'id'));
 	await page.goto('/amounts');
-	await page.getByTestId('amounts-preset').selectOption('usdt-ethereum');
 	await expect(page.getByRole('option', { name: 'USDT di Ethereum (6)' })).toHaveCount(1);
+	await page.getByTestId('amounts-preset').selectOption('usdt-ethereum');
 	await page.getByTestId('amounts-generate').click();
 	const cases = page.getByRole('table', { name: 'Nominal edge case' });
 	await expect(cases.getByText('0.000001', { exact: true })).toBeVisible();
@@ -102,10 +102,12 @@ test('localizes generated explanations without changing literal amount inputs (F
 	await expect(page.getByText(/Saldo belum diisi/)).toBeVisible();
 
 	await page.goto('/address');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
 	await page.getByTestId('address-generate').click();
 	await expect(page.getByText('20 byte dengan checksum EIP-55 yang cocok.').first()).toBeVisible();
 
 	await page.goto('/dummy-data');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'id');
 	await page.getByTestId('dummy-preset').selectOption('duplicate-nik');
 	await page.getByTestId('dummy-generate').click();
 	await expect(page.getByText('NIK sama dengan baris 1.', { exact: true })).toBeVisible();
