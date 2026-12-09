@@ -19,6 +19,11 @@ import {
 // every shipped route and tool against the non-functional requirements that apply to all of them. Per-tool behaviour
 // lives in each tool's own spec.
 
+// These tests start from the tool after its first-visit tour.
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
+});
+
 const ROUTES = [
 	'/',
 	'/address',

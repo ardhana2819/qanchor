@@ -48,6 +48,8 @@ Use the Back link above the title of case editors, the new-run picker, and run, 
 
 Open **Learn → QAnchor guide** to try the demo or choose a Blockchain tool by testing goal. Every Blockchain tool has a **How to use** link. **Learn → Blockchain QA** explains a withdrawal and walks through the simulated 50 USDT boundary bug from Coverage to a bug report. Both guides follow the interface language.
 
+On Amount edge cases, **How to use** opens a four-step spotlight tour. It appears automatically on the first visit. **See documentation** opens the matching section of the QAnchor guide in a new tab.
+
 ## Interface language
 
 Open **Settings → Language** and choose **English** or **Bahasa Indonesia**. The setting also changes built-in explanations, checklists, Demo mode, and the language requested by new ChatGPT prompts. The browser remembers the choice. Saved workspace text and source quotes retain their original wording. The language preference stays with the browser when you export or restore a workspace backup.

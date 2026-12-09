@@ -698,3 +698,9 @@ Owner manual acceptance follows the Phase 4 production deployment. The existing 
 | ID | Task | Requirements | Definition of done and verification | Status |
 | --- | --- | --- | --- | --- |
 | T-093 | Add contextual Back links on QA pages | FR-090, FR-100, FR-101, FR-110, FR-140 | Verify keyboard activation, the unsaved case guard, original filter restoration after reload, release return links, and direct-link fallbacks in all three browsers. | in progress |
+
+## Post-MVP guided tour
+
+| ID | Task | Requirements | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- |
+| T-094 | Pilot a spotlight tour in Amount edge cases | FR-178, NFR-001, NFR-008, NFR-009 | Verify first visit, replay, keyboard exit and focus, form preservation, narrow placement, both languages, and documentation handoff. Review the pilot with the owner. | in progress |

@@ -1047,3 +1047,12 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 
 * Verify the two guides and contextual links in both languages with keyboard, narrow widths, and accessibility scans. Verify the existing decode handoff and the full demo exercise in the built app.
 * Keep the guides prerendered and route-local. Verify the existing initial JavaScript budget (NFR-001).
+
+## 15. Post-MVP Amount edge cases guided tour
+
+**FR-178: Guide a first-time visitor through Amount edge cases**
+
+* AC-1: Given a fresh browser profile, When I open Amount edge cases, Then the four-step tour opens and highlights its first target. Closing, finishing, or leaving the tour counts as its first showing.
+* AC-2: Given an open tour, When I advance, go back, close, or press Escape, Then each step shows its position and highlights the appropriate control, and closing returns focus to How to use. The tour works with a keyboard, both interface languages, and narrow screens.
+* AC-3: Given a previous visit, When I click How to use, Then the tour starts at step one and preserves any form values and results. See documentation opens the matching guide in a new tab.
+* AC-4: Given browser preferences cannot be saved, When I open the tool, Then How to use stays available on demand.
