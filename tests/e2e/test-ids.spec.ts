@@ -36,6 +36,7 @@ test('address generator and validator', async ({ page }) => {
 });
 
 test('amount edge cases', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
 	await page.goto('/amounts');
 	await appOpened(page);
 	await once(page, [

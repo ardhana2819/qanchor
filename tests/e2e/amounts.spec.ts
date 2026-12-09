@@ -3,6 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { appOpened } from './helpers.ts';
 
+// These tests start from the tool after its first-visit tour.
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
+});
+
 // Amount edge cases (T-016): FR-020 to FR-022, US-003, design S-03. The cases themselves are
 // unit-tested in src/lib/core/amount/cases.test.ts; this checks the form, table, and export.
 

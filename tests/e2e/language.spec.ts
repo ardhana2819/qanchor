@@ -91,7 +91,10 @@ test('keeps the selected language in the tab when language storage is blocked (F
 test('localizes generated explanations without changing literal amount inputs (FR-174)', async ({
 	page
 }) => {
-	await page.addInitScript(() => localStorage.setItem('qanchor.language', 'id'));
+	await page.addInitScript(() => {
+		localStorage.setItem('qanchor.language', 'id');
+		localStorage.setItem('qanchor.tour.amounts.v1', 'seen');
+	});
 	await page.goto('/amounts');
 	await expect(page.getByRole('option', { name: 'USDT di Ethereum (6)' })).toHaveCount(1);
 	await page.getByTestId('amounts-preset').selectOption('usdt-ethereum');

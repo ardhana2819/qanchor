@@ -1,7 +1,37 @@
 <script lang="ts">
-	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import AmountTour from '#lib/tools/amounts/AmountTour.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import AmountCases from '#lib/tools/amounts/AmountCases.svelte';
+
+	let tourOpen = $state(false);
+	let tourTrigger: HTMLElement | undefined = $state();
+	let previousScroll = 0;
+	const seenKey = 'qanchor.tour.amounts.v1';
+
+	onMount(() => {
+		try {
+			if (localStorage.getItem(seenKey) === 'seen') return;
+			localStorage.setItem(seenKey, 'seen');
+		} catch {
+			// Keep manual help available when the browser cannot remember a first visit.
+			return;
+		}
+		openTour();
+	});
+
+	function openTour(): void {
+		previousScroll = window.scrollY;
+		tourOpen = true;
+	}
+
+	function closeTour(): void {
+		tourOpen = false;
+		window.scrollTo({ top: previousScroll, behavior: 'instant' });
+		tourTrigger?.querySelector('button')?.focus({ preventScroll: true });
+	}
 </script>
 
 <svelte:head>
@@ -16,14 +46,32 @@
 			'Input batas dan variasi format nominal, dihitung secara presisi dari jumlah desimal token.'
 		)}
 	</p>
-	<ToolHelpLink tool="/amounts" />
+	<div class="help">
+		<span bind:this={tourTrigger}>
+			<Button variant="secondary" onclick={openTour}>{$uiText('How to use', 'Cara pakai')}</Button>
+		</span>
+		<Button variant="ghost" href="{resolve('/guide')}#amounts" target="_blank" rel="noopener">
+			{$uiText('See documentation', 'Lihat dokumentasi')}
+			<span class="visually-hidden">{$uiText('(opens in a new tab)', '(dibuka di tab baru)')}</span>
+		</Button>
+	</div>
 </header>
 
 <AmountCases />
+{#if tourOpen}
+	<AmountTour onclose={closeTour} />
+{/if}
 
 <style>
 	.page-header {
 		margin-bottom: var(--space-8);
+	}
+
+	.help {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-top: var(--space-3);
 	}
 
 	h1 {

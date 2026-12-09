@@ -118,39 +118,43 @@
 				/>
 			{/snippet}
 		</Field>
-		<Field
-			label={$uiText('Decimals', 'Desimal')}
-			hint={$uiText('Whole number from 0 to 36.', 'Bilangan bulat dari 0 sampai 36.')}
-			error={errors.decimals}
-		>
-			{#snippet children(control)}
-				<TextInput
-					{...control}
-					inputmode="numeric"
-					data-testid="amounts-decimals"
-					value={values.decimals}
-					oninput={(event) => onDecimalsInput(event.currentTarget.value)}
-				/>
-			{/snippet}
-		</Field>
-	</div>
-	<div class="grid optional">
-		{#each OPTIONAL_FIELDS as field (field.key)}
+		<div data-amount-tour="decimals">
 			<Field
-				label={field.label}
-				hint={$uiText('Optional, in token units.', 'Opsional, dalam satuan token.')}
-				error={errors[field.key]}
+				label={$uiText('Decimals', 'Desimal')}
+				hint={$uiText('Whole number from 0 to 36.', 'Bilangan bulat dari 0 sampai 36.')}
+				error={errors.decimals}
 			>
 				{#snippet children(control)}
 					<TextInput
 						{...control}
-						mono
-						inputmode="decimal"
-						data-testid="amounts-{field.key}"
-						bind:value={values[field.key]}
+						inputmode="numeric"
+						data-testid="amounts-decimals"
+						value={values.decimals}
+						oninput={(event) => onDecimalsInput(event.currentTarget.value)}
 					/>
 				{/snippet}
 			</Field>
+		</div>
+	</div>
+	<div class="grid optional">
+		{#each OPTIONAL_FIELDS as field (field.key)}
+			<div data-amount-tour={field.key === 'min' || field.key === 'max' ? 'limits' : undefined}>
+				<Field
+					label={field.label}
+					hint={$uiText('Optional, in token units.', 'Opsional, dalam satuan token.')}
+					error={errors[field.key]}
+				>
+					{#snippet children(control)}
+						<TextInput
+							{...control}
+							mono
+							inputmode="decimal"
+							data-testid="amounts-{field.key}"
+							bind:value={values[field.key]}
+						/>
+					{/snippet}
+				</Field>
+			</div>
 		{/each}
 	</div>
 	{#snippet footer()}
@@ -159,14 +163,20 @@
 				? $uiText('Decimals {1}', 'Desimal {1}', [form.params.decimals])
 				: $uiText('Enter the decimals to generate.', 'Masukkan jumlah desimal untuk membuat data.')}
 		</span>
-		<Button type="submit" variant="primary" disabled={!form.ok} data-testid="amounts-generate">
+		<Button
+			type="submit"
+			variant="primary"
+			disabled={!form.ok}
+			data-testid="amounts-generate"
+			data-amount-tour="generate"
+		>
 			{$uiText('Generate', 'Buat')}
 		</Button>
 	{/snippet}
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
-	<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
+	<h2 id="results" data-amount-tour="results">{$uiText('Results', 'Hasil')}</h2>
 
 	{#if result && result.omitted.length > 0}
 		<div class="omitted" data-testid="amounts-omitted">

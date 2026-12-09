@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { appOpened, scanA11y } from './helpers.ts';
 
+// These tests start from the tool after its first-visit tour.
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
+});
+
 const tools = ['address', 'amounts', 'units', 'tx', 'calldata', 'wallets'] as const;
 
 for (const locale of ['en', 'id'] as const) {
@@ -56,7 +61,16 @@ for (const locale of ['en', 'id'] as const) {
 
 		for (const tool of tools) {
 			await page.goto(`/${tool}`);
-			const help = main.getByRole('link', { name: english ? /^How to use/ : /^Cara pakai/ });
+			const help = main.getByRole('link', {
+				name:
+					tool === 'amounts'
+						? english
+							? /^See documentation/
+							: /^Lihat dokumentasi/
+						: english
+							? /^How to use/
+							: /^Cara pakai/
+			});
 			await expect(help).toHaveAttribute('href', `/guide#${tool}`);
 			await expect(help).toHaveAttribute('target', '_blank');
 		}
@@ -74,7 +88,7 @@ test('opens contextual help without losing input and follows a result next step 
 	await expect(next).toHaveCount(0);
 	const [help] = await Promise.all([
 		page.waitForEvent('popup'),
-		page.getByRole('link', { name: /^How to use/ }).press('Enter')
+		page.getByRole('link', { name: /^See documentation/ }).press('Enter')
 	]);
 	await expect(help).toHaveURL('/guide#amounts');
 	await expect(help.getByRole('heading', { name: 'Amount edge cases', level: 3 })).toBeInViewport();

@@ -781,3 +781,11 @@ R-02  Enforce the withdrawal minimum
 * Return from the editor to the Test cases list with its original text, tag, and priority filters. Use the existing unsaved-changes dialog for the link and the footer Cancel action.
 * Return from New run to Test Runs, or to the original Test cases filter when opened using New run with these. Changes to the picker filter apply to the picker.
 * Run and session details reached from a release link back to that release. When opened directly, each detail page links to its own list. The release detail links to Releases.
+
+## 19. Amount edge cases guided tour
+
+* On the first visit to Amount edge cases, open a four-step guide. Persist only the fact that the guide has opened in a browser preference. How to use opens it again at the first step.
+* Spotlight the decimals field, amount limits, Generate action, and result area. Scroll to the current target and place a card beside, below, or above it based on available space. Use the existing theme, type, and buttons.
+* Name the active step, show progress, and offer Back, Next, and Done. Close and Escape exit at any step. The modal receives keyboard focus, and closing it restores focus to How to use.
+* The steps explain the controls while the form remains visible. Advancing through the tour leaves the input and generated output intact.
+* See documentation opens the Amount edge cases section in a new tab. Both controls and the tour follow the interface language.

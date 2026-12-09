@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-09: T-094 Amount edge cases guided tour
+
+* The owner approved a one-tool pilot for a spotlight tour that opens once and can be replayed. Show four steps for decimals, amount limits, Generate, and results. Use a native modal for keyboard navigation and store the first-view preference under `qanchor.tour.amounts.v1`. See documentation opens the existing guide.
+* Local verification passed scoped lint, type checking, the static build, 1,682 unit tests, and 150 targeted browser checks across Chromium, Firefox, and WebKit. The guide card did not overlap its spotlight in a local 375 × 667 Indonesian preview. Startup JavaScript was 55.66 KB gzip on the default route and 70.32 KB on Amount edge cases.
+
 ### 2026-12-09: T-093 QA return navigation
 
 * After trying the QA return link, the owner requested a short, consistent visible label. Use Back or Kembali in the standard secondary button style and include the destination in the accessible name. A case editor returns to its filtered list. New run returns to its source Test cases list or Test Runs, and release children return to their release.
