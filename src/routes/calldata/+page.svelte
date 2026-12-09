@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import CalldataDecoder from '#lib/tools/calldata/CalldataDecoder.svelte';
 </script>
@@ -15,6 +16,7 @@
 			'Decode data input transaksi EVM untuk melihat fungsi dan argumennya. Prosesnya berlangsung di browser ini tanpa mengirim data.'
 		)}
 	</p>
+	<ToolHelpLink tool="/calldata" />
 </header>
 
 <CalldataDecoder />

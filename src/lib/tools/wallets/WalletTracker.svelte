@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { networkById } from '#lib/config/networks.ts';
@@ -239,6 +241,14 @@
 			</span>
 		{/snippet}
 	</DataTable>
+	<NextToolLink
+		href={resolve('/tx')}
+		label={$uiText('Tx lookup', 'Pencarian transaksi')}
+		hint={$uiText(
+			'After sending a testnet transaction, use its hash to check the result.',
+			'Setelah mengirim transaksi testnet, gunakan hash-nya untuk memeriksa hasil.'
+		)}
+	/>
 {/if}
 
 <WalletDialog bind:open={formOpen} {editing} />

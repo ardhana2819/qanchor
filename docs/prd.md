@@ -1021,3 +1021,28 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 
 * Verify both languages at desktop and narrow widths on Chromium, Firefox, and WebKit. Cover switching back, reload, keyboard focus, screen-reader names and language, dark and light themes, and existing backups. Publish the language control when both catalogs and bundled content are ready.
 * Apply the existing performance and accessibility budgets. Serve translation assets from the app origin. The feature needs no server, runtime translation service, or model integration.
+
+## 14. Post-MVP learning guides
+
+* **US-025:** As a QA engineer new to QAnchor, I want to choose a tool by testing goal and follow an example so I can use its output in my QA workflow.
+* **US-026:** As a QA engineer new to blockchain, I want a plain-language introduction and a simulated exercise so I can practice investigating and reporting a withdrawal bug.
+
+**FR-175: Find QAnchor guidance by testing goal** (US-025)
+
+* AC-1: Given the toolkit index or main navigation, When I open the QAnchor guide under Learn, Then I can try the demo, start from a checklist or my own PRD, and choose among all six Blockchain tools by testing goal.
+* AC-2: Given a tool section, When I read it, Then I see an example input, what to check, a link to open the tool, and a relevant next step.
+
+**FR-176: Follow contextual tool guidance** (US-025)
+
+* AC-1: Given any Blockchain tool, When I activate How to use, Then its section opens in the guide and the tool stays open in its original tab.
+* AC-2: Given a usable tool result, When a related action applies, Then the tool offers one optional next step. Tx lookup reuses Decode input when an EVM result has calldata.
+
+**FR-177: Learn and practice blockchain QA** (US-026)
+
+* AC-1: Given the blockchain guide, When I read the withdrawal example, Then it explains addresses, networks, amounts, fees, transaction identifiers and confirmations alongside test ideas.
+* AC-2: Given the 50 USDT exercise, When I follow its instructions and open the demo, Then I can produce a simulated bug report without a wallet or ChatGPT. Both guides and all contextual help follow the active UI language.
+
+### 14.1 Release criteria
+
+* Verify the two guides and contextual links in both languages with keyboard, narrow widths, and accessibility scans. Verify the existing decode handoff and the full demo exercise in the built app.
+* Keep the guides prerendered and route-local. Verify the existing initial JavaScript budget (NFR-001).

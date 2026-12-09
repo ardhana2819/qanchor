@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import {
 		generateAmountCases,
@@ -202,6 +204,14 @@
 				/>
 			{/snippet}
 		</DataTable>
+		<NextToolLink
+			href={resolve('/cases/new')}
+			label={$uiText('Create a test case', 'Buat test case')}
+			hint={$uiText(
+				'Save a useful input and its expected result for the next run.',
+				'Simpan input yang berguna dan expected result-nya untuk run berikutnya.'
+			)}
+		/>
 	{:else}
 		<EmptyState
 			>{$uiText(

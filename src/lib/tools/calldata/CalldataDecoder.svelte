@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve as resolvePath } from '$app/paths';
+	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
@@ -258,14 +260,13 @@
 		</div>
 	{:else}
 		{@const call = outcome.call}
+		{@const signature = functionSignature(call.fn)}
 		<div class="stack" data-testid="calldata-result">
 			<div class="function">
-				<span class="mono signature" data-testid="calldata-signature"
-					>{functionSignature(call.fn)}</span
-				>
+				<span class="mono signature" data-testid="calldata-signature">{signature}</span>
 				<CopyButton
 					label={$uiText('Copy signature', 'Salin signature')}
-					value={functionSignature(call.fn)}
+					value={signature}
 					size="sm"
 				/>
 				<Badge variant="neutral">{outcome.source}</Badge>
@@ -314,6 +315,16 @@
 				<p class="muted">
 					{$uiText('This function takes no arguments.', 'Fungsi ini tidak menerima argumen.')}
 				</p>
+			{/if}
+			{#if signature === 'transfer(address,uint256)'}
+				<NextToolLink
+					href={resolvePath('/units')}
+					label={$uiText('Unit converter', 'Konversi satuan')}
+					hint={$uiText(
+						'For an ERC-20 transfer, convert the raw amount with the token’s decimals.',
+						'Untuk transfer ERC-20, konversi nominal mentah memakai jumlah desimal token.'
+					)}
+				/>
 			{/if}
 		</div>
 	{/if}

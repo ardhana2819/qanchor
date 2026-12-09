@@ -40,6 +40,10 @@ QAnchor parses files and validates pasted results locally. Backup exports includ
 
 Choose **Try demo** in Generate from PRD to open the sample USDT withdrawal PRD in a new tab. Review its prepared results and coverage, then simulate a run and bug report. The demo state resets when its page is reloaded or left. Workspace records and backup exports are unaffected.
 
+## Learn QAnchor and blockchain QA
+
+Open **Learn → QAnchor guide** to try the demo or choose a Blockchain tool by testing goal. Every Blockchain tool has a **How to use** link. **Learn → Blockchain QA** explains a withdrawal and walks through the simulated 50 USDT boundary bug from Coverage to a bug report. Both guides follow the interface language.
+
 ## Interface language
 
 Open **Settings → Language** and choose **English** or **Bahasa Indonesia**. The setting also changes built-in explanations, checklists, Demo mode, and the language requested by new ChatGPT prompts. The browser remembers the choice. Saved workspace text and source quotes retain their original wording. The language preference stays with the browser when you export or restore a workspace backup.

@@ -59,4 +59,6 @@ Still unverified: the Jira wiki markup escaping rules (decision T-058), because 
 
 The MVP and both languages are live. See [T-091's localization verification](decisions.md#2026-12-04-t-091-localization-release-verification) and [T-088's Phase 4 baseline](decisions.md#2026-12-03-t-088-phase-4-release-verification). The owner can continue manual acceptance and report independent bugs or improvements.
 
+T-092 adds two learning guides and contextual links for the six Blockchain tools. After merge, match the production footer to the merge SHA. Open both guides from Learn, follow a How to use link from a tool with input already filled in, and complete the 50 USDT exercise through its simulated bug report. Confirm the Bahasa Indonesia guide and links in a fresh browser profile.
+
 To repeat the localization smoke test, confirm the latest `main` SHA in the deployed footer. In a fresh profile, choose **Settings → Language → Bahasa Indonesia**, reload, open the Withdrawal checklist, then use the 50 USDT boundary case in [Demo mode](https://qanchor.pages.dev/demo) to produce a simulated bug report. Switch back to English. Use synthetic records in an isolated browser profile for backup checks.

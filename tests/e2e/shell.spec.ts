@@ -51,7 +51,7 @@ test('Tab reaches every navigation link in order, with a visible focus ring (FR-
 test('Enter on the product name opens the toolkit index', async ({ page }) => {
 	await page.goto('/this-page-does-not-exist');
 
-	await page.getByRole('link', { name: 'QAnchor' }).focus();
+	await page.getByRole('link', { name: 'QAnchor', exact: true }).focus();
 	await page.keyboard.press('Enter');
 
 	await expect(page).toHaveURL('/');

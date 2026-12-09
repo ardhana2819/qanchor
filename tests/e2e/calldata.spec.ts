@@ -129,6 +129,15 @@ test.describe('FR-051: built-in selectors, and nothing looked up online', () => 
 		await expect(result(page)).toContainText('In ERC-721 the last argument is the token ID');
 	});
 
+	test('a shared transferFrom selector does not suggest converting a possible token ID (FR-176)', async ({
+		page
+	}) => {
+		await open(page);
+		await decode(page, `0x23b872dd${TRANSFER.slice(10, 74)}${TRANSFER.slice(10)}`);
+		await expect(result(page)).toContainText('Built-in · ERC-20, ERC-721');
+		await expect(page.getByRole('link', { name: /^Next: Unit converter/ })).toHaveCount(0);
+	});
+
 	test('AC-2, EC-015: an unknown selector shows raw words and calls no external service', async ({
 		page
 	}) => {

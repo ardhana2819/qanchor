@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import {
 		convert,
@@ -167,6 +169,16 @@
 			{/each}
 		</div>
 	</FormPanel>
+	{#if familyId === 'custom' && !decimalsInvalid && error === null && edited && values[edited]}
+		<NextToolLink
+			href={resolve('/calldata')}
+			label={$uiText('Calldata decoder', 'Decoder calldata')}
+			hint={$uiText(
+				'If you have EVM token transfer calldata, decode it to compare the raw amount.',
+				'Kalau kamu punya calldata transfer token EVM, decode untuk membandingkan nominal mentahnya.'
+			)}
+		/>
+	{/if}
 
 	<p class="note">
 		{$uiText(

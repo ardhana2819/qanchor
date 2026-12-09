@@ -1,7 +1,7 @@
 import type { RouteId } from '$app/types';
 import type { IconName } from '#lib/ui/Icon.svelte';
 
-export type ToolGroup = 'Blockchain' | 'Data' | 'QA';
+export type ToolGroup = 'Blockchain' | 'Data' | 'QA' | 'Learn';
 
 /** A route without parameters: a tool's own page, not one inside it (`/checklists/[slug]`). */
 type StaticRouteId = Exclude<RouteId, `${string}[${string}`>;
@@ -17,7 +17,7 @@ export interface ToolEntry {
 }
 
 // Sidebar and index order (docs/design.md S-00).
-const GROUP_ORDER: readonly ToolGroup[] = ['Blockchain', 'Data', 'QA'];
+const GROUP_ORDER: readonly ToolGroup[] = ['Blockchain', 'Data', 'QA', 'Learn'];
 
 /**
  * Shipped tools only (FR-001 AC-1): each tool task adds its entry in the same change that adds
@@ -126,6 +126,20 @@ export const tools: readonly ToolEntry[] = [
 			'Runs and sessions rolled up per release: pass rate over the latest result per case, open failures, and a Markdown summary.',
 		group: 'QA',
 		icon: 'release'
+	},
+	{
+		route: '/guide',
+		name: 'QAnchor guide',
+		description: 'Start with a demo or choose a Blockchain tool by testing goal.',
+		group: 'Learn',
+		icon: 'guide'
+	},
+	{
+		route: '/blockchain-qa',
+		name: 'Blockchain QA',
+		description: 'Learn how a withdrawal works and practice reporting a blockchain QA bug.',
+		group: 'Learn',
+		icon: 'guide'
 	}
 ];
 

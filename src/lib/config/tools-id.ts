@@ -52,6 +52,14 @@ export const indonesianToolCopy = {
 	'/releases': [
 		'Rilis',
 		'Rekap run dan sesi per rilis, termasuk pass rate dari hasil terbaru per case, kegagalan terbuka, serta ringkasan Markdown.'
+	],
+	'/guide': [
+		'Panduan QAnchor',
+		'Mulai dari demo atau pilih tool Blockchain sesuai tujuan pengujian.'
+	],
+	'/blockchain-qa': [
+		'Dasar Blockchain & QA',
+		'Kenali alur penarikan dan latihan membuat bug report untuk pengujian blockchain.'
 	]
 } satisfies Partial<Record<ToolEntry['route'], readonly [string, string]>>;
 

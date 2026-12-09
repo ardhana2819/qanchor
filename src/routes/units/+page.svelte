@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import UnitConverter from '#lib/tools/units/UnitConverter.svelte';
 </script>
@@ -15,6 +16,7 @@
 			'Konversi presisi antar satuan chain. Isi satu kolom dan kolom lain otomatis terisi.'
 		)}
 	</p>
+	<ToolHelpLink tool="/units" />
 </header>
 
 <UnitConverter />
