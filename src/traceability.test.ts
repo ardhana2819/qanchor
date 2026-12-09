@@ -134,3 +134,18 @@ describe('Post-MVP localization traceability', () => {
 		expect(untested(requirements)).toEqual([]);
 	});
 });
+
+describe('Post-MVP learning traceability', () => {
+	const requirements = requirementsBetween(
+		'## 14. Post-MVP learning guides',
+		'### 14.1 Release criteria'
+	);
+
+	it('reads the learning requirements from the PRD', () => {
+		expect(requirements.map(({ id }) => id)).toEqual(['FR-175', 'FR-176', 'FR-177']);
+	});
+
+	it('names each learning requirement in at least one test', () => {
+		expect(untested(requirements)).toEqual([]);
+	});
+});

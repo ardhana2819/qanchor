@@ -23,6 +23,16 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-09: T-092 learning guides
+
+* The owner approved two bilingual pages under Learn: a goal-based QAnchor guide covering all six Blockchain tools and an introduction to blockchain QA. Use the existing withdrawal demo and its intentionally failing 50 USDT boundary case.
+* Each Blockchain tool links to its own guide section, with a next action near the result where applicable. Keep the existing Tx lookup to Calldata decoder handoff. The guides use static routes and existing language handling.
+* The lesson uses documentation on [Ethereum blocks](https://ethereum.org/developers/docs/blocks/), [Ethereum transactions](https://ethereum.org/developers/docs/transactions/), and [ERC-20 decimals and transfer arguments](https://eips.ethereum.org/EIPS/eip-20).
+
+* Local verification passed scoped lint, type checking, all 1,682 unit tests, and 30 final Playwright checks across Chromium, Firefox, and WebKit. This includes the 50 USDT bug report, guide links, the Tx lookup handoff, and the shared ERC-20/ERC-721 selector without an amount suggestion. In the broader run, 594 of 603 checks passed. The six failures caused by ambiguous brand locators passed after the locator fix. The remaining three local WebKit keyboard failures also reproduced on the unchanged `952470c` baseline.
+* Initial JavaScript measured 55.58 KB gzip on the toolkit index, 59.13 KB on the QAnchor guide, and 57.91 KB on Blockchain QA. The existing Testnet wallets route measured 97.92 KB, versus 96.40 KB in the baseline. NFR-001 applies to the toolkit index.
+* One local Lighthouse 12.8.2 desktop sample per route scored 100 for performance with 0 ms total blocking time. LCP was 628 ms on the index, 621 ms on the QAnchor guide, and 624 ms on Blockchain QA. Repeat production checks after deployment.
+
 ### 2026-12-04: T-091 localization release verification
 
 * Extend automated traceability to FR-173 and FR-174. Local verification passed 1,680 unit tests and 171 Playwright checks across Chromium, Firefox, and WebKit. In each browser, Settings and Demo Coverage passed axe WCAG 2.1 AA scans in both languages at 375 px in dark mode and 1,440 px in light mode. The checks assert accessible names, document language, focus, and zero page overflow on those views.

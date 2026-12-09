@@ -50,8 +50,11 @@ test.describe('navigation (FR-090 AC-1)', () => {
 	test('the sidebar lists Test cases under QA, after the Phase 1 groups', async ({ page }) => {
 		await page.goto('/');
 		const nav = page.getByRole('navigation', { name: 'Main' });
-		await expect(nav.getByRole('heading')).toHaveText(['Blockchain', 'Data', 'QA']);
-		await nav.getByRole('link', { name: 'Test cases' }).click();
+		await expect(nav.getByRole('heading')).toHaveText(['Blockchain', 'Data', 'QA', 'Learn']);
+		await nav
+			.getByRole('region', { name: 'QA', exact: true })
+			.getByRole('link', { name: 'Test cases' })
+			.click();
 		await expect(page).toHaveURL(/\/cases$/);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test cases');
 	});

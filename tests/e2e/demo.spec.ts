@@ -170,7 +170,7 @@ test('records a visitor-supplied actual result and clears the simulation on rese
 	await startDemoRun(page, maximum);
 	await page
 		.getByRole('navigation', { name: 'Main' })
-		.getByRole('link', { name: 'QAnchor' })
+		.getByRole('link', { name: 'QAnchor', exact: true })
 		.click();
 	await expect(page.getByRole('heading', { name: 'QAnchor', exact: true })).toBeVisible();
 	await page.goBack();

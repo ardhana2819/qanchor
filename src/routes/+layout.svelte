@@ -9,7 +9,7 @@
 	import { groupTools, tools } from '#lib/config/tools.ts';
 	import { localizedTools } from '#lib/config/tools-id.ts';
 	import { shellMessages } from '#lib/core/i18n/shell.ts';
-	import { loadLanguage, uiLanguage } from '#lib/state/language.ts';
+	import { loadLanguage, uiLanguage, uiText } from '#lib/state/language.ts';
 	import ClipboardFallback from '#lib/ui/ClipboardFallback.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import StorageBanner from '#lib/ui/StorageBanner.svelte';
@@ -67,7 +67,7 @@
 					<div class="menu-panel">
 						{#each groups as { group, entries } (group)}
 							<section class="nav-group" aria-labelledby="nav-{group}">
-								<h2 id="nav-{group}">{group}</h2>
+								<h2 id="nav-{group}">{group === 'Learn' ? $uiText('Learn', 'Belajar') : group}</h2>
 								<ul>
 									{#each entries as entry (entry.route)}
 										<li>

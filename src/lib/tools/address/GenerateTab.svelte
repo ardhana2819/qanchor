@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { onDestroy } from 'svelte';
 	import {
@@ -358,6 +360,14 @@
 				/>
 			{/snippet}
 		</DataTable>
+		<NextToolLink
+			href={resolve('/checklists/[slug]', { slug: 'network-mismatch' })}
+			label={$uiText('Network mismatch checklist', 'Checklist jaringan tidak cocok')}
+			hint={$uiText(
+				'Test the selected network as well as the address format.',
+				'Uji jaringan yang dipilih dan format alamatnya.'
+			)}
+		/>
 	{:else}
 		<EmptyState>
 			{$uiText(

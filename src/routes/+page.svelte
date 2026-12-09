@@ -23,7 +23,7 @@
 
 {#each groups as { group, entries } (group)}
 	<section class="group" aria-labelledby="index-{group}">
-		<h2 id="index-{group}">{group}</h2>
+		<h2 id="index-{group}">{group === 'Learn' ? $uiText('Learn', 'Belajar') : group}</h2>
 		<ul>
 			{#each entries as entry (entry.route)}
 				<li>

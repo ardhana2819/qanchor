@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import TxLookup from '#lib/tools/tx/TxLookup.svelte';
 </script>
@@ -15,6 +16,7 @@
 			'Cari transaksi di jaringannya. Permintaan dikirim langsung dari browser ini ke endpoint jaringan, yang bisa kamu ubah di Pengaturan.'
 		)}
 	</p>
+	<ToolHelpLink tool="/tx" />
 </header>
 
 <TxLookup />

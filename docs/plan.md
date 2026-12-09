@@ -686,3 +686,9 @@ Owner manual acceptance follows the Phase 4 production deployment. The existing 
 | T-089 | Define the bilingual scope and add the language foundation | FR-173, FR-174 | T-088 | Documented scope, glossary, and data compatibility. Local unit and browser checks verified the shell catalogs, storage behavior, and English fallback. All 51 targeted three-browser checks passed, and initial JS measured 51.62 KB gzip. | done |
 | T-090 | Translate the complete experience and enable language selection | FR-173, FR-174 | T-089 | English and Bahasa Indonesia are available in Settings. Both include the built-in explanations, checklists, and the source-linked demo. Locale, demo, checklist conversion, and PRD E2E passed across Chromium, Firefox, and WebKit (84 checks). Initial JS measured 55.10 KB gzip. | done |
 | T-091 | Verify and release localization | FR-173, FR-174 | T-090 | FR-173 and FR-174 are in automated traceability. All 171 targeted E2E checks passed across Chromium, Firefox, and WebKit. See [release verification and performance](decisions.md#2026-12-04-t-091-localization-release-verification). README, design, and handover are current. Verify the final production SHA after merge. | done |
+
+## Post-MVP learning guides
+
+| ID | Task | Requirements | Definition of done and verification | Status |
+| --- | --- | --- | --- | --- |
+| T-092 | Add bilingual learning guides and contextual Blockchain tool help | FR-175 to FR-177, NFR-001, NFR-008, NFR-009 | All six tool guides and contextual links work. The 50 USDT lesson reaches a simulated bug report. Verify both languages, keyboard, narrow layouts, static build, bundle size, and production after merge. | in progress |

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import AmountCases from '#lib/tools/amounts/AmountCases.svelte';
 </script>
@@ -15,6 +16,7 @@
 			'Input batas dan variasi format nominal, dihitung secara presisi dari jumlah desimal token.'
 		)}
 	</p>
+	<ToolHelpLink tool="/amounts" />
 </header>
 
 <AmountCases />

@@ -766,3 +766,11 @@ R-02  Enforce the withdrawal minimum
 | Coverage | Coverage | QA traceability step |
 
 * Localize the checklist and demo content as complete sets. The translated demo source, citations, requirement statements, and reports must agree. Keep chain names, tokens, field keys, and record IDs stable.
+
+## 17. Learning guides
+
+* Add Learn after QA in the shell and toolkit index. List QAnchor guide and Blockchain QA as separate pages at `/guide` and `/blockchain-qa`. Reuse the current page header, buttons, typography, theme, and narrow navigation.
+* Start the QAnchor guide with the demo, followed by checklist and personal PRD entry points. Provide a list of testing goals that links to the six tool sections. Give each section a stable fragment, a small example, what to check, and links to the tool and next step.
+* Add an inline How to use link to the six Blockchain headers. Open the matching guide section in a new tab and name that behavior so current tool inputs remain available. Use a single inline next-action link alongside relevant results, and keep Tx lookup's existing Decode input action.
+* Explain blockchain concepts in withdrawal order, with a test idea for each step. End with the existing demo's 50 USDT exercise, including the expected Pending result, simulated rejection and report instructions.
+* Translate both guides and help links with the existing language preference. Use semantic headings and native links for keyboard navigation.
