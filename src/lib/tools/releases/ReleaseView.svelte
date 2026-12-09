@@ -24,6 +24,7 @@
 	import { firstLine } from '#lib/core/qa/summary.ts';
 	import type { Run, Session } from '#lib/core/qa/types.ts';
 	import { clipboard } from '#lib/state/clipboard.svelte.ts';
+	import BackLink from '#lib/ui/BackLink.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable, { type Column } from '#lib/ui/DataTable.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -150,7 +151,12 @@
 </script>
 
 {#snippet runNameCell(run: Run)}
-	<a class="link" href={resolve(`/runs/view?id=${encodeURIComponent(run.id)}`)}>{run.name}</a>
+	<a
+		class="link"
+		href={resolve(
+			`/runs/view?${new URLSearchParams({ id: run.id, fromRelease: requested ?? '' })}`
+		)}>{run.name}</a
+	>
 {/snippet}
 
 {#snippet runStatusCell(run: Run)}
@@ -182,8 +188,11 @@
 {/snippet}
 
 {#snippet charterCell(session: Session)}
-	<a class="link" href={resolve(`/sessions/view?id=${encodeURIComponent(session.id)}`)}
-		>{session.charter}</a
+	<a
+		class="link"
+		href={resolve(
+			`/sessions/view?${new URLSearchParams({ id: session.id, fromRelease: requested ?? '' })}`
+		)}>{session.charter}</a
 	>
 {/snippet}
 
@@ -218,6 +227,7 @@
 		</PageState>
 	</div>
 {:else}
+	<BackLink href={resolve('/releases')} label={$uiText('Back to releases', 'Kembali ke Rilis')} />
 	<header class="release-header">
 		<div class="title">
 			<h1 data-testid="release-heading">

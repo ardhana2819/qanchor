@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import { localText } from '#lib/state/language.ts';
 import type { ReleaseGroup, ReleaseTotals } from '#lib/core/qa/release.ts';
 
@@ -7,6 +8,12 @@ import type { ReleaseGroup, ReleaseTotals } from '#lib/core/qa/release.ts';
 /** The release page's query: the first spelling, encoded, or `none` for "No release". */
 export function releaseQuery(group: Pick<ReleaseGroup, 'key' | 'name'>): string {
 	return group.key === '' ? 'none' : `name=${encodeURIComponent(group.name)}`;
+}
+
+/** A child opened from Releases carries the release name, including the empty release. */
+export function releaseReturnHref(name: string): string {
+	const query = releaseQuery({ key: name, name });
+	return resolve(`/releases/view?${query}`);
 }
 
 /**

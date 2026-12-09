@@ -30,6 +30,7 @@
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
 	import { WRITE_ERRORS } from '#lib/tools/wallets/present.ts';
+	import type { caseListPath } from '#lib/tools/cases/navigation.ts';
 	import CaseFilterBar from '#lib/tools/cases/CaseFilterBar.svelte';
 	import { countText, visibleTags } from '#lib/tools/cases/present.ts';
 	import {
@@ -43,6 +44,7 @@
 	// New run (design 13.3 P2-03a; FR-110). The picker uses the case list's filter, kept in the
 	// URL. The run keeps a snapshot of each selected case, in key order (FR-110 AC-2, AC-3).
 
+	let { backPath }: { backPath: '/runs' | ReturnType<typeof caseListPath> } = $props();
 	const uid = $props.id();
 
 	let form: HTMLDivElement | undefined = $state();
@@ -334,7 +336,7 @@
 			{/if}
 		{/snippet}
 		{#snippet actions()}
-			<Button onclick={() => goto(resolve('/runs'))} data-testid="new-run-cancel"
+			<Button onclick={() => goto(resolve(backPath))} data-testid="new-run-cancel"
 				>{$uiText('Cancel', 'Batal')}</Button
 			>
 			<Button

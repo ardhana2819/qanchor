@@ -72,7 +72,7 @@
 	// Mirrors the filter into the URL; skipped when it is already there (the first run, a reload).
 	$effect(() => {
 		if (!mounted) return;
-		const query = filterToQuery(current);
+		const query = filterToQuery(current, currentSearch());
 		if (query === currentSearch().replace(/^\?/, '')) return;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- `href` returns a resolved path
 		void goto(href(query), { shallow: true, replace: true });

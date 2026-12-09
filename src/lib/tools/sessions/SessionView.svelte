@@ -22,6 +22,7 @@
 	import { notify } from '#lib/state/notify.svelte.ts';
 	import { runs } from '#lib/state/runs.svelte.ts';
 	import { sessions } from '#lib/state/sessions.svelte.ts';
+	import BackLink from '#lib/ui/BackLink.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -30,6 +31,7 @@
 	import PageState from '#lib/ui/PageState.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { releaseReturnHref } from '#lib/tools/releases/present.ts';
 	import { WRITE_ERRORS } from '#lib/tools/wallets/present.ts';
 	import BugReportDialog from '#lib/tools/runs/BugReportDialog.svelte';
 	import { reportTitle } from '#lib/tools/runs/report-format.ts';
@@ -69,6 +71,16 @@
 	let reachedOnOpen: boolean | null = $state(null);
 	const shots = new FindingShots();
 	onDestroy(() => shots.dispose());
+
+	const fromRelease = $derived(mounted ? page.url.searchParams.get('fromRelease') : null);
+	const backHref = $derived(
+		fromRelease === null ? resolve('/sessions') : releaseReturnHref(fromRelease)
+	);
+	const backLabel = $derived(
+		fromRelease === null
+			? $uiText('Back to sessions', 'Kembali ke Sesi')
+			: $uiText('Back to release', 'Kembali ke detail rilis')
+	);
 
 	const id = $derived(mounted ? page.url.searchParams.get('id') : null);
 	const session = $derived(id ? sessions.list.find((s) => s.id === id) : undefined);
@@ -224,11 +236,12 @@
 				'Sesi mungkin sudah dihapus atau dimulai di browser lain.'
 			)}
 			{#snippet action()}
-				<a href={resolve('/sessions')}>{$uiText('Back to sessions', 'Kembali ke Sesi')}</a>
+				<BackLink href={backHref} label={backLabel} />
 			{/snippet}
 		</PageState>
 	</div>
 {:else}
+	<BackLink href={backHref} label={backLabel} />
 	<header class="session-header" bind:this={header}>
 		<div class="title">
 			<h1>

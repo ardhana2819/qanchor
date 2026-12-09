@@ -1,8 +1,18 @@
 <script lang="ts">
 	import { uiText } from '#lib/state/language.ts';
-	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { filterFromQuery } from '#lib/core/qa/filter.ts';
+	import { newCaseHref } from '#lib/tools/cases/navigation.ts';
 	import CaseList from '#lib/tools/cases/CaseList.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	let mounted = $state(false);
+	const newHref = $derived(
+		mounted ? newCaseHref(filterFromQuery((page.shallow?.url ?? page.url).search)) : undefined
+	);
+	onMount(() => {
+		mounted = true;
+	});
 </script>
 
 <svelte:head>
@@ -19,12 +29,12 @@
 			)}
 		</p>
 	</div>
-	<Button variant="primary" href={resolve('/cases/new')} data-testid="cases-new">
+	<Button variant="primary" href={newHref} disabled={!newHref} data-testid="cases-new">
 		{$uiText('New test case', 'Test case baru')}
 	</Button>
 </header>
 
-<CaseList />
+<CaseList {newHref} />
 
 <style>
 	.page-header {

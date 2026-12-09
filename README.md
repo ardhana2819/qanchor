@@ -40,6 +40,10 @@ QAnchor parses files and validates pasted results locally. Backup exports includ
 
 Choose **Try demo** in Generate from PRD to open the sample USDT withdrawal PRD in a new tab. Review its prepared results and coverage, then simulate a run and bug report. The demo state resets when its page is reloaded or left. Workspace records and backup exports are unaffected.
 
+## Return to a QA list
+
+Use the Back link above the title of case editors, the new-run picker, and run, session, or release details. Returning to Test cases restores the list filters from the source. Runs and sessions opened from a release link back to that release.
+
 ## Learn QAnchor and blockchain QA
 
 Open **Learn → QAnchor guide** to try the demo or choose a Blockchain tool by testing goal. Every Blockchain tool has a **How to use** link. **Learn → Blockchain QA** explains a withdrawal and walks through the simulated 50 USDT boundary bug from Coverage to a bug report. Both guides follow the interface language.

@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-09: T-093 QA return navigation
+
+* After trying the QA return link, the owner requested a short, consistent visible label. Use Back or Kembali in the standard secondary button style and include the destination in the accessible name. A case editor returns to its filtered list. New run returns to its source Test cases list or Test Runs, and release children return to their release.
+* Keep case filters and origin context in URL queries so contextual links also work after reload. Resolve all destinations to fixed QAnchor routes and keep the case editor's existing discard guard. Wait for the current URL before enabling the list's New test case action or the new-run Back link.
+
 ### 2026-12-09: T-092 learning guides
 
 * The owner approved two bilingual pages under Learn: a goal-based QAnchor guide covering all six Blockchain tools and an introduction to blockchain QA. Use the existing withdrawal demo and its intentionally failing 50 USDT boundary case.

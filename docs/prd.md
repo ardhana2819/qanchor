@@ -621,6 +621,7 @@ Acceptance criteria use Given/When/Then. Text limits are in section 10.5.
 * AC-3: Given a record URL whose ID does not exist (deleted, or from another browser), When it loads, Then a "not found" state names the record type and links to its list. It is not the app's 404 page.
 * AC-4: Given a page that shows stored records, When it loads, Then FR-003 AC-5 applies: a loading state until IndexedDB has been read, the empty state only when there is no data.
 * AC-5: Given IndexedDB is unavailable (EC-001), When I open a QA page, Then it explains that test cases, runs, and sessions cannot be saved in this browser and offers no form that would lose input on submit.
+* AC-6: Given a case editor, new run, run detail, session detail, or release detail, When I activate its named Back link, Then I return to the parent list or known source page. A case editor restores the case-list filters. A new-run picker opened from the filtered case list returns to that original filter. Run and session links opened from a release lead back to that release.
 
 **FR-091: Storage schema v2 and backup** (US-010, US-013 to US-017)
 

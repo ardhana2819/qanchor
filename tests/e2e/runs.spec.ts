@@ -79,6 +79,8 @@ test.describe('Test runs list (FR-113)', () => {
 		await page.getByTestId('runs-empty').getByRole('link', { name: 'New run' }).click();
 		await expect(page).toHaveURL(/\/runs\/new$/);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('New run');
+		await page.getByRole('link', { name: 'Back to test runs', exact: true }).click();
+		await expect(page).toHaveURL('/runs');
 	});
 
 	test('with storage unavailable, the page explains it (FR-090 AC-5)', async ({ page }) => {
@@ -356,7 +358,9 @@ test.describe('New run (FR-110)', () => {
 		await pick(page, 'TC-3').check();
 
 		await page.getByRole('textbox', { name: 'Filter' }).fill('deposit');
-		await expect(page).toHaveURL(/\/runs\/new\?q=deposit$/);
+		await expect(page).toHaveURL(
+			(url) => url.pathname === '/runs/new' && url.searchParams.get('q') === 'deposit'
+		);
 		await expect(pickerRows(page)).toHaveCount(2);
 		await expect(selectAll(page)).toHaveAccessibleName('Select all matching (2)');
 		await expect(selectAll(page)).not.toBeChecked();
@@ -384,9 +388,19 @@ test.describe('New run (FR-110)', () => {
 		await seed(page, {});
 		await page.goto('/cases?q=deposit');
 		await page.getByTestId('cases-new-run').click();
-		await expect(page).toHaveURL(/\/runs\/new\?q=deposit$/);
+		await expect(page).toHaveURL(
+			(url) => url.pathname === '/runs/new' && url.searchParams.get('q') === 'deposit'
+		);
 		await expect(page.getByTestId('new-run-loading')).toHaveCount(0);
 		await expect(pickerRows(page)).toHaveCount(2);
+
+		await page.getByRole('textbox', { name: 'Filter' }).fill('different');
+		await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'different');
+		await page.reload();
+		await expect(page.getByRole('textbox', { name: 'Filter' })).toHaveValue('different');
+		await page.getByRole('link', { name: 'Back to test cases', exact: true }).click();
+		await expect(page).toHaveURL('/cases?q=deposit');
+		await expect(page.getByTestId('cases-filter')).toHaveValue('deposit');
 
 		await page.goto('/cases?q=nothing');
 		await expect(page.getByTestId('cases-no-match')).toBeVisible();

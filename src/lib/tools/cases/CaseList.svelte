@@ -9,7 +9,6 @@
 	import {
 		EMPTY_FILTER,
 		filterCases,
-		filterToQuery,
 		matchesFilter,
 		type CaseFilter
 	} from '#lib/core/qa/filter.ts';
@@ -35,8 +34,11 @@
 		visibleTags
 	} from './present.ts';
 	import CaseFilterBar from './CaseFilterBar.svelte';
+	import { editCasePath, newRunFromCasesHref } from './navigation.ts';
 
 	// Test cases (design 13.3 P2-01; FR-101, FR-102). The filter bar keeps the filter in the URL.
+
+	let { newHref }: { newHref?: string } = $props();
 
 	let filter: CaseFilter = $state(EMPTY_FILTER);
 	let filterBar: CaseFilterBar | undefined = $state();
@@ -79,7 +81,7 @@
 		}
 		notify.showToast(duplicatedText(created.value.number));
 		// FR-102 AC-1: the copy opens in the editor.
-		void goto(resolve(`/cases/edit?id=${encodeURIComponent(created.value.id)}`));
+		void goto(resolve(editCasePath(created.value.id, filter)));
 	}
 
 	function confirmDelete(item: TestCase): void {
@@ -99,11 +101,6 @@
 			await tick();
 			filterBar?.focus();
 		}
-	}
-
-	function newRunHref(of: CaseFilter): string {
-		const query = filterToQuery(of);
-		return query === '' ? resolve('/runs/new') : resolve(`/runs/new?${query}`);
 	}
 
 	const columns: Column<TestCase>[] = $derived([
@@ -132,7 +129,7 @@
 </script>
 
 {#snippet titleCell(item: TestCase)}
-	<a class="title" href={resolve(`/cases/edit?id=${encodeURIComponent(item.id)}`)}>{item.title}</a>
+	<a class="title" href={resolve(editCasePath(item.id, filter))}>{item.title}</a>
 {/snippet}
 
 {#snippet priorityCell(item: TestCase)}
@@ -183,7 +180,7 @@
 			)}
 			{#snippet action()}
 				<span class="empty-actions">
-					<Button variant="primary" href={resolve('/cases/new')}
+					<Button variant="primary" href={newHref} disabled={!newHref}
 						>{$uiText('New test case', 'Test case baru')}</Button
 					>
 					<Button href={resolve('/checklists')} data-testid="cases-empty-checklists">
@@ -209,7 +206,7 @@
 		</p>
 		{#if matches.length > 0}
 			<!-- Opens New run with the same filter (design 13.3 P2-01). -->
-			<Button size="sm" href={newRunHref(filter)} data-testid="cases-new-run">
+			<Button size="sm" href={newRunFromCasesHref(filter)} data-testid="cases-new-run">
 				{$uiText('New run with these', 'Buat run dari hasil ini')}
 			</Button>
 		{/if}
