@@ -38,6 +38,8 @@
 
 	// Test cases (design 13.3 P2-01; FR-101, FR-102). The filter bar keeps the filter in the URL.
 
+	let { newHref }: { newHref?: string } = $props();
+
 	let filter: CaseFilter = $state(EMPTY_FILTER);
 	let filterBar: CaseFilterBar | undefined = $state();
 	// Read once when the list is shown; "Updated" times do not tick (NFR-005).
@@ -178,7 +180,7 @@
 			)}
 			{#snippet action()}
 				<span class="empty-actions">
-					<Button variant="primary" href={resolve('/cases/new')}
+					<Button variant="primary" href={newHref} disabled={!newHref}
 						>{$uiText('New test case', 'Test case baru')}</Button
 					>
 					<Button href={resolve('/checklists')} data-testid="cases-empty-checklists">

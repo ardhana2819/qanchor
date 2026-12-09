@@ -3,11 +3,11 @@
 	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
 
-	let { href, label }: { href: string; label: string } = $props();
+	let { href, label }: { href?: string; label: string } = $props();
 </script>
 
 <div class="back">
-	<Button {href} aria-label={label}>
+	<Button {href} disabled={!href} aria-label={label}>
 		<span class="label">
 			<Icon name="chevron-left" size={14} />
 			<span>{$uiText('Back', 'Kembali')}</span>

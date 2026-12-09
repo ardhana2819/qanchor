@@ -7,6 +7,9 @@
 	import CaseList from '#lib/tools/cases/CaseList.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	let mounted = $state(false);
+	const newHref = $derived(
+		mounted ? newCaseHref(filterFromQuery((page.shallow?.url ?? page.url).search)) : undefined
+	);
 	onMount(() => {
 		mounted = true;
 	});
@@ -26,16 +29,12 @@
 			)}
 		</p>
 	</div>
-	<Button
-		variant="primary"
-		href={newCaseHref(filterFromQuery(mounted ? (page.shallow?.url ?? page.url).search : ''))}
-		data-testid="cases-new"
-	>
+	<Button variant="primary" href={newHref} disabled={!newHref} data-testid="cases-new">
 		{$uiText('New test case', 'Test case baru')}
 	</Button>
 </header>
 
-<CaseList />
+<CaseList {newHref} />
 
 <style>
 	.page-header {

@@ -21,7 +21,7 @@
 
 <header class="page-header">
 	<BackLink
-		href={resolve(backPath)}
+		href={mounted ? resolve(backPath) : undefined}
 		label={fromCases === null
 			? $uiText('Back to test runs', 'Kembali ke Test Runs')
 			: $uiText('Back to test cases', 'Kembali ke Test Cases')}
