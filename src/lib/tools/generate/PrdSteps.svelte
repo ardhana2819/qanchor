@@ -5,12 +5,14 @@
 		label,
 		steps,
 		current,
-		onStep
+		onStep,
+		qaGuide = false
 	}: {
 		label: string;
 		steps: readonly { id: Step; label: string; disabled?: boolean }[];
 		current: Step;
 		onStep: (step: Step) => void;
+		qaGuide?: boolean;
 	} = $props();
 </script>
 
@@ -22,6 +24,7 @@
 					size="sm"
 					variant={current === step.id ? 'secondary' : 'ghost'}
 					aria-current={current === step.id ? 'step' : undefined}
+					data-qa-tour={qaGuide ? `prd-${step.id}-overview` : undefined}
 					disabled={step.disabled}
 					onclick={() => onStep(step.id)}>{step.label}</Button
 				>

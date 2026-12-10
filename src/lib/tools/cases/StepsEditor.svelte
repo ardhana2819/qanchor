@@ -130,7 +130,7 @@
 	}
 </script>
 
-<fieldset class="steps" data-field="steps" tabindex="-1">
+<fieldset data-qa-tour="case-steps" class="steps" data-field="steps" tabindex="-1">
 	<legend>{$uiText('Steps', 'Langkah')}</legend>
 	{#if errors.get('steps')}
 		<p class="error"><Icon name="warning" size={14} />{errors.get('steps')}</p>

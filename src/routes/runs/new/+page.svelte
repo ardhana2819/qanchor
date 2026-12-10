@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -26,7 +27,7 @@
 			? $uiText('Back to test runs', 'Kembali ke Test Runs')
 			: $uiText('Back to test cases', 'Kembali ke Test Cases')}
 	/>
-	<h1>{$uiText('New run', 'Run baru')}</h1>
+	<h1 data-qa-tour="run-new-heading">{$uiText('New run', 'Run baru')}</h1>
 	<p>
 		{$uiText(
 			'Name the run, then pick the test cases it covers.',
@@ -34,6 +35,8 @@
 		)}
 	</p>
 </header>
+
+<ToolHelp qa="runs:new" />
 
 <NewRun {backPath} />
 

@@ -1,53 +1,74 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { uiText } from '#lib/state/language.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import type { GuidedTool } from './tool-guides.ts';
+	import type { QaTour } from './qa-tour-steps.ts';
+	import type { TourStep } from './tour-steps.ts';
 	import type ToolTour from './ToolTour.svelte';
 
-	let { tool }: { tool: GuidedTool } = $props();
+	type Props =
+		| { tool: GuidedTool; qa?: never; firstVisit?: never }
+		| { tool?: never; qa: QaTour; firstVisit?: boolean };
+
+	let { tool, qa, firstVisit }: Props = $props();
 
 	let Tour: typeof ToolTour | undefined = $state.raw();
+	let steps: readonly TourStep[] = $state.raw([]);
 	let loading = $state(false);
 	let failed = $state(false);
 	let open = $state(false);
 	let trigger: HTMLElement | undefined = $state();
-	let active = false;
+	let active = $state(false);
+	let autoChecked = false;
 	let previousScroll = 0;
-	const seenKey = $derived(`qanchor.tour.${tool.slice(1)}.v1`);
+	const section = $derived(tool ? tool.slice(1) : `qa-${qa?.split(':')[0]}`);
+	const seenKey = $derived(`qanchor.tour.${section}.v1`);
 
 	onMount(() => {
 		active = true;
-		try {
-			if (localStorage.getItem(seenKey) !== 'seen') {
-				// Opt out of automatic help if the browser cannot remember that it has opened.
-				localStorage.setItem(seenKey, 'seen');
-				void showTour();
-			}
-		} catch {
-			// The manual control remains available.
-		}
 		return () => {
 			active = false;
 		};
 	});
 
+	$effect(() => {
+		if (!active || autoChecked || (!tool && !firstVisit)) return;
+		autoChecked = true;
+		try {
+			if (localStorage.getItem(seenKey) !== 'seen') {
+				// Opt out of automatic help if the browser cannot remember that it has opened.
+				localStorage.setItem(seenKey, 'seen');
+				untrack(() => void showTour());
+			}
+		} catch {
+			// The manual control remains available.
+		}
+	});
+
 	async function showTour(): Promise<void> {
 		if (loading) return;
+		const blockchainTool = tool;
+		const qaPage = qa;
+		const loadSteps = qaPage
+			? () => import('./qa-tour-steps.ts').then(({ qaTourSteps }) => qaTourSteps[qaPage])
+			: blockchainTool
+				? () => import('./tour-steps.ts').then(({ tourSteps }) => tourSteps[blockchainTool])
+				: undefined;
+		if (!loadSteps) return;
 		failed = false;
-		if (!Tour) {
-			loading = true;
-			try {
-				const module = await import('./ToolTour.svelte');
-				if (!active) return;
-				Tour = module.default;
-			} catch {
-				if (active) failed = true;
-				return;
-			} finally {
-				if (active) loading = false;
-			}
+		loading = true;
+		try {
+			const [module, currentSteps] = await Promise.all([import('./ToolTour.svelte'), loadSteps()]);
+			if (!active) return;
+			Tour = module.default;
+			steps = currentSteps;
+		} catch {
+			if (active) failed = true;
+			return;
+		} finally {
+			if (active) loading = false;
 		}
 		previousScroll = window.scrollY;
 		open = true;
@@ -60,13 +81,13 @@
 	}
 </script>
 
-<div class="help">
+<div class="help" class:qa={qa !== undefined}>
 	<span bind:this={trigger}>
-		<Button variant="secondary" {loading} onclick={showTour}>
+		<Button variant="secondary" disabled={!active} {loading} onclick={showTour}>
 			{loading ? $uiText('Loading tour…', 'Memuat tur…') : $uiText('How to use', 'Cara pakai')}
 		</Button>
 	</span>
-	<Button variant="ghost" href="{resolve('/guide')}#{tool.slice(1)}" target="_blank" rel="noopener">
+	<Button variant="ghost" href="{resolve('/guide')}#{section}" target="_blank" rel="noopener">
 		{$uiText('See documentation', 'Lihat dokumentasi')}
 		<span class="visually-hidden">{$uiText('(opens in a new tab)', '(dibuka di tab baru)')}</span>
 	</Button>
@@ -80,7 +101,7 @@
 	</p>
 {/if}
 {#if open && Tour}
-	<Tour {tool} onclose={closeTour} />
+	<Tour {steps} onclose={closeTour} />
 {/if}
 
 <style>
@@ -89,6 +110,10 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin-top: var(--space-3);
+	}
+
+	.help.qa {
+		margin-block: var(--space-3) var(--space-6);
 	}
 
 	p {

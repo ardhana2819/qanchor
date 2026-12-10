@@ -1062,3 +1062,9 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * AC-1: Given a fresh browser profile, When I visit Address generator, Unit converter, Tx lookup, Calldata decoder, or Testnet wallets, Then that tool opens a tour that explains and highlights its own controls. Each tool remembers its first showing independently.
 * AC-2: Given a tool tour, When I use its steps or exit, Then the controls and focus follow FR-178. The tool keeps its current inputs, active tab, and produced results. Viewing instructions never triggers a lookup, balance refresh, or form submission.
 * AC-3: Given a completed or closed tour, When I choose How to use, Then the tour starts again. See documentation opens the corresponding guide section in a new tab.
+
+**FR-180: Guide first-time visitors through the QA workspace**
+
+* AC-1: Given a fresh browser profile, When I visit Test Cases, Generate from PRD, Test Runs, Sessions, or Releases, Then that page opens its own first-visit tour. Available controls or an empty-state location provide the spotlight.
+* AC-2: Given a case editor, run setup or detail, session detail, release detail, or a later PRD stage, When I choose How to use, Then the tour explains the current page or stage. A tour does not change drafts, filters, selections, workspace records, or the PRD stage.
+* AC-3: Given a QA tour, When I navigate or dismiss it, Then the focus and keyboard behavior follow FR-178. English and Bahasa Indonesia work on narrow screens, and See documentation opens the matching QA guide section in a new tab.

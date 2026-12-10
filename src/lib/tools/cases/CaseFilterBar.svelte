@@ -99,7 +99,12 @@
 				hint={$uiText('Matches the key and the title.', 'Mencocokkan nomor dan judul.')}
 			>
 				{#snippet children(control)}
-					<TextInput {...control} bind:value={text} data-testid="{testId}-filter" />
+					<TextInput
+						{...control}
+						bind:value={text}
+						data-testid="{testId}-filter"
+						data-qa-tour={testId === 'cases' ? 'cases-filter' : undefined}
+					/>
 				{/snippet}
 			</Field>
 		</div>

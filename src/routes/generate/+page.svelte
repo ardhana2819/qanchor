@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -37,13 +38,14 @@
 </header>
 
 {#if analysisId}
-	<div class="saved">
+	<ToolHelp qa="generate:coverage" />
+	<div class="saved" data-qa-tour="prd-coverage-heading">
 		<h2>Coverage</h2>
 		<Button href={resolve('/generate')}>{$uiText('New PRD draft', 'Draf PRD baru')}</Button>
 	</div>
 	{#key analysisId}<PrdCoverage {analysisId} />{/key}
 {:else}
-	<PrdWorkspace />
+	<PrdWorkspace autoGuide={mounted} />
 {/if}
 
 <style>

@@ -128,7 +128,7 @@
 	<StartSession />
 
 	<h2>{$uiText('Sessions', 'Sesi')}</h2>
-	<div bind:this={list}>
+	<div bind:this={list} data-qa-tour="sessions-list">
 		{#if sessions.list.length === 0}
 			<div data-testid="sessions-empty" tabindex="-1">
 				<EmptyState

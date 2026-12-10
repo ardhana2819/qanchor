@@ -4,11 +4,9 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	import type { GuidedTool } from './tool-guides.ts';
-	import { tourSteps } from './tour-steps.ts';
+	import type { TourStep } from './tour-steps.ts';
 
-	let { tool, onclose }: { tool: GuidedTool; onclose: () => void } = $props();
-	const steps = $derived(tourSteps[tool]);
+	let { steps, onclose }: { steps: readonly TourStep[]; onclose: () => void } = $props();
 
 	interface Spotlight {
 		left: number;
@@ -42,6 +40,10 @@
 		const targets = [...document.querySelectorAll<HTMLElement>(step.selector)].filter(
 			(target) => target.getClientRects().length > 0
 		);
+		if (!targets.length && step.fallbackSelector) {
+			const fallback = document.querySelector<HTMLElement>(step.fallbackSelector);
+			if (fallback?.getClientRects().length) targets.push(fallback);
+		}
 		const previewHeight = step.previewHeight;
 		const measure = () => {
 			const { clientWidth: width, clientHeight: height } = document.documentElement;
@@ -59,9 +61,8 @@
 			const right = Math.min(width, Math.max(...rects.map((rect) => rect.right)) + padding);
 			const bottom = Math.min(
 				height,
-				previewHeight === undefined
-					? Math.max(...rects.map((rect) => rect.bottom)) + padding
-					: top + previewHeight
+				Math.max(...rects.map((rect) => rect.bottom)) + padding,
+				previewHeight === undefined ? height : top + previewHeight
 			);
 			spotlight =
 				right > left && bottom > top

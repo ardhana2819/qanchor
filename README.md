@@ -50,6 +50,8 @@ Open **Learn → QAnchor guide** to try the demo or choose a Blockchain tool by 
 
 In each Blockchain tool, **How to use** opens a spotlight tour tailored to that tool. It appears automatically on the first visit. **See documentation** opens the matching section of the QAnchor guide in a new tab.
 
+The QA landing pages also open a first-visit tour. Replay it with **How to use**, or use the same button for guidance inside case editors, runs, sessions, release details, and the current Generate from PRD stage. **See documentation** links to the matching QA section in the guide.
+
 ## Interface language
 
 Open **Settings → Language** and choose **English** or **Bahasa Indonesia**. The setting also changes built-in explanations, checklists, Demo mode, and the language requested by new ChatGPT prompts. The browser remembers the choice. Saved workspace text and source quotes retain their original wording. The language preference stays with the browser when you export or restore a workspace backup.

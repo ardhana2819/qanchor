@@ -206,7 +206,12 @@
 		</p>
 		{#if matches.length > 0}
 			<!-- Opens New run with the same filter (design 13.3 P2-01). -->
-			<Button size="sm" href={newRunFromCasesHref(filter)} data-testid="cases-new-run">
+			<Button
+				size="sm"
+				href={newRunFromCasesHref(filter)}
+				data-testid="cases-new-run"
+				data-qa-tour="cases-run"
+			>
 				{$uiText('New run with these', 'Buat run dari hasil ini')}
 			</Button>
 		{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { resolve } from '$app/paths';
 	import RunList from '#lib/tools/runs/RunList.svelte';
@@ -19,10 +20,15 @@
 			)}
 		</p>
 	</div>
-	<Button variant="primary" href={resolve('/runs/new')} data-testid="runs-new"
-		>{$uiText('New run', 'Run baru')}</Button
+	<Button
+		variant="primary"
+		href={resolve('/runs/new')}
+		data-testid="runs-new"
+		data-qa-tour="runs-new">{$uiText('New run', 'Run baru')}</Button
 	>
 </header>
+
+<ToolHelp qa="runs" firstVisit />
 
 <RunList />
 

@@ -8,7 +8,20 @@ export default defineConfig({
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		baseURL: `http://localhost:${port}`,
-		trace: 'retain-on-failure'
+		trace: 'retain-on-failure',
+		// Workspace specs exercise QA controls directly. The QA tour specs use fresh storage.
+		storageState: {
+			cookies: [],
+			origins: [
+				{
+					origin: `http://localhost:${port}`,
+					localStorage: ['cases', 'generate', 'runs', 'sessions', 'releases'].map((tool) => ({
+						name: `qanchor.tour.qa-${tool}.v1`,
+						value: 'seen'
+					}))
+				}
+			]
+		}
 	},
 	// E2E runs against the production build, the same files Cloudflare Pages serves (NFR-007).
 	webServer: {

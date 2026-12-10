@@ -82,7 +82,7 @@
 	</div>
 {/if}
 
-<div bind:this={form}>
+<div bind:this={form} data-qa-tour={stage === 'analysis' ? 'prd-analysis' : 'prd-case-import'}>
 	<FormPanel onsubmit={submit}>
 		<Field
 			label={$uiText('Paste ChatGPT {1} result', 'Tempel hasil {1} dari ChatGPT', [label])}

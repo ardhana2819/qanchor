@@ -123,7 +123,7 @@
 	>
 {/snippet}
 
-<div bind:this={list}>
+<div bind:this={list} data-qa-tour="runs-list">
 	{#if status === 'loading'}
 		<p class="muted" data-testid="runs-loading">{$uiText('Loading runs…', 'Memuat run…')}</p>
 	{:else if status === 'unavailable'}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import ReleaseList from '#lib/tools/releases/ReleaseList.svelte';
 </script>
@@ -17,7 +18,11 @@
 	</p>
 </header>
 
-<ReleaseList />
+<ToolHelp qa="releases" firstVisit />
+
+<div data-qa-tour="releases-list">
+	<ReleaseList />
+</div>
 
 <style>
 	.page-header {

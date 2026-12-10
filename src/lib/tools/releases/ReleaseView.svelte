@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -235,13 +236,19 @@
 			</h1>
 			<p class="meta" data-testid="release-meta">{releaseCountsText(group)}</p>
 		</div>
-		<Button variant="primary" onclick={copySummary} data-testid="release-copy">
+		<Button
+			variant="primary"
+			onclick={copySummary}
+			data-testid="release-copy"
+			data-qa-tour="release-copy"
+		>
 			<Icon name="copy" />{$uiText('Copy summary', 'Salin ringkasan')}
 		</Button>
 	</header>
+	<ToolHelp qa="releases:view" />
 
 	<!-- The five figures over the latest result per case (FR-140 AC-2, FR-141 AC-2). -->
-	<dl class="stats" data-testid="release-stats">
+	<dl class="stats" data-testid="release-stats" data-qa-tour="release-stats">
 		<div>
 			<dt>{$uiText('Executed', 'Dijalankan')}</dt>
 			<dd data-testid="release-executed">{totals.executed}</dd>
@@ -291,7 +298,9 @@
 
 	{#if rows.length > 0}
 		<section aria-labelledby="release-cases">
-			<h2 id="release-cases">{$uiText('Latest result per case', 'Hasil terbaru per test case')}</h2>
+			<h2 id="release-cases" data-qa-tour="release-cases">
+				{$uiText('Latest result per case', 'Hasil terbaru per test case')}
+			</h2>
 			<p class="section-note">
 				{$uiText(
 					'Each case once, with its most recent result over the runs of this release.',

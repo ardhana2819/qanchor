@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import SessionList from '#lib/tools/sessions/SessionList.svelte';
 </script>
@@ -8,7 +9,7 @@
 </svelte:head>
 
 <header class="page-header">
-	<h1>{$uiText('Sessions', 'Sesi')}</h1>
+	<h1 data-qa-tour="sessions-heading">{$uiText('Sessions', 'Sesi')}</h1>
 	<p>
 		{$uiText(
 			'Timeboxed exploratory testing with a charter and findings, kept in this browser.',
@@ -16,6 +17,8 @@
 		)}
 	</p>
 </header>
+
+<ToolHelp qa="sessions" firstVisit />
 
 <SessionList />
 

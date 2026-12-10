@@ -797,3 +797,10 @@ R-02  Enforce the withdrawal minimum
 * Unit converter explains the unit family, conversion fields, and input format. Tx lookup explains the network, transaction hash, lookup action, and result.
 * Calldata decoder explains calldata, the optional ABI or signature, Decode, and the result. Testnet wallets explains adding a public address and using the saved list to copy addresses or refresh balances.
 * Retain the existing Amount edge cases first-view preference. Each additional tool uses its own first-view preference.
+
+## 21. QA workspace guided tours
+
+* Use the existing spotlight and help controls on the five QA landing pages. Track the first visit to each independently. Keep contextual tours on case editors, run setup, execution, session details, release details, and later PRD stages available on demand.
+* Explain Test Cases creation, filtering, and run setup. Explain Test Runs selection, result recording, and bug reporting. Explain Sessions timeboxing and findings, and Releases totals and summary sharing.
+* Cover source, ChatGPT handoffs, requirements, test cases, and Coverage in the Generate from PRD overview. Later stages highlight their current fields and actions. The overview points to the existing demo for hands-on practice.
+* Highlight a visible reference control or section when a workspace is empty or a contextual action is unavailable. Never perform a workspace action as part of the tour.

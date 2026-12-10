@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
@@ -292,7 +293,7 @@
 					{/if}
 				</div>
 			{/if}
-			<div class="progress-line">
+			<div class="progress-line" data-qa-tour="run-progress">
 				<span class="bar"><ResultsBar {counts} /></span>
 				<span data-testid="run-counts">{countsInWords(counts, $uiText)}</span>
 			</div>
@@ -301,7 +302,7 @@
 			<Button variant="ghost" onclick={() => (shortcutsOpen = true)} data-testid="run-shortcuts">
 				{$uiText('Keyboard shortcuts', 'Pintasan keyboard')}
 			</Button>
-			<Button onclick={copySummary} data-testid="run-copy-summary">
+			<Button onclick={copySummary} data-testid="run-copy-summary" data-qa-tour="run-copy">
 				<Icon name="copy" />{$uiText('Copy summary', 'Salin ringkasan')}
 			</Button>
 			{#if completed}
@@ -315,6 +316,7 @@
 			{/if}
 		</div>
 	</header>
+	<ToolHelp qa="runs:view" />
 
 	<div class="panes">
 		<nav class="case-list" aria-label={$uiText('Cases in this run', 'Test case dalam run ini')}>
@@ -347,7 +349,7 @@
 
 		<section class="case-pane" class:switching aria-labelledby="run-case-title">
 			{#key item.number}
-				<div class="case-head">
+				<div class="case-head" data-qa-tour="run-case">
 					<div>
 						<div class="eyebrow">
 							<span class="mono" data-testid="run-case-key">{formatKey(item.number)}</span>
