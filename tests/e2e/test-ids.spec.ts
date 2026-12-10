@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { appOpened, putRecords, seedCases, testCase, testResult, testRun } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // The `data-testid`s are a public contract for owner-written automation (decisions 2026-11-16).
 // This spec only checks that they exist; the other specs stay role-first and do not use them.
@@ -36,7 +40,6 @@ test('address generator and validator', async ({ page }) => {
 });
 
 test('amount edge cases', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
 	await page.goto('/amounts');
 	await appOpened(page);
 	await once(page, [

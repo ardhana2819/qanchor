@@ -789,3 +789,11 @@ R-02  Enforce the withdrawal minimum
 * Name the active step, show progress, and offer Back, Next, and Done. Close and Escape exit at any step. The modal receives keyboard focus, and closing it restores focus to How to use.
 * The steps explain the controls while the form remains visible. Advancing through the tour leaves the input and generated output intact.
 * See documentation opens the Amount edge cases section in a new tab. Both controls and the tour follow the interface language.
+
+## 20. Blockchain guided tours
+
+* Apply the Amount edge cases interaction to the five remaining tools in the Blockchain menu. Reuse the spotlight, card placement, focus, navigation, and help buttons. Load the tour component on first use.
+* Address generator explains mode, input, and results. Its input and result spotlights follow the active Generate or Validate tab.
+* Unit converter explains the unit family, conversion fields, and input format. Tx lookup explains the network, transaction hash, lookup action, and result.
+* Calldata decoder explains calldata, the optional ABI or signature, Decode, and the result. Testnet wallets explains adding a public address and using the saved list to copy addresses or refresh balances.
+* Retain the existing Amount edge cases first-view preference. Each additional tool uses its own first-view preference.

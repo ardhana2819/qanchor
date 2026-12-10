@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 import { appOpened, scanA11y } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Tx lookup (T-040): every FR-040 and FR-042 acceptance criterion against stubbed endpoints. The
 // stubs answer with the responses recorded for the parsers (src/lib/core/tx/fixtures), so no

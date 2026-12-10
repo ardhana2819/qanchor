@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import GenerateTab from '#lib/tools/address/GenerateTab.svelte';
 	import ValidateTab from '#lib/tools/address/ValidateTab.svelte';
@@ -25,7 +25,7 @@
 			'Alamat valid dan alamat yang sengaja dibuat tidak valid untuk menguji kolom alamat. QAnchor tidak menampilkan atau menyimpan private key.'
 		)}
 	</p>
-	<ToolHelpLink tool="/address" />
+	<ToolHelp tool="/address" />
 </header>
 
 <Tabs label="Mode" tabs={TABS} bind:value={tab}>

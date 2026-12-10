@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ToolHelpLink from '#lib/tools/learn/ToolHelpLink.svelte';
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import WalletTracker from '#lib/tools/wallets/WalletTracker.svelte';
 </script>
@@ -16,7 +16,7 @@
 			'Simpan alamat testnet untuk pengujian, lengkap dengan label dan catatan. Browser ini hanya menyimpan alamat publik dan tidak menyediakan kolom private key atau seed phrase.'
 		)}
 	</p>
-	<ToolHelpLink tool="/wallets" />
+	<ToolHelp tool="/wallets" />
 </header>
 
 <WalletTracker />

@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { appOpened } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Address generator, Validate tab (T-022): FR-014 AC-1 to AC-6, US-012, EC-007. The verdict logic
 // is unit-tested in src/lib/core/chains/verdict.test.ts; this checks the tab and its behaviour.

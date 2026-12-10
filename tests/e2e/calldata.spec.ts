@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { appOpened, scanA11y } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Calldata decoder (T-042): FR-050 to FR-053 and EC-014, EC-015. Decoding is local, so the only
 // stubbed endpoint is the one the tx lookup hand-off needs.

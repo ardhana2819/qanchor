@@ -13,16 +13,15 @@ import {
 	scriptBodies,
 	tabTo
 } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Cross-cutting checks for Phase 1 (T-023 for slice 1a, T-034 for slice 1b, T-046 for slice 1c;
 // the QA routes of Phase 2 are in cross-cutting-qa.spec.ts):
 // every shipped route and tool against the non-functional requirements that apply to all of them. Per-tool behaviour
 // lives in each tool's own spec.
-
-// These tests start from the tool after its first-visit tour.
-test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
-});
 
 const ROUTES = [
 	'/',

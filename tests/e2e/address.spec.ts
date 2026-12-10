@@ -2,6 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { appOpened } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Address generator, Generate tab (T-021): FR-010 AC-1, AC-3, AC-4; FR-011 AC-1, AC-4; FR-012;
 // US-001, US-002; NFR-005, NFR-012, NFR-019. Encodings and variants are unit-tested in

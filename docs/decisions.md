@@ -23,6 +23,13 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-09: T-095 Blockchain guided tours
+
+* The owner approved rolling the Amount edge cases tour interaction out to the five remaining Blockchain tools. Each tour explains its tool's workflow. Learn articles remain available via See documentation.
+* Share the modal and help controls. Load the modal and translated step content together on demand. Keep the existing Amount edge cases preference and use a separate first-view preference for each tool.
+* Local verification passed scoped lint, type checking, the static build, 1,682 unit tests, and 36 final browser checks across Chromium, Firefox, and WebKit. The broader regression run passed 704 of 705 checks. The WebKit focus failure on Copy BTC also reproduced on unchanged main `297558c`.
+* The default route starts at 55.66 KB gzip, matching main and meeting the 80 KB NFR-001 budget. The lazy tour chunk is 4.57 KB gzip. Amount edge cases starts at 69.35 KB versus 70.32 KB in main. Tx lookup starts at 80.18 KB versus 79.22 KB, and Testnet wallets starts at 98.97 KB versus 97.99 KB.
+
 ### 2026-12-09: T-094 Amount edge cases guided tour
 
 * The owner approved a one-tool pilot for a spotlight tour that opens once and can be replayed. Show four steps for decimals, amount limits, Generate, and results. Use a native modal for keyboard navigation and store the first-view preference under `qanchor.tour.amounts.v1`. See documentation opens the existing guide.

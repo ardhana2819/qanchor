@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { appOpened } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Unit converter (T-013): FR-030 to FR-032, US-004, design S-04. The conversion rules themselves
 // are unit-tested in src/lib/core; this checks typing, errors, and the page around them.

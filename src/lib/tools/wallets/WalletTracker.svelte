@@ -180,76 +180,81 @@
 		onclick={add}
 		disabled={wallets.status !== 'ready'}
 		data-testid="wallets-add"
+		data-tour="wallets-add"
 	>
 		{$uiText('Add wallet', 'Tambah wallet')}
 	</Button>
 </div>
 
-{#if wallets.status === 'loading'}
-	<p class="muted" data-testid="wallets-loading">{$uiText('Loading wallets…', 'Memuat wallet…')}</p>
-{:else if wallets.status === 'unavailable'}
-	<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
-		{$uiText(
-			'Saving wallets needs browser storage, which is unavailable in this tab, for example in a private window.',
-			'Menyimpan wallet memerlukan penyimpanan browser yang tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
-		)}
-	</Callout>
-{:else if wallets.list.length === 0}
-	<div data-testid="wallets-empty">
-		<EmptyState
-			>{$uiText(
-				'No wallets yet. Add a testnet address to keep it at hand.',
-				'Belum ada wallet. Tambahkan alamat testnet agar mudah digunakan kembali.'
-			)}</EmptyState
+<div data-tour="wallets-list">
+	{#if wallets.status === 'loading'}
+		<p class="muted" data-testid="wallets-loading">
+			{$uiText('Loading wallets…', 'Memuat wallet…')}
+		</p>
+	{:else if wallets.status === 'unavailable'}
+		<Callout variant="warning" title={$uiText('Storage unavailable', 'Penyimpanan tidak tersedia')}>
+			{$uiText(
+				'Saving wallets needs browser storage, which is unavailable in this tab, for example in a private window.',
+				'Menyimpan wallet memerlukan penyimpanan browser yang tidak tersedia di tab ini, misalnya saat memakai jendela privat.'
+			)}
+		</Callout>
+	{:else if wallets.list.length === 0}
+		<div data-testid="wallets-empty">
+			<EmptyState
+				>{$uiText(
+					'No wallets yet. Add a testnet address to keep it at hand.',
+					'Belum ada wallet. Tambahkan alamat testnet agar mudah digunakan kembali.'
+				)}</EmptyState
+			>
+		</div>
+	{:else}
+		<DataTable
+			caption={$uiText('Testnet wallets', 'Wallet testnet')}
+			{columns}
+			rows={wallets.list}
+			rowKey={(w) => w.id}
+			rowTestId="wallets-row"
 		>
-	</div>
-{:else}
-	<DataTable
-		caption={$uiText('Testnet wallets', 'Wallet testnet')}
-		{columns}
-		rows={wallets.list}
-		rowKey={(w) => w.id}
-		rowTestId="wallets-row"
-	>
-		{#snippet actions(wallet)}
-			<span class="actions">
-				{#if networkById(wallet.networkId)}
-					{@const state = balances.get(wallet.networkId, wallet.address)}
-					<Button
-						size="sm"
-						onclick={() => refresh(wallet)}
-						aria-disabled={state.refreshing || undefined}
-						data-testid="wallets-refresh"
-					>
-						{state.error ? $uiText('Retry', 'Coba lagi') : $uiText('Refresh', 'Perbarui')}
-						<span class="visually-hidden"
-							>{$uiText('balance of {1}', 'saldo {1}', [wallet.label])}</span
+			{#snippet actions(wallet)}
+				<span class="actions">
+					{#if networkById(wallet.networkId)}
+						{@const state = balances.get(wallet.networkId, wallet.address)}
+						<Button
+							size="sm"
+							onclick={() => refresh(wallet)}
+							aria-disabled={state.refreshing || undefined}
+							data-testid="wallets-refresh"
 						>
+							{state.error ? $uiText('Retry', 'Coba lagi') : $uiText('Refresh', 'Perbarui')}
+							<span class="visually-hidden"
+								>{$uiText('balance of {1}', 'saldo {1}', [wallet.label])}</span
+							>
+						</Button>
+					{/if}
+					<CopyButton
+						label={$uiText('Copy address of {1}', 'Salin alamat {1}', [wallet.label])}
+						value={wallet.address}
+						size="sm"
+					/>
+					<Button size="sm" onclick={() => edit(wallet)} data-testid="wallets-edit">
+						Edit<span class="visually-hidden"> {wallet.label}</span>
 					</Button>
-				{/if}
-				<CopyButton
-					label={$uiText('Copy address of {1}', 'Salin alamat {1}', [wallet.label])}
-					value={wallet.address}
-					size="sm"
-				/>
-				<Button size="sm" onclick={() => edit(wallet)} data-testid="wallets-edit">
-					Edit<span class="visually-hidden"> {wallet.label}</span>
-				</Button>
-				<Button size="sm" onclick={() => confirmDelete(wallet)} data-testid="wallets-delete">
-					{$uiText('Delete', 'Hapus')}<span class="visually-hidden"> {wallet.label}</span>
-				</Button>
-			</span>
-		{/snippet}
-	</DataTable>
-	<NextToolLink
-		href={resolve('/tx')}
-		label={$uiText('Tx lookup', 'Pencarian transaksi')}
-		hint={$uiText(
-			'After sending a testnet transaction, use its hash to check the result.',
-			'Setelah mengirim transaksi testnet, gunakan hash-nya untuk memeriksa hasil.'
-		)}
-	/>
-{/if}
+					<Button size="sm" onclick={() => confirmDelete(wallet)} data-testid="wallets-delete">
+						{$uiText('Delete', 'Hapus')}<span class="visually-hidden"> {wallet.label}</span>
+					</Button>
+				</span>
+			{/snippet}
+		</DataTable>
+		<NextToolLink
+			href={resolve('/tx')}
+			label={$uiText('Tx lookup', 'Pencarian transaksi')}
+			hint={$uiText(
+				'After sending a testnet transaction, use its hash to check the result.',
+				'Setelah mengirim transaksi testnet, gunakan hash-nya untuk memeriksa hasil.'
+			)}
+		/>
+	{/if}
+</div>
 
 <WalletDialog bind:open={formOpen} {editing} />
 

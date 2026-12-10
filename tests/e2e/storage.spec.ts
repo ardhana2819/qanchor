@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { appOpened } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Storage layer in real browsers (T-010, EC-001, EC-003). Data rules (migrations, rollback on a
 // quota error) are unit-tested in src/lib/storage/db.test.ts.

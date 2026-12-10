@@ -34,7 +34,7 @@
 	} as const);
 </script>
 
-<div class="validate">
+<div class="validate" data-tour="address-inputs address-results">
 	<Field
 		label={$uiText('Address', 'Alamat')}
 		hint={$uiText(

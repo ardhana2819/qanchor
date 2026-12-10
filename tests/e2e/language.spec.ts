@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scanA11y } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 test('falls back to English for an unknown stored language across routes (FR-173)', async ({
 	page
@@ -91,10 +95,7 @@ test('keeps the selected language in the tab when language storage is blocked (F
 test('localizes generated explanations without changing literal amount inputs (FR-174)', async ({
 	page
 }) => {
-	await page.addInitScript(() => {
-		localStorage.setItem('qanchor.language', 'id');
-		localStorage.setItem('qanchor.tour.amounts.v1', 'seen');
-	});
+	await page.addInitScript(() => localStorage.setItem('qanchor.language', 'id'));
 	await page.goto('/amounts');
 	await expect(page.getByRole('option', { name: 'USDT di Ethereum (6)' })).toHaveCount(1);
 	await page.getByTestId('amounts-preset').selectOption('usdt-ethereum');
