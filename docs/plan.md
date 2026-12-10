@@ -703,4 +703,5 @@ Owner manual acceptance follows the Phase 4 production deployment. The existing 
 
 | ID | Task | Requirements | Definition of done and verification | Status |
 | --- | --- | --- | --- | --- |
-| T-094 | Pilot a spotlight tour in Amount edge cases | FR-178, NFR-001, NFR-008, NFR-009 | Verify first visit, replay, keyboard exit and focus, form preservation, narrow placement, both languages, and documentation handoff. Review the pilot with the owner. | in progress |
+| T-094 | Pilot a spotlight tour in Amount edge cases | FR-178, NFR-001, NFR-008, NFR-009 | Verify first visit, replay, keyboard exit and focus, form preservation, narrow placement, both languages, and documentation handoff. The owner approved the pilot. Verified in production on `297558c` after PR #115. | done |
+| T-095 | Extend the spotlight tour to the five remaining Blockchain tools | FR-179, NFR-001, NFR-008, NFR-009 | Verify independent first visits, replay, contextual targets, and documentation links. Check both languages, narrow screens, and the app bundle budget. | in progress |

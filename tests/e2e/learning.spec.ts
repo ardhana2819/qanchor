@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { appOpened, scanA11y } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
 
-// These tests start from the tool after its first-visit tour.
-test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('qanchor.tour.amounts.v1', 'seen'));
-});
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 const tools = ['address', 'amounts', 'units', 'tx', 'calldata', 'wallets'] as const;
 
@@ -62,15 +61,11 @@ for (const locale of ['en', 'id'] as const) {
 		for (const tool of tools) {
 			await page.goto(`/${tool}`);
 			const help = main.getByRole('link', {
-				name:
-					tool === 'amounts'
-						? english
-							? /^See documentation/
-							: /^Lihat dokumentasi/
-						: english
-							? /^How to use/
-							: /^Cara pakai/
+				name: english ? /^See documentation/ : /^Lihat dokumentasi/
 			});
+			await expect(
+				main.getByRole('button', { name: english ? 'How to use' : 'Cara pakai', exact: true })
+			).toBeVisible();
 			await expect(help).toHaveAttribute('href', `/guide#${tool}`);
 			await expect(help).toHaveAttribute('target', '_blank');
 		}

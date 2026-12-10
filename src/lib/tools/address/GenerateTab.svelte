@@ -178,7 +178,7 @@
 {/snippet}
 
 <FormPanel aria-label={$uiText('Address options', 'Opsi alamat')} onsubmit={generate}>
-	<div class="grid">
+	<div class="grid" data-tour="address-inputs">
 		<Field label={$uiText('Chain', 'Jaringan')}>
 			{#snippet children(control)}
 				<Select {...control} options={CHAIN_OPTIONS} bind:value={chain} />
@@ -301,7 +301,7 @@
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
-	<div class="results-head">
+	<div class="results-head" data-tour="address-results">
 		<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
 		{#if rows.length > 0}
 			<span class="tally" data-testid="address-tally">

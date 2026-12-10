@@ -4,42 +4,11 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	let { onclose }: { onclose: () => void } = $props();
+	import type { GuidedTool } from './tool-guides.ts';
+	import { tourSteps } from './tour-steps.ts';
 
-	const steps = [
-		{
-			target: 'decimals',
-			title: ['Choose the token decimals', 'Pilih desimal token'],
-			body: [
-				'Use a preset to fill this in, or enter the decimals for the token on the network you are testing. A token with 6 decimals has a smallest unit of 0.000001.',
-				'Pakai preset untuk mengisi otomatis, atau isi jumlah desimal token di jaringan yang kamu uji. Jika token punya 6 desimal, satu unit terkecilnya adalah 0.000001.'
-			]
-		},
-		{
-			target: 'limits',
-			title: ['Add the amount limits', 'Isi batas nominal'],
-			body: [
-				'Enter the minimum or maximum from your requirement. With 6 decimals and a maximum of 50, try 49.999999, 50, and 50.000001.',
-				'Isi batas minimum atau maksimum dari requirement. Dengan 6 desimal dan maksimum 50, coba 49.999999, 50, dan 50.000001.'
-			]
-		},
-		{
-			target: 'generate',
-			title: ['Generate the test inputs', 'Buat input pengujian'],
-			body: [
-				'After the tour, enter valid decimals to enable Generate. QAnchor will produce inputs for amount boundaries and formats.',
-				'Setelah tur, isi desimal yang valid untuk mengaktifkan Buat. QAnchor akan menyiapkan input untuk menguji batas nominal dan format angka.'
-			]
-		},
-		{
-			target: 'results',
-			title: ['Review the results', 'Tinjau hasilnya'],
-			body: [
-				'The table appears here after you generate. Read each input and its purpose, then copy it into the app you are testing. Use your requirement to decide what should happen.',
-				'Tabel muncul di sini setelah kamu klik Buat. Baca tiap input dan tujuannya, lalu salin ke aplikasi yang sedang diuji. Gunakan requirement untuk menentukan expected result.'
-			]
-		}
-	] as const;
+	let { tool, onclose }: { tool: GuidedTool; onclose: () => void } = $props();
+	const steps = $derived(tourSteps[tool]);
 
 	interface Spotlight {
 		left: number;
@@ -70,10 +39,10 @@
 	$effect(() => {
 		if (!mounted || !card) return;
 		const panel = card;
-		const targets = [
-			...document.querySelectorAll<HTMLElement>(`[data-amount-tour="${step.target}"]`)
-		];
-		const resultsStep = step.target === 'results';
+		const targets = [...document.querySelectorAll<HTMLElement>(step.selector)].filter(
+			(target) => target.getClientRects().length > 0
+		);
+		const previewHeight = step.previewHeight;
 		const measure = () => {
 			const { clientWidth: width, clientHeight: height } = document.documentElement;
 			const rects = targets.map((target) => target.getBoundingClientRect());
@@ -90,7 +59,9 @@
 			const right = Math.min(width, Math.max(...rects.map((rect) => rect.right)) + padding);
 			const bottom = Math.min(
 				height,
-				resultsStep ? top + 224 : Math.max(...rects.map((rect) => rect.bottom)) + padding
+				previewHeight === undefined
+					? Math.max(...rects.map((rect) => rect.bottom)) + padding
+					: top + previewHeight
 			);
 			spotlight =
 				right > left && bottom > top

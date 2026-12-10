@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { appOpened, putRecords, scanA11y } from './helpers.ts';
+import { markBlockchainToursSeen } from './tour-fixtures.ts';
+
+// These workflows exercise the tools after first-visit onboarding.
+test.beforeEach(({ page }) => markBlockchainToursSeen(page));
 
 // Testnet wallets (T-043): FR-070, FR-071, EC-021, EC-025. Entries live in the app's IndexedDB,
 // so persistence is checked with a real reload.

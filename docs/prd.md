@@ -1048,7 +1048,7 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * Verify the two guides and contextual links in both languages with keyboard, narrow widths, and accessibility scans. Verify the existing decode handoff and the full demo exercise in the built app.
 * Keep the guides prerendered and route-local. Verify the existing initial JavaScript budget (NFR-001).
 
-## 15. Post-MVP Amount edge cases guided tour
+## 15. Post-MVP guided tours
 
 **FR-178: Guide a first-time visitor through Amount edge cases**
 
@@ -1056,3 +1056,9 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * AC-2: Given an open tour, When I advance, go back, close, or press Escape, Then each step shows its position and highlights the appropriate control, and closing returns focus to How to use. The tour works with a keyboard, both interface languages, and narrow screens.
 * AC-3: Given a previous visit, When I click How to use, Then the tour starts at step one and preserves any form values and results. See documentation opens the matching guide in a new tab.
 * AC-4: Given browser preferences cannot be saved, When I open the tool, Then How to use stays available on demand.
+
+**FR-179: Guide first-time visitors through the other Blockchain tools**
+
+* AC-1: Given a fresh browser profile, When I visit Address generator, Unit converter, Tx lookup, Calldata decoder, or Testnet wallets, Then that tool opens a tour that explains and highlights its own controls. Each tool remembers its first showing independently.
+* AC-2: Given a tool tour, When I use its steps or exit, Then the controls and focus follow FR-178. The tool keeps its current inputs, active tab, and produced results. Viewing instructions never triggers a lookup, balance refresh, or form submission.
+* AC-3: Given a completed or closed tour, When I choose How to use, Then the tour starts again. See documentation opens the corresponding guide section in a new tab.

@@ -117,6 +117,7 @@
 					bind:value={networkId}
 					onchange={() => (hashError = undefined)}
 					data-testid="tx-network"
+					data-tour="tx-network"
 				/>
 			{/snippet}
 		</Field>
@@ -137,6 +138,7 @@
 					autocomplete="off"
 					spellcheck={false}
 					data-testid="tx-hash"
+					data-tour="tx-hash"
 				/>
 			{/snippet}
 		</Field>
@@ -163,7 +165,13 @@
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
-			<Button type="submit" variant="primary" loading={running !== null} data-testid="tx-lookup">
+			<Button
+				type="submit"
+				variant="primary"
+				loading={running !== null}
+				data-testid="tx-lookup"
+				data-tour="tx-lookup"
+			>
 				{running ? $uiText('Looking up…', 'Mencari…') : $uiText('Look up', 'Cari transaksi')}
 			</Button>
 		</span>
@@ -173,7 +181,7 @@
 <!-- Not a labelled region: with aria-labelledby here, an axe scan crashed Playwright's Firefox
 	once the error callout had focus (T-040). The h2 still heads the section. -->
 <section class="output" bind:this={outcomeBox}>
-	<h2 id="results">{$uiText('Result', 'Hasil')}</h2>
+	<h2 id="results" data-tour="tx-result">{$uiText('Result', 'Hasil')}</h2>
 	{#if outcome?.kind === 'error' && shown}
 		<div data-testid="tx-error">
 			<Callout variant="danger" title={$uiText('Lookup failed', 'Pencarian gagal')} role="alert">

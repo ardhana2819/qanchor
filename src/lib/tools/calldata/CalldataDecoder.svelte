@@ -164,6 +164,7 @@
 						bind:value={calldataInput}
 						oninput={() => (calldataError = undefined)}
 						data-testid="calldata-input"
+						data-tour="calldata-input"
 					/>
 				{/snippet}
 			</Field>
@@ -183,6 +184,7 @@
 						bind:value={abiInput}
 						oninput={() => (abiError = undefined)}
 						data-testid="calldata-abi"
+						data-tour="calldata-abi"
 					/>
 				{/snippet}
 			</Field>
@@ -195,14 +197,19 @@
 					'Ctrl+Enter (⌘+Enter di Mac) menjalankan decode dari kedua kolom.'
 				)}</span
 			>
-			<Button type="submit" variant="primary" data-testid="calldata-decode">Decode</Button>
+			<Button
+				type="submit"
+				variant="primary"
+				data-testid="calldata-decode"
+				data-tour="calldata-decode">Decode</Button
+			>
 		{/snippet}
 	</FormPanel>
 </div>
 
 <!-- Not a labelled region, like tx lookup: see the note there (T-040). -->
 <section class="output" bind:this={output}>
-	<h2>{$uiText('Result', 'Hasil')}</h2>
+	<h2 data-tour="calldata-result">{$uiText('Result', 'Hasil')}</h2>
 	{#if outcome === null}
 		<EmptyState>
 			{$uiText(

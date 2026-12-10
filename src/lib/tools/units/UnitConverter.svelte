@@ -89,7 +89,7 @@
 
 <div class="converter">
 	<FormPanel aria-label={$uiText('Unit converter', 'Konversi satuan')}>
-		<div class="header">
+		<div class="header" data-tour="units-family">
 			<!-- Five families fit a segmented control on wide screens only; phones get a select with
 			     the same state (design section 8). Only one of the two is displayed at a time. -->
 			<div class="family-segmented">
@@ -135,7 +135,7 @@
 			</div>
 		{/if}
 
-		<div class="units">
+		<div class="units" data-tour="units-values">
 			{#each family.units as unit, index (unit.id)}
 				{@const inputId = `${id}-${index}`}
 				{@const showError = error !== null && edited === unit.id}
@@ -180,7 +180,7 @@
 		/>
 	{/if}
 
-	<p class="note">
+	<p class="note" data-tour="units-format">
 		{$uiText(
 			'Use . as the decimal separator. Commas, thousands separators, negative numbers, and scientific notation are rejected. Values up to 78 digits stay exact.',
 			'Gunakan titik sebagai pemisah desimal. Koma, pemisah ribuan, angka negatif, dan notasi ilmiah akan di-reject. Nilai hingga 78 digit tetap presisi.'
