@@ -108,6 +108,7 @@
 		aria-label={$uiText('Add a finding', 'Tambah temuan')}
 		onsubmit={add}
 		data-testid="finding-composer"
+		data-qa-tour="session-compose"
 	>
 		<div class="fields">
 			<div class="type">

@@ -237,7 +237,7 @@
 {:else}
 	<div class="new-run" bind:this={form}>
 		<FormPanel aria-label={$uiText('New run', 'Run baru')} id="{uid}-form" onsubmit={create}>
-			<div class="fields">
+			<div class="fields" data-qa-tour="run-fields">
 				<div data-field="name">
 					<Field label={$uiText('Name', 'Nama')} error={errors.get('name')}>
 						{#snippet children(control)}
@@ -291,7 +291,7 @@
 		</FormPanel>
 	</div>
 
-	<h2>{$uiText('Test cases', 'Test Cases')}</h2>
+	<h2 data-qa-tour="run-picker">{$uiText('Test cases', 'Test Cases')}</h2>
 	<CaseFilterBar
 		bind:filter
 		cases={testCases.list}
@@ -347,6 +347,7 @@
 				loading={creating}
 				aria-describedby={problem ? `${uid}-problem` : undefined}
 				data-testid="new-run-create"
+				data-qa-tour="run-create"
 			>
 				{creating ? $uiText('Creating…', 'Sedang membuat…') : $uiText('Create run', 'Buat run')}
 			</Button>

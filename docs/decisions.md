@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-10: T-096 QA workspace guided tours
+
+* Use the Blockchain tour controls for all five QA landing pages and keep follow-up screens on demand. Generate from PRD uses its current stage for replay, and the existing demo remains the hands-on practice route.
+* Keep the QA copy in a separate lazy module. Show a visible fallback target when a conditional control is unavailable and link each tour to its QA section in the existing guide.
+
 ### 2026-12-09: T-095 Blockchain guided tours
 
 * The owner approved rolling the Amount edge cases tour interaction out to the five remaining Blockchain tools. Each tour explains its tool's workflow. Learn articles remain available via See documentation.

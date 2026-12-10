@@ -132,7 +132,13 @@
 	}
 </script>
 
-<div class="result-panel" bind:this={panel} {onpaste} data-testid="run-result">
+<div
+	class="result-panel"
+	bind:this={panel}
+	{onpaste}
+	data-testid="run-result"
+	data-qa-tour="run-result"
+>
 	<FormPanel
 		aria-label={$uiText('Result of {1}', 'Hasil untuk {1}', [key])}
 		onsubmit={submit}
@@ -277,7 +283,7 @@
 			{#if canReport || needsSave}
 				<div class="footer-actions">
 					{#if canReport}
-						<Button onclick={onreport} data-testid="run-create-report">
+						<Button onclick={onreport} data-testid="run-create-report" data-qa-tour="run-bug">
 							<Icon name="bug" />{$uiText('Create bug report', 'Buat bug report')}
 						</Button>
 					{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -29,10 +30,18 @@
 			)}
 		</p>
 	</div>
-	<Button variant="primary" href={newHref} disabled={!newHref} data-testid="cases-new">
+	<Button
+		variant="primary"
+		href={newHref}
+		disabled={!newHref}
+		data-testid="cases-new"
+		data-qa-tour="cases-new"
+	>
 		{$uiText('New test case', 'Test case baru')}
 	</Button>
 </header>
+
+<ToolHelp qa="cases" firstVisit />
 
 <CaseList {newHref} />
 

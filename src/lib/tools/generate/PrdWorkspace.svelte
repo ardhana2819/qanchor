@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -30,6 +31,8 @@
 	import PrdResults from './PrdResults.svelte';
 	import PrdSteps from './PrdSteps.svelte';
 	import { fileImportMessage, importMessage } from './present.ts';
+
+	let { autoGuide }: { autoGuide: boolean } = $props();
 
 	type Step = 'source' | 'requirements' | 'cases' | 'coverage';
 	const steps: readonly { id: Step; label: string }[] = $derived([
@@ -288,7 +291,10 @@
 	}
 </script>
 
+<ToolHelp qa={`generate:${step}`} firstVisit={autoGuide && step === 'source'} />
+
 <PrdSteps
+	qaGuide
 	label={$uiText('PRD generator steps', 'Tahapan Generate dari PRD')}
 	steps={steps.map((item) => ({ ...item, disabled: disabledSteps[item.id] }))}
 	current={step}
@@ -300,7 +306,7 @@
 {#if step === 'source'}
 	<h2 tabindex="-1" bind:this={heading}>{$uiText('Source', 'Sumber')}</h2>
 	<div class="source-panel">
-		<div class="source-input">
+		<div class="source-input" data-qa-tour="prd-source">
 			<div class="choose-file">
 				<input
 					type="file"
@@ -379,7 +385,7 @@
 		>
 	{/if}
 	<div class="review">
-		<ul class="requirements">
+		<ul class="requirements" data-qa-tour="prd-requirements">
 			{#each draft.analysis?.value.requirements ?? [] as requirement (requirement.id)}
 				<li id={`${uid}-${requirement.id}`} tabindex="-1">
 					<code>{requirement.id}</code>
@@ -428,7 +434,7 @@
 				</li>
 			{/each}
 		</ul>
-		<aside aria-labelledby={`${uid}-questions`}>
+		<aside data-qa-tour="prd-questions" aria-labelledby={`${uid}-questions`}>
 			<h3 id={`${uid}-questions`}>{$uiText('PM questions', 'Pertanyaan untuk PM')}</h3>
 			<ul>
 				{#each draft.analysis?.value.questions ?? [] as question, index (index)}
@@ -491,7 +497,7 @@
 		>
 	{/if}
 	{#if draft.cases}
-		<div class="results">
+		<div class="results" data-qa-tour="prd-case-results">
 			{#if allCases.length}
 				<PrdResults
 					cases={allCases}
@@ -543,7 +549,7 @@
 		</div>
 	{/if}
 {:else}
-	<h2 tabindex="-1" bind:this={heading}>Coverage</h2>
+	<h2 tabindex="-1" bind:this={heading} data-qa-tour="prd-coverage-heading">Coverage</h2>
 	<PrdCoverage
 		analysisId={activeCases ? draft.cases?.revision : undefined}
 		draftAnalysis={analysis}

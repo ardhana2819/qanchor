@@ -1,7 +1,8 @@
 import type { GuidedTool } from './tool-guides.ts';
 
-interface TourStep {
+export interface TourStep {
 	selector: string;
+	fallbackSelector?: string;
 	title: readonly [string, string];
 	body: readonly [string, string];
 	previewHeight?: number;

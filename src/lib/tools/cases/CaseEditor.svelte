@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { priorityLabel } from '#lib/core/qa/label-copy.ts';
 	import { uiText } from '#lib/state/language.ts';
 	import { onMount, tick } from 'svelte';
@@ -245,6 +246,7 @@
 			</div>
 		{/if}
 	</header>
+	<ToolHelp qa="cases:editor" />
 
 	<div class="editor" bind:this={form}>
 		<FormPanel
@@ -252,7 +254,7 @@
 			onsubmit={save}
 		>
 			<div class="fields">
-				<div data-field="title">
+				<div data-field="title" data-qa-tour="case-title">
 					<Field label={$uiText('Title', 'Judul')} error={errors.get('title')}>
 						{#snippet children(control)}
 							<TextInput {...control} bind:value={draft.title} data-testid="case-editor-title" />
@@ -346,7 +348,13 @@
 					<Button onclick={() => goto(resolve(backPath))} data-testid="case-editor-cancel">
 						{$uiText('Cancel', 'Batal')}
 					</Button>
-					<Button type="submit" variant="primary" loading={saving} data-testid="case-editor-save">
+					<Button
+						type="submit"
+						variant="primary"
+						loading={saving}
+						data-testid="case-editor-save"
+						data-qa-tour="case-save"
+					>
 						{saving ? $uiText('Saving…', 'Menyimpan…') : $uiText('Save', 'Simpan')}
 					</Button>
 				{/snippet}

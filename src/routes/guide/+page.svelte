@@ -4,6 +4,7 @@
 	import { indonesianToolCopy } from '#lib/config/tools-id.ts';
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import GuideArticle from '#lib/tools/learn/GuideArticle.svelte';
+	import { qaGuide } from '#lib/tools/learn/qa-guide.ts';
 	import { toolGuides, transferExample, type GuidedTool } from '#lib/tools/learn/tool-guides.ts';
 	import Button from '#lib/ui/Button.svelte';
 
@@ -22,8 +23,8 @@
 <GuideArticle
 	{title}
 	intro={$uiText(
-		'Try a complete QA workflow or pick a Blockchain tool for the check you need.',
-		'Coba satu alur QA lengkap atau pilih tool Blockchain sesuai pengujian yang kamu butuhkan.'
+		'Try the demo, learn the QA workspace, or pick a Blockchain tool for the check you need.',
+		'Coba demo, pelajari workspace QA, atau pilih tool Blockchain sesuai pengujian yang kamu butuhkan.'
 	)}
 >
 	<section aria-labelledby="quick-start">
@@ -57,6 +58,24 @@
 				</p>
 			</li>
 		</ul>
+	</section>
+
+	<section aria-labelledby="qa-workspace">
+		<h2 id="qa-workspace">{$uiText('Use the QA workspace', 'Gunakan workspace QA')}</h2>
+		<ul>
+			{#each qaGuide as { route, title } (route)}
+				<li><a href="#qa-{route.slice(1)}">{$uiText(title[0], title[1])}</a></li>
+			{/each}
+		</ul>
+		{#each qaGuide as { route, title, description, next } (route)}
+			{@const name = $uiText(title[0], title[1])}
+			<section aria-labelledby="qa-{route.slice(1)}">
+				<h3 id="qa-{route.slice(1)}" tabindex="-1">{name}</h3>
+				<p>{$uiText(description[0], description[1])}</p>
+				<Button size="sm" href={resolve(route)}>{$uiText('Open {1}', 'Buka {1}', [name])}</Button>
+				<p><a href={resolve(next[0])}>{$uiText(next[1], next[2])}</a></p>
+			</section>
+		{/each}
 	</section>
 
 	<section aria-labelledby="testing-goals">

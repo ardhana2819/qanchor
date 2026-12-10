@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ToolHelp from '#lib/tools/learn/ToolHelp.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -264,10 +265,12 @@
 					</details>
 				{/if}
 			</div>
-			<p class="clock" data-testid="session-clock">{clockLine(session, now)}</p>
+			<p class="clock" data-testid="session-clock" data-qa-tour="session-clock">
+				{clockLine(session, now)}
+			</p>
 		</div>
 		<div class="header-actions">
-			<Button onclick={copySession} data-testid="session-copy">
+			<Button onclick={copySession} data-testid="session-copy" data-qa-tour="session-copy">
 				<Icon name="copy" />{$uiText('Copy session', 'Salin sesi')}
 			</Button>
 			<Button onclick={() => editDialog?.show()} data-testid="session-edit"
@@ -293,6 +296,7 @@
 			{/if}
 		</div>
 	</header>
+	<ToolHelp qa="sessions:view" />
 
 	{#if reached}
 		<div class="callout" class:animate={reachedOnOpen === false} data-testid="session-timebox">
@@ -304,7 +308,9 @@
 
 	<section aria-labelledby="findings-heading">
 		<div class="findings-head">
-			<h2 id="findings-heading" tabindex="-1">{$uiText('Findings', 'Temuan')}</h2>
+			<h2 id="findings-heading" data-qa-tour="session-findings" tabindex="-1">
+				{$uiText('Findings', 'Temuan')}
+			</h2>
 			<span class="counts" data-testid="session-finding-counts">
 				{findingCountsText(countFindings(findings), $uiText)}
 			</span>

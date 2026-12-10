@@ -38,7 +38,7 @@
 	}
 </script>
 
-<div class="start">
+<div class="start" data-qa-tour="session-fields">
 	<FormPanel
 		aria-label={$uiText('Start session', 'Mulai sesi')}
 		onsubmit={start}
@@ -56,7 +56,13 @@
 					)}
 				{/if}
 			</span>
-			<Button type="submit" variant="primary" loading={starting} data-testid="session-start">
+			<Button
+				type="submit"
+				variant="primary"
+				loading={starting}
+				data-testid="session-start"
+				data-qa-tour="session-start"
+			>
 				{starting ? $uiText('Starting…', 'Memulai…') : $uiText('Start session', 'Mulai sesi')}
 			</Button>
 		{/snippet}

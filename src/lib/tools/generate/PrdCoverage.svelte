@@ -131,7 +131,7 @@
 		)}</EmptyState
 	>
 {:else}
-	<div class="options">
+	<div class="options" data-qa-tour="prd-coverage-matrix">
 		<label
 			><input type="checkbox" bind:checked={uncoveredOnly} />
 			{$uiText('Uncovered only', 'Hanya yang belum tercakup')}</label
@@ -245,7 +245,12 @@
 			>
 		{/snippet}
 		{#snippet actions()}
-			<Button variant="primary" loading={starting} disabled={!selected.size} onclick={start}
+			<Button
+				variant="primary"
+				loading={starting}
+				disabled={!selected.size}
+				onclick={start}
+				data-qa-tour="prd-coverage-run"
 				>{starting
 					? $uiText('Checking cases…', 'Memeriksa test case…')
 					: $uiText('Start run', 'Mulai run')}</Button
