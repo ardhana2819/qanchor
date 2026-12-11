@@ -22,9 +22,19 @@
 		filename: string;
 		/** Prefix for the toolbar's `data-testid`s, e.g. "address" (decisions 2026-11-16). */
 		testIdPrefix: string;
+		onclear?: () => void;
+		clearDisabled?: boolean;
 	}
 
-	let { summary, records, fields, filename, testIdPrefix }: Props = $props();
+	let {
+		summary,
+		records,
+		fields,
+		filename,
+		testIdPrefix,
+		onclear,
+		clearDisabled = false
+	}: Props = $props();
 
 	let format: ExportFormat = $state('csv');
 	// Disabled until there is output (FR-012 AC-2, FR-083 AC-5).
@@ -43,6 +53,11 @@
 <div class="toolbar">
 	<p class="summary" data-testid="{testIdPrefix}-result-count">{summary}</p>
 	<div class="actions">
+		{#if onclear}
+			<Button size="sm" variant="ghost" disabled={empty || clearDisabled} onclick={onclear}>
+				{$uiText('Clear results', 'Hapus hasil')}
+			</Button>
+		{/if}
 		<Button size="sm" disabled={empty} onclick={copyAll} data-testid="{testIdPrefix}-copy-all">
 			{$uiText('Copy all', 'Salin semua')}
 		</Button>

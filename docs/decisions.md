@@ -23,6 +23,12 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-11: T-097 Tab-scoped generator results
+
+* Keep the last successful batch for Address generator, Amount edge cases, and Dummy data in browser session storage. Reload and same-tab navigation restore it. This data stays outside workspace backups.
+* Keep address rows because they are random. Keep amount inputs and Dummy data's versioned seed and settings for deterministic restoration. Dummy restoration uses the same worker, including for full exports beyond the visible preview.
+* The owner approved Clear results on all three tools and individual address removal. A successful generation replaces the preceding batch.
+
 ### 2026-12-10: T-096 QA workspace guided tours
 
 * Use the Blockchain tour controls for all five QA landing pages and keep follow-up screens on demand. Generate from PRD uses its current stage for replay, and the existing demo remains the hands-on practice route.

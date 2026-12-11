@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { isoDate } from '#lib/core/dummy/dates.ts';
 	import type { NpwpFormat, PhoneFormat, Realism } from '#lib/core/dummy/fields.ts';
 	import { GENERATOR_VERSION, randomSeed } from '#lib/core/dummy/random.ts';
@@ -16,6 +16,7 @@
 		type Settings
 	} from '#lib/core/dummy/settings.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
+	import { readTabResult, writeTabResult } from '#lib/state/tab-result.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import CheckboxGroup from '#lib/ui/CheckboxGroup.svelte';
@@ -40,6 +41,7 @@
 		type DummyResult
 	} from './form.ts';
 	import { createDummyJobs } from './jobs.ts';
+	import { decodeDummyBatch, type DummyBatch } from './tab-batch.ts';
 
 	// Dummy data page (FR-080 to FR-084, design S-09). Rows are generated in the dummy worker; this
 	// page holds the form, shows progress and the first 100 rows, and builds exports on demand.
@@ -117,18 +119,39 @@
 	}
 
 	const jobs = createDummyJobs();
-	onDestroy(() => jobs.dispose());
+	let disposed = false;
+	onDestroy(() => {
+		disposed = true;
+		jobs.dispose();
+	});
 
 	let result = $state.raw<DummyResult | null>(null);
+	let batch = $state.raw<DummyBatch | null>(null);
 	let progress = $state<{ done: number; total: number } | null>(null);
 	let failure = $state<string | null>(null);
 	let runs = $state(0);
+	let restoring = $state(false);
+	let resultsHeading: HTMLHeadingElement | undefined = $state();
 
-	async function generate(event: SubmitEvent): Promise<void> {
+	onMount(() => {
+		batch = readTabResult('dummy', decodeDummyBatch);
+		if (batch) void generateBatch(batch, true);
+	});
+
+	function generate(event: SubmitEvent): void {
 		event.preventDefault();
 		if (!valid || progress) return;
-		const run = { settings, seed: seedText.trim() === '' ? randomSeed() : seedText.trim() };
+		void generateBatch({
+			version: GENERATOR_VERSION,
+			settings,
+			seed: seedText.trim() === '' ? randomSeed() : seedText.trim(),
+			language: $uiLanguage
+		});
+	}
+
+	async function generateBatch(run: DummyBatch, restore = false): Promise<void> {
 		failure = null;
+		restoring = restore;
 		progress = { done: 0, total: run.settings.count };
 		try {
 			const rows = await jobs.generate(
@@ -137,16 +160,35 @@
 				(done, total) => {
 					progress = { done, total };
 				},
-				$uiLanguage
+				run.language
 			);
-			result = { ...run, rows };
+			if (disposed) return;
+			result = { settings: run.settings, seed: run.seed, rows };
 			runs += 1;
-			notify.announce($uiText('{1} generated', '{1} dihasilkan', [count(rows.length)]));
+			if (!restore) {
+				batch = run;
+				// Store the seed and options instead of serializing up to 10,000 rows.
+				writeTabResult('dummy', run);
+			}
+			notify.announce(
+				restore
+					? $uiText('{1} restored', '{1} dipulihkan', [count(rows.length)])
+					: $uiText('{1} generated', '{1} dihasilkan', [count(rows.length)])
+			);
 		} catch (error) {
 			failure = error instanceof Error ? error.message : String(error);
 		} finally {
 			progress = null;
 		}
+	}
+
+	function clearResults(): void {
+		result = null;
+		batch = null;
+		failure = null;
+		writeTabResult('dummy', null);
+		resultsHeading?.focus();
+		notify.announce($uiText('Results cleared', 'Hasil dihapus'));
 	}
 
 	function count(n: number): string {
@@ -398,13 +440,15 @@
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
-	<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
+	<h2 id="results" tabindex="-1" bind:this={resultsHeading}>{$uiText('Results', 'Hasil')}</h2>
 
 	{#if failure}
 		<div class="block" data-testid="dummy-error">
 			<Callout
 				variant="danger"
-				title={$uiText('Generation failed', 'Gagal membuat data')}
+				title={restoring
+					? $uiText('Could not restore results', 'Gagal memulihkan hasil')
+					: $uiText('Generation failed', 'Gagal membuat data')}
 				role="alert"
 			>
 				<p>{failure}</p>
@@ -415,7 +459,9 @@
 	{#if progress}
 		<div class="block">
 			<Progress
-				label={$uiText('Generating {1}…', 'Sedang membuat {1}…', [count(progress.total)])}
+				label={restoring
+					? $uiText('Restoring {1}…', 'Sedang memulihkan {1}…', [count(progress.total)])
+					: $uiText('Generating {1}…', 'Sedang membuat {1}…', [count(progress.total)])}
 				value={progress.done}
 				max={progress.total}
 				data-testid="dummy-progress"
@@ -468,7 +514,7 @@
 		</dl>
 	{/if}
 
-	<ExportBar {result} />
+	<ExportBar {result} onclear={clearResults} canClear={batch !== null && !progress} />
 
 	{#if result && result.rows.length > 0}
 		<p class="shown" data-testid="dummy-row-count">

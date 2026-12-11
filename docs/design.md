@@ -804,3 +804,8 @@ R-02  Enforce the withdrawal minimum
 * Explain Test Cases creation, filtering, and run setup. Explain Test Runs selection, result recording, and bug reporting. Explain Sessions timeboxing and findings, and Releases totals and summary sharing.
 * Cover source, ChatGPT handoffs, requirements, test cases, and Coverage in the Generate from PRD overview. Later stages highlight their current fields and actions. The overview points to the existing demo for hands-on practice.
 * Highlight a visible reference control or section when a workspace is empty or a contextual action is unavailable. Never perform a workspace action as part of the tour.
+
+## 22. Generator results
+
+* Add a bilingual Clear results control beside the output actions for Address generator, Amount edge cases, and Dummy data. Keep the form in place and move focus to Results when clearing the batch.
+* Place a named × button beside Copy in each address row. After removing a row, focus the next remaining row's remove button, the previous button if it was last, or Results if the table is empty.
