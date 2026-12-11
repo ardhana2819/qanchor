@@ -3,11 +3,12 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { explorerTxUrl, NETWORKS, networkById, type Network } from '#lib/config/networks.ts';
 	import { parseTxHash, TX_HASH_FORMAT } from '#lib/core/tx/hash.ts';
-	import type { TxResult } from '#lib/core/tx/types.ts';
 	import { resolveEndpoint, type Endpoint } from '#lib/net/endpoint.ts';
 	import { lookupTx } from '#lib/net/lookup.ts';
 	import type { LookupError } from '#lib/net/request.ts';
 	import { endpointOverrides } from '#lib/state/endpoints.svelte.ts';
+	import { notify } from '#lib/state/notify.svelte.ts';
+	import { readTabResult, writeTabResult } from '#lib/state/tab-result.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -15,7 +16,8 @@
 	import FormPanel from '#lib/ui/FormPanel.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
-	import { errorCopy } from './present.ts';
+	import { errorCopy, utc } from './present.ts';
+	import { decodeLookup, encodeLookup, type LookupSnapshot } from './tab-lookup.ts';
 	import TxResultView from './TxResultView.svelte';
 
 	// Tx lookup (FR-040, FR-042, FR-043, design S-05). One lookup at a time (EC-024); leaving the
@@ -30,15 +32,16 @@
 	}
 
 	type Outcome =
-		| { kind: 'result'; query: Query; tx: TxResult }
+		| { kind: 'result'; network: Network; snapshot: LookupSnapshot }
 		| { kind: 'error'; query: Query; error: LookupError };
 
 	let networkId = $state('eth');
 	let hashInput = $state('');
 	let hashError: string | undefined = $state();
 	let running = $state<Query | null>(null);
-	let outcome = $state<Outcome | null>(null);
+	let outcome = $state.raw<Outcome | null>(null);
 	let outcomeBox: HTMLElement | undefined = $state();
+	let resultHeading: HTMLHeadingElement | undefined = $state();
 
 	const network = $derived(networkById(networkId) as Network);
 	const parsedHash = $derived(parseTxHash(network.chain, hashInput));
@@ -51,6 +54,13 @@
 
 	onMount(() => {
 		overridesRead = endpointOverrides.load();
+		const snapshot = readTabResult('tx', decodeLookup);
+		const previousNetwork = snapshot && networkById(snapshot.networkId);
+		if (snapshot && previousNetwork) {
+			networkId = snapshot.networkId;
+			hashInput = snapshot.hash;
+			outcome = { kind: 'result', network: previousNetwork, snapshot };
+		}
 	});
 
 	onDestroy(() => {
@@ -61,7 +71,7 @@
 	async function run(query: Omit<Query, 'endpoint'>): Promise<void> {
 		if (running) return;
 		await overridesRead;
-		if (destroyed) return;
+		if (destroyed || running) return;
 		const endpoint = resolveEndpoint(query.network, endpointOverrides.list);
 		const current: Query = { ...query, endpoint };
 		running = current;
@@ -73,14 +83,22 @@
 		if (destroyed || (!result.ok && result.error.code === 'aborted')) return;
 		running = null;
 		controller = null;
-		outcome = result.ok
-			? { kind: 'result', query: current, tx: result.value }
-			: { kind: 'error', query: current, error: result.error };
-		if (!result.ok) {
-			// Focus moves to the error so keyboard and screen-reader users land on it (AC-6).
-			await tick();
-			outcomeBox?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+		if (result.ok) {
+			const snapshot: LookupSnapshot = {
+				networkId: current.network.id,
+				hash: current.hash,
+				checkedAt: Date.now(),
+				endpoint: { host: endpoint.host, isOverride: endpoint.isOverride },
+				tx: result.value
+			};
+			outcome = { kind: 'result', network: current.network, snapshot };
+			writeTabResult('tx', encodeLookup(snapshot));
+			return;
 		}
+		outcome = { kind: 'error', query: current, error: result.error };
+		// Focus moves to the error so keyboard and screen-reader users land on it (AC-6).
+		await tick();
+		outcomeBox?.querySelector<HTMLElement>('[role="alert"]')?.focus();
 	}
 
 	function submit(event: SubmitEvent): void {
@@ -97,7 +115,15 @@
 	}
 
 	function retry(): void {
-		if (outcome) void run({ network: outcome.query.network, hash: outcome.query.hash });
+		if (outcome?.kind === 'error')
+			void run({ network: outcome.query.network, hash: outcome.query.hash });
+	}
+
+	function clearResults(): void {
+		outcome = null;
+		writeTabResult('tx', null);
+		resultHeading?.focus();
+		notify.announce($uiText('Results cleared', 'Hasil dihapus'));
 	}
 
 	const shown = $derived(
@@ -181,7 +207,19 @@
 <!-- Not a labelled region: with aria-labelledby here, an axe scan crashed Playwright's Firefox
 	once the error callout had focus (T-040). The h2 still heads the section. -->
 <section class="output" bind:this={outcomeBox}>
-	<h2 id="results" data-tour="tx-result">{$uiText('Result', 'Hasil')}</h2>
+	<div class="result-heading">
+		<h2 id="results" data-tour="tx-result" tabindex="-1" bind:this={resultHeading}>
+			{$uiText('Result', 'Hasil')}
+		</h2>
+		<Button
+			size="sm"
+			variant="ghost"
+			disabled={outcome === null || running !== null}
+			onclick={clearResults}
+		>
+			{$uiText('Clear results', 'Hapus hasil')}
+		</Button>
+	</div>
 	{#if outcome?.kind === 'error' && shown}
 		<div data-testid="tx-error">
 			<Callout variant="danger" title={$uiText('Lookup failed', 'Pencarian gagal')} role="alert">
@@ -195,11 +233,14 @@
 			</Callout>
 		</div>
 	{:else if outcome?.kind === 'result'}
+		<p class="summary checked" data-testid="tx-last-checked">
+			{$uiText('Last checked {1}', 'Terakhir dicek {1}', [utc(outcome.snapshot.checkedAt)])}
+		</p>
 		<TxResultView
-			tx={outcome.tx}
-			network={outcome.query.network}
-			endpoint={outcome.query.endpoint}
-			hash={outcome.query.hash}
+			tx={outcome.snapshot.tx}
+			network={outcome.network}
+			endpoint={outcome.snapshot.endpoint}
+			hash={outcome.snapshot.hash}
 		/>
 	{:else}
 		<EmptyState>
@@ -236,8 +277,17 @@
 		margin-top: var(--space-8);
 	}
 
+	.result-heading {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-2);
+		margin-bottom: var(--space-3);
+	}
+
 	h2 {
-		margin: 0 0 var(--space-3);
+		margin: 0;
 		font-size: var(--text-md);
 		font-weight: 600;
 		line-height: var(--leading-md);
@@ -249,6 +299,11 @@
 
 	p + p {
 		margin-top: var(--space-2);
+	}
+
+	.checked {
+		margin-bottom: var(--space-3);
+		font-size: var(--text-xs);
 	}
 
 	@media (max-width: 767px) {

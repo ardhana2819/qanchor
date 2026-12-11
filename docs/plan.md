@@ -712,3 +712,4 @@ Owner manual acceptance follows the Phase 4 production deployment. The existing 
 | ID | Task | Requirements | Definition of done and verification | Status |
 | --- | --- | --- | --- | --- |
 | T-097 | Keep generator results in the current tab | FR-181, NFR-001, NFR-008, NFR-012 | Verify navigation, reload, independent tabs, clearing, individual address removal, and exact exports, including the full Dummy data limit. | in progress |
+| T-098 | Keep conversion, lookup, and decoding results in the current tab | FR-182, NFR-001, NFR-008, NFR-011, NFR-019 | Verify exact restoration, clear, tab isolation, the latest calldata hand-off, and no network calls during transaction restoration. | in progress |

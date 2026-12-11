@@ -1076,3 +1076,9 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * AC-1: Given a successful Address generator, Amount edge cases, or Dummy data batch, When I leave the page and return or reload the tab, Then the same batch is available to view, copy, and download. A successful Generate replaces that tool's previous batch. An independent tab starts without those results.
 * AC-2: Given a batch, When I activate Clear results, Then the selected tool's batch is removed, its export controls are disabled, and current form inputs stay in place. The cleared batch does not return after navigation or reload.
 * AC-3: Given multiple address rows, When I activate a row's remove button, Then only that row is removed from the table, saved batch, and exports. Removing the last row returns to the empty state.
+
+**FR-182: Restore conversion, lookup, and decoding results in the current tab**
+
+* AC-1: Given a completed Unit converter or Calldata decoder result, When I return to the tool or reload the same tab, Then the exact result is available. The conversion restores its unit family and exact input. A new Decode input hand-off takes precedence over the stored decode.
+* AC-2: Given a completed Tx lookup, including a pending transaction, When I return or reload, Then I see the last successful response with its original network, hash, and check time. Restoring issues no RPC or REST request.
+* AC-3: Given a result, When I choose Clear results, Then only that tool's saved result is removed and does not reappear after navigation or reload. Unit converter blanks the converted values and retains the selected family and decimals.

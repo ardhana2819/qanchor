@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import {
@@ -10,6 +11,9 @@
 		type FamilyId,
 		type UnitFamily
 	} from '#lib/core/units/families.ts';
+	import { notify } from '#lib/state/notify.svelte.ts';
+	import { isRecord, readTabResult, writeTabResult } from '#lib/state/tab-result.ts';
+	import Button from '#lib/ui/Button.svelte';
 	import CopyButton from '#lib/ui/CopyButton.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormPanel from '#lib/ui/FormPanel.svelte';
@@ -31,6 +35,7 @@
 	let values: Record<string, string> = $state({});
 	let edited: string | null = $state(null);
 	let error: string | null = $state(null);
+	let inputRows: HTMLDivElement | undefined = $state();
 
 	const decimals = $derived(parseDecimals(decimalsText));
 	// While the decimals field is invalid the custom family keeps its last valid decimals and
@@ -43,14 +48,60 @@
 	);
 	const decimalsInvalid = $derived(familyId === 'custom' && decimals === null);
 
+	onMount(() => {
+		const saved = readTabResult('units', (stored) => {
+			if (
+				!isRecord(stored) ||
+				typeof stored.decimals !== 'string' ||
+				typeof stored.text !== 'string'
+			)
+				return null;
+			const chosen = FAMILIES.find((item) => item.id === stored.family);
+			const scale = parseDecimals(stored.decimals);
+			if (!chosen || scale === null) return null;
+			const restored = chosen.id === 'custom' ? customFamily(scale) : chosen;
+			const unit = restored.units.find(({ id }) => id === stored.unit);
+			if (!unit) return null;
+			const result = convert(stored.text, unit, restored);
+			return result.ok
+				? {
+						chosen,
+						scale,
+						decimals: stored.decimals,
+						unit,
+						text: stored.text,
+						values: result.value
+					}
+				: null;
+		});
+		if (!saved) return;
+		familyId = saved.chosen.id;
+		decimalsText = saved.decimals;
+		customDecimals = saved.scale;
+		edited = saved.unit.id;
+		values = { ...saved.values, [edited]: saved.text };
+	});
+
+	function clearValues(): void {
+		values = {};
+		edited = null;
+		error = null;
+		writeTabResult('units', null);
+	}
+
+	function clearResults(): void {
+		clearValues();
+		inputRows?.querySelector('input')?.focus();
+		notify.announce($uiText('Results cleared', 'Hasil dihapus'));
+	}
+
 	function recompute(): void {
 		const unit = family.units.find((u) => u.id === edited);
 		if (!unit) return;
 		const text = values[unit.id] ?? '';
 		// Clearing a field clears them all, with no error (FR-031 AC-2).
 		if (text.trim() === '') {
-			values = {};
-			error = null;
+			clearValues();
 			return;
 		}
 		if (decimalsInvalid) {
@@ -65,6 +116,12 @@
 		}
 		error = null;
 		values = { ...result.value, [unit.id]: text };
+		writeTabResult('units', {
+			family: familyId,
+			decimals: familyId === 'custom' ? decimalsText : String(customDecimals),
+			unit: unit.id,
+			text
+		});
 	}
 
 	function onUnitInput(unitId: string, text: string): void {
@@ -75,9 +132,7 @@
 
 	function onFamilyChange(next: FamilyId): void {
 		familyId = next;
-		values = {};
-		edited = null;
-		error = null;
+		clearValues();
 	}
 
 	function onDecimalsInput(text: string): void {
@@ -135,7 +190,7 @@
 			</div>
 		{/if}
 
-		<div class="units" data-tour="units-values">
+		<div class="units" data-tour="units-values" bind:this={inputRows}>
 			{#each family.units as unit, index (unit.id)}
 				{@const inputId = `${id}-${index}`}
 				{@const showError = error !== null && edited === unit.id}
@@ -168,6 +223,11 @@
 				</div>
 			{/each}
 		</div>
+		{#snippet footer()}
+			<Button size="sm" variant="ghost" disabled={edited === null} onclick={clearResults}>
+				{$uiText('Clear results', 'Hapus hasil')}
+			</Button>
+		{/snippet}
 	</FormPanel>
 	{#if familyId === 'custom' && !decimalsInvalid && error === null && edited && values[edited]}
 		<NextToolLink
