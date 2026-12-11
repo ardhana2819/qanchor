@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve as resolvePath } from '$app/paths';
 	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
@@ -14,6 +15,8 @@
 	} from '#lib/core/abi/decode.ts';
 	import { functionSignature, parseAbiOrSignature } from '#lib/core/abi/parse.ts';
 	import { builtinFunction } from '#lib/core/abi/selectors.ts';
+	import { notify } from '#lib/state/notify.svelte.ts';
+	import { isRecord, readTabResult, writeTabResult } from '#lib/state/tab-result.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
@@ -35,7 +38,11 @@
 	// selector is shown as raw words and never looked up online (FR-051 AC-2, EC-015).
 
 	type Outcome =
-		| { kind: 'decoded'; call: DecodedCall; source: string; note?: string }
+		| {
+				kind: 'decoded';
+				call: DecodedCall;
+				source: 'abi' | 'signature' | { standards: string; note?: string };
+		  }
 		| { kind: 'no-selector' }
 		| { kind: 'unknown'; selector: string; words: DataWord[] }
 		| { kind: 'error'; error: DecodeError };
@@ -49,17 +56,41 @@
 	let run = $state(0);
 	let form: HTMLElement | undefined = $state();
 	let output: HTMLElement | undefined = $state();
+	let resultHeading: HTMLHeadingElement | undefined = $state();
 
 	onMount(() => {
 		// Hand-off from tx lookup (FR-053): the input arrives in history state, not in the URL.
 		const handed = page.state.calldata;
 		if (handed) {
+			const destination = page.url.href;
 			calldataInput = handed;
 			void decode();
+			// Consume the hand-off so it cannot restore an older result after Clear or another decode.
+			void tick().then(() => {
+				if (page.url.href === destination && page.state.calldata === handed) {
+					// eslint-disable-next-line svelte/no-navigation-without-resolve -- replace the current app URL
+					return goto(destination, {
+						shallow: true,
+						replace: true,
+						state: { ...page.state, calldata: undefined }
+					});
+				}
+			});
+			return;
+		}
+		const saved = readTabResult('calldata', (value) =>
+			isRecord(value) && typeof value.calldata === 'string' && typeof value.abi === 'string'
+				? { calldata: value.calldata, abi: value.abi }
+				: null
+		);
+		if (saved) {
+			calldataInput = saved.calldata;
+			abiInput = saved.abi;
+			void decode(true);
 		}
 	});
 
-	async function decode(): Promise<void> {
+	async function decode(restoring = false): Promise<void> {
 		const calldata = splitCalldata(calldataInput);
 		calldataError = undefined;
 		abiError = undefined;
@@ -71,13 +102,22 @@
 		if (calldataError || abiError) {
 			// Nothing is decoded while an input is invalid (FR-052 AC-1, AC-5).
 			outcome = null;
+			if (!restoring) writeTabResult('calldata', null);
+			if (restoring) return;
 			await tick();
 			form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 			return;
 		}
 		run++;
 		outcome = resolve(calldata, abi);
+		if (!restoring) {
+			writeTabResult(
+				'calldata',
+				outcome.kind === 'error' ? null : { calldata: calldataInput, abi: abiInput }
+			);
+		}
 		if (outcome.kind === 'error') {
+			if (restoring) return;
 			await tick();
 			output?.querySelector<HTMLElement>('[role="alert"]')?.focus();
 		}
@@ -90,9 +130,7 @@
 		if (!calldata.ok) return { kind: 'no-selector' };
 		if (abi?.ok) {
 			const decoded = decodeCall(abi.value, calldata.value);
-			const source = /^[[{]/.test(abiInput.trim())
-				? $uiText('Your ABI', 'ABI milikmu')
-				: $uiText('Your signature', 'Signature milikmu');
+			const source = /^[[{]/.test(abiInput.trim()) ? 'abi' : 'signature';
 			return decoded.ok
 				? { kind: 'decoded', call: decoded.value, source }
 				: { kind: 'error', error: decoded.error };
@@ -110,9 +148,7 @@
 			? {
 					kind: 'decoded',
 					call: decoded.value,
-					source: $uiText('Built-in · {1}', 'Bawaan · {1}', [builtin.standards]),
-					note:
-						builtin.note && $uiText(builtin.note, 'Pada ERC-721, argumen terakhir berisi ID token.')
+					source: { standards: builtin.standards, note: builtin.note }
 				}
 			: { kind: 'error', error: decoded.error };
 	}
@@ -120,6 +156,13 @@
 	function submit(event: SubmitEvent): void {
 		event.preventDefault();
 		void decode();
+	}
+
+	function clearResults(): void {
+		outcome = null;
+		writeTabResult('calldata', null);
+		resultHeading?.focus();
+		notify.announce($uiText('Results cleared', 'Hasil dihapus'));
 	}
 
 	const rows = $derived(
@@ -209,7 +252,14 @@
 
 <!-- Not a labelled region, like tx lookup: see the note there (T-040). -->
 <section class="output" bind:this={output}>
-	<h2 data-tour="calldata-result">{$uiText('Result', 'Hasil')}</h2>
+	<div class="result-heading">
+		<h2 data-tour="calldata-result" tabindex="-1" bind:this={resultHeading}>
+			{$uiText('Result', 'Hasil')}
+		</h2>
+		<Button size="sm" variant="ghost" disabled={outcome === null} onclick={clearResults}>
+			{$uiText('Clear results', 'Hapus hasil')}
+		</Button>
+	</div>
 	{#if outcome === null}
 		<EmptyState>
 			{$uiText(
@@ -268,6 +318,7 @@
 	{:else}
 		{@const call = outcome.call}
 		{@const signature = functionSignature(call.fn)}
+		{@const source = outcome.source}
 		<div class="stack" data-testid="calldata-result">
 			<div class="function">
 				<span class="mono signature" data-testid="calldata-signature">{signature}</span>
@@ -276,7 +327,13 @@
 					value={signature}
 					size="sm"
 				/>
-				<Badge variant="neutral">{outcome.source}</Badge>
+				<Badge variant="neutral">
+					{source === 'abi'
+						? $uiText('Your ABI', 'ABI milikmu')
+						: source === 'signature'
+							? $uiText('Your signature', 'Signature milikmu')
+							: $uiText('Built-in · {1}', 'Bawaan · {1}', [source.standards])}
+				</Badge>
 			</div>
 			<dl class="facts">
 				<div>
@@ -292,8 +349,10 @@
 					<dd>{call.args.length}</dd>
 				</div>
 			</dl>
-			{#if outcome.note}
-				<Callout variant="info">{outcome.note}</Callout>
+			{#if typeof source === 'object' && source.note}
+				<Callout variant="info"
+					>{$uiText(source.note, 'Pada ERC-721, argumen terakhir berisi ID token.')}</Callout
+				>
 			{/if}
 			{#if call.extraBytes > 0}
 				<div data-testid="calldata-extra">
@@ -352,8 +411,17 @@
 		margin-top: var(--space-8);
 	}
 
+	.result-heading {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-2);
+		margin-bottom: var(--space-3);
+	}
+
 	h2 {
-		margin: 0 0 var(--space-3);
+		margin: 0;
 		font-size: var(--text-md);
 		font-weight: 600;
 		line-height: var(--leading-md);

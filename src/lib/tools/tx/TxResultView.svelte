@@ -4,12 +4,12 @@
 	import { resolve } from '$app/paths';
 	import type { Network } from '#lib/config/networks.ts';
 	import type { BitcoinInput, BitcoinOutput, TxResult } from '#lib/core/tx/types.ts';
-	import type { Endpoint } from '#lib/net/endpoint.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import CopyButton from '#lib/ui/CopyButton.svelte';
 	import DataTable, { type Column } from '#lib/ui/DataTable.svelte';
 	import { amount, utc } from './present.ts';
+	import type { EndpointLabel } from './tab-lookup.ts';
 
 	// The result panel (FR-040 AC-2, AC-3; design S-05): a definition list, mono values with a copy
 	// button each. A field the chain has not settled yet reads "Not available while pending",
@@ -18,7 +18,7 @@
 	interface Props {
 		tx: TxResult;
 		network: Network;
-		endpoint: Endpoint;
+		endpoint: EndpointLabel;
 		hash: string;
 	}
 

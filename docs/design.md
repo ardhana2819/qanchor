@@ -809,3 +809,8 @@ R-02  Enforce the withdrawal minimum
 
 * Add a bilingual Clear results control beside the output actions for Address generator, Amount edge cases, and Dummy data. Keep the form in place and move focus to Results when clearing the batch.
 * Place a named × button beside Copy in each address row. After removing a row, focus the next remaining row's remove button, the previous button if it was last, or Results if the table is empty.
+
+## 23. Unit, transaction, and calldata results
+
+* Use the same bilingual Clear results control. Preserve Unit converter's family and custom decimals. Tx lookup and Calldata decoder preserve the current form on clear and put focus on the result heading.
+* Show the original check time in Tx lookup. A pending result remains pending until an explicit lookup returns a newer response. Keep the explorer and Decode input actions available on the restored data.

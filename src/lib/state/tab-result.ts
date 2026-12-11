@@ -1,10 +1,10 @@
-type Generator = 'address' | 'amounts' | 'dummy';
+type ResultTool = 'address' | 'amounts' | 'dummy' | 'units' | 'tx' | 'calldata';
 
-const fallback = new Map<Generator, string | null>();
-const storageKey = (tool: Generator) => `qanchor.results.${tool}.v1`;
+const fallback = new Map<ResultTool, string | null>();
+const storageKey = (tool: ResultTool) => `qanchor.results.${tool}.v1`;
 
 /** Use memory for in-app navigation when the browser blocks session storage. */
-export function readTabResult<T>(tool: Generator, decode: (value: unknown) => T | null): T | null {
+export function readTabResult<T>(tool: ResultTool, decode: (value: unknown) => T | null): T | null {
 	try {
 		const stored = fallback.has(tool)
 			? fallback.get(tool)
@@ -15,7 +15,7 @@ export function readTabResult<T>(tool: Generator, decode: (value: unknown) => T 
 	}
 }
 
-export function writeTabResult(tool: Generator, value: object | null): void {
+export function writeTabResult(tool: ResultTool, value: object | null): void {
 	const serialized = value === null ? null : JSON.stringify(value);
 	const key = storageKey(tool);
 	try {

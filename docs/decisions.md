@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-11: T-098 Tab-scoped Blockchain tool results
+
+* Reuse session storage for Unit converter, Tx lookup, and Calldata decoder. Store the exact local inputs needed to reproduce conversions and decodes. For transaction lookups, store the last successful response and its check time, without endpoint URLs or a new request on restoration.
+* Preserve the current result controls after restoration. Consume a new Decode input hand-off once so clearing a decode and refreshing cannot replay it.
+
 ### 2026-12-11: T-097 Tab-scoped generator results
 
 * Keep the last successful batch for Address generator, Amount edge cases, and Dummy data in browser session storage. Reload and same-tab navigation restore it. This data stays outside workspace backups.
