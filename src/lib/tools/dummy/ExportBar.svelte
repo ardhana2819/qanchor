@@ -16,9 +16,11 @@
 
 	interface Props {
 		result: DummyResult | null;
+		onclear: () => void;
+		canClear: boolean;
 	}
 
-	let { result }: Props = $props();
+	let { result, onclear, canClear }: Props = $props();
 
 	type Format = 'csv' | 'json' | 'sql';
 	const FORMATS: readonly { value: Format; label: string; mime: string }[] = [
@@ -112,6 +114,9 @@
 		{/if}
 	</div>
 	<div class="actions">
+		<Button size="sm" variant="ghost" disabled={!canClear} onclick={onclear}>
+			{$uiText('Clear results', 'Hapus hasil')}
+		</Button>
 		<Button size="sm" disabled={blocked} onclick={copyAll} data-testid="dummy-copy-all">
 			{$uiText('Copy all', 'Salin semua')}
 		</Button>
@@ -144,6 +149,7 @@
 
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		gap: var(--space-2);
 		/* Lines the buttons up with the controls, not with a hint or error below them. */
 		padding-bottom: 2px;

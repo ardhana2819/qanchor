@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import {
@@ -9,6 +10,7 @@
 		type AmountParams
 	} from '#lib/core/amount/cases.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
+	import { isRecord, readTabResult, writeTabResult } from '#lib/state/tab-result.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
 	import CopyButton from '#lib/ui/CopyButton.svelte';
@@ -40,6 +42,30 @@
 	type Result = AmountCases & { params: AmountParams; run: number };
 	let result = $state.raw<Result | null>(null);
 	let runs = 0;
+	let resultsHeading: HTMLHeadingElement | undefined = $state();
+
+	onMount(() => {
+		const params = readTabResult('amounts', (stored) => {
+			if (
+				!isRecord(stored) ||
+				typeof stored.decimals !== 'string' ||
+				typeof stored.balance !== 'string' ||
+				typeof stored.fee !== 'string' ||
+				typeof stored.min !== 'string' ||
+				typeof stored.max !== 'string'
+			)
+				return null;
+			const parsed = readForm({
+				decimals: stored.decimals,
+				balance: stored.balance,
+				fee: stored.fee,
+				min: stored.min,
+				max: stored.max
+			});
+			return parsed.ok ? parsed.params : null;
+		});
+		if (params) result = { ...generateAmountCases(params), params, run: runs };
+	});
 
 	const form = $derived(readForm(values));
 	const errors = $derived(form.ok ? {} : form.errors);
@@ -96,8 +122,16 @@
 		if (!form.ok) return;
 		runs += 1;
 		result = { ...generateAmountCases(form.params), params: form.params, run: runs };
+		writeTabResult('amounts', $state.snapshot(values));
 		const n = result.cases.length;
 		notify.announce($uiText('{1} generated', '{1} dihasilkan', [cases(n)]));
+	}
+
+	function clearResults(): void {
+		result = null;
+		writeTabResult('amounts', null);
+		resultsHeading?.focus();
+		notify.announce($uiText('Results cleared', 'Hasil dihapus'));
 	}
 
 	function cases(n: number): string {
@@ -176,7 +210,9 @@
 </FormPanel>
 
 <section class="output" aria-labelledby="results">
-	<h2 id="results" data-amount-tour="results">{$uiText('Results', 'Hasil')}</h2>
+	<h2 id="results" data-amount-tour="results" tabindex="-1" bind:this={resultsHeading}>
+		{$uiText('Results', 'Hasil')}
+	</h2>
 
 	{#if result && result.omitted.length > 0}
 		<div class="omitted" data-testid="amounts-omitted">
@@ -196,6 +232,7 @@
 		fields={['input', 'category', 'purpose']}
 		filename={result ? `amount-cases-d${result.params.decimals}` : 'amount-cases'}
 		testIdPrefix="amounts"
+		onclear={clearResults}
 	/>
 	{#if rows.length > 0}
 		<DataTable

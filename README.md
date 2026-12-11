@@ -30,6 +30,10 @@ Address and amount results can be copied or exported as CSV or JSON; dummy data 
 
 Interactive elements have accessible names, and dynamic output also carries a stable `data-testid` (`<tool>-<element>`, for example `dummy-preview-row`), so you can write your own Playwright tests against the live site.
 
+## Keep generated results while navigating
+
+Address generator, Amount edge cases, and Dummy data keep their latest results when you change pages or reload the same tab. Generate replaces the previous batch. **Clear results** clears that tool's batch and leaves the current form values in place. In Address generator, remove an individual row with its × button. Copy and Download use the remaining addresses.
+
 ## From a PRD to a test run
 
 1. Open Generate from PRD and paste the PRD or pick a PDF, DOCX, or Markdown file. Review the editable source.

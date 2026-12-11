@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import {
 		invalidVariantsFor,
 		riskySamplesFor,
@@ -12,6 +12,7 @@
 	} from '#lib/core/chains/catalog.ts';
 	import type { ChainId } from '#lib/core/chains/types.ts';
 	import { notify } from '#lib/state/notify.svelte.ts';
+	import { readTabResult, writeTabResult } from '#lib/state/tab-result.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Callout from '#lib/ui/Callout.svelte';
@@ -21,6 +22,8 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormPanel from '#lib/ui/FormPanel.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import OutputToolbar from '#lib/ui/OutputToolbar.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import TextInput from '#lib/ui/TextInput.svelte';
@@ -36,6 +39,7 @@
 		type BitcoinTypeValue
 	} from './form.ts';
 	import { createAddressJobs } from './jobs.ts';
+	import { decodeAddressBatch, type AddressBatch } from './tab-batch.ts';
 
 	// Generate tab (FR-010 to FR-012, design S-02). The work runs in the address worker; this page
 	// only sends the options and shows the rows (NFR-005).
@@ -96,13 +100,25 @@
 	const countError = $derived(count === null ? countErrorMessage() : undefined);
 
 	const jobs = createAddressJobs();
-	onDestroy(() => jobs.dispose());
+	let disposed = false;
+	onDestroy(() => {
+		disposed = true;
+		jobs.dispose();
+	});
 
-	let rows = $state.raw<Row[]>([]);
+	let batch = $state.raw<AddressBatch | null>(null);
 	let generating = $state(false);
 	let failure = $state<string | null>(null);
-	let runs = 0;
-	let exportName = $state('addresses');
+	let runs = $state(0);
+	let output: HTMLElement | undefined = $state();
+	let resultsHeading: HTMLHeadingElement | undefined = $state();
+	const rows: Row[] = $derived(
+		(batch?.rows ?? []).map((row) => ({ ...row, id: `${runs}-${row.index}` }))
+	);
+
+	onMount(() => {
+		batch = readTabResult('address', decodeAddressBatch);
+	});
 
 	const tally = $derived({
 		valid: rows.filter((r) => r.validity === 'valid').length,
@@ -118,16 +134,21 @@
 		const options = { target, count, variants: [...selected], language: $uiLanguage };
 		try {
 			const result = await jobs.generate(options);
+			if (disposed) return;
 			runs += 1;
-			rows = result.map((row, i) => ({ ...row, index: i + 1, id: `${runs}-${i}` }));
-			exportName =
-				target.chain === 'bitcoin'
-					? `addresses-bitcoin-${target.type}-${target.network}`
-					: `addresses-${target.chain}`;
+			const generatedFor = options.target;
+			batch = {
+				rows: result.map((row, i) => ({ ...row, index: i + 1 })),
+				filename:
+					generatedFor.chain === 'bitcoin'
+						? `addresses-bitcoin-${generatedFor.type}-${generatedFor.network}`
+						: `addresses-${generatedFor.chain}`
+			};
+			writeTabResult('address', batch);
 			notify.announce(
 				$uiText('{1} {2} generated', '{1} {2} dihasilkan', [
-					rows.length,
-					rows.length === 1 ? 'address' : 'addresses'
+					result.length,
+					result.length === 1 ? 'address' : 'addresses'
 				])
 			);
 		} catch (error) {
@@ -135,6 +156,28 @@
 		} finally {
 			generating = false;
 		}
+	}
+
+	function clearResults(): void {
+		batch = null;
+		failure = null;
+		writeTabResult('address', null);
+		resultsHeading?.focus();
+		notify.announce($uiText('Results cleared', 'Hasil dihapus'));
+	}
+
+	async function removeAddress(index: number, position: number): Promise<void> {
+		if (!batch) return;
+		const remaining = batch.rows.filter((row) => row.index !== index);
+		batch = remaining.length ? { ...batch, rows: remaining } : null;
+		writeTabResult('address', batch);
+		notify.announce($uiText('Address {1} removed', 'Alamat {1} dihapus', [index]));
+		await tick();
+		const next = remaining[position] ?? remaining.at(-1);
+		const control = next
+			? output?.querySelector<HTMLButtonElement>(`[data-address-index="${next.index}"]`)
+			: null;
+		(control ?? resultsHeading)?.focus();
 	}
 
 	function plural(n: number, one: string, many: string): string {
@@ -300,9 +343,9 @@
 	{/snippet}
 </FormPanel>
 
-<section class="output" aria-labelledby="results">
+<section class="output" aria-labelledby="results" bind:this={output}>
 	<div class="results-head" data-tour="address-results">
-		<h2 id="results">{$uiText('Results', 'Hasil')}</h2>
+		<h2 id="results" tabindex="-1" bind:this={resultsHeading}>{$uiText('Results', 'Hasil')}</h2>
 		{#if rows.length > 0}
 			<span class="tally" data-testid="address-tally">
 				<Badge variant="success">{tally.valid} valid</Badge>
@@ -340,8 +383,10 @@
 			reason: row.reason
 		}))}
 		fields={['address', 'chain', 'type', 'network', 'validity', 'variantId', 'reason']}
-		filename={exportName}
+		filename={batch?.filename ?? 'addresses'}
 		testIdPrefix="address"
+		onclear={clearResults}
+		clearDisabled={generating}
 	/>
 	{#if rows.length > 0}
 		<DataTable
@@ -351,13 +396,22 @@
 			rowKey={(row) => row.id}
 			rowTestId="address-result-row"
 		>
-			{#snippet actions(row)}
+			{#snippet actions(row, position)}
 				<CopyButton
 					label={$uiText('Copy address {1}', 'Salin alamat {1}', [row.index])}
 					value={row.address}
 					size="sm"
 					data-testid="address-copy"
 				/>
+				<IconButton
+					label={$uiText('Remove address {1}', 'Hapus alamat {1}', [row.index])}
+					size="sm"
+					data-address-index={row.index}
+					disabled={generating}
+					onclick={() => void removeAddress(row.index, position)}
+				>
+					<Icon name="cross" size={16} />
+				</IconButton>
 			{/snippet}
 		</DataTable>
 		<NextToolLink

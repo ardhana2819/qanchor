@@ -1068,3 +1068,11 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * AC-1: Given a fresh browser profile, When I visit Test Cases, Generate from PRD, Test Runs, Sessions, or Releases, Then that page opens its own first-visit tour. Available controls or an empty-state location provide the spotlight.
 * AC-2: Given a case editor, run setup or detail, session detail, release detail, or a later PRD stage, When I choose How to use, Then the tour explains the current page or stage. A tour does not change drafts, filters, selections, workspace records, or the PRD stage.
 * AC-3: Given a QA tour, When I navigate or dismiss it, Then the focus and keyboard behavior follow FR-178. English and Bahasa Indonesia work on narrow screens, and See documentation opens the matching QA guide section in a new tab.
+
+## 16. Post-MVP generator results
+
+**FR-181: Keep the latest generated batch in the current browser tab**
+
+* AC-1: Given a successful Address generator, Amount edge cases, or Dummy data batch, When I leave the page and return or reload the tab, Then the same batch is available to view, copy, and download. A successful Generate replaces that tool's previous batch. An independent tab starts without those results.
+* AC-2: Given a batch, When I activate Clear results, Then the selected tool's batch is removed, its export controls are disabled, and current form inputs stay in place. The cleared batch does not return after navigation or reload.
+* AC-3: Given multiple address rows, When I activate a row's remove button, Then only that row is removed from the table, saved batch, and exports. Removing the last row returns to the empty state.
