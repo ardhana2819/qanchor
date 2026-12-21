@@ -116,13 +116,17 @@
 	const rows: Row[] = $derived(
 		(batch?.rows ?? []).map((row) => ({ ...row, id: `${runs}-${row.index}` }))
 	);
-	const settingsChanged = $derived(
-		batch?.settings != null &&
-			(JSON.stringify(target) !== JSON.stringify(batch.target) ||
-				count !== batch.settings.count ||
-				selected.length !== batch.settings.variants.length ||
-				!selected.every((id) => batch?.settings?.variants.includes(id)))
-	);
+	const settingsChanged = $derived.by(() => {
+		if (!batch) return false;
+		if (JSON.stringify(target) !== JSON.stringify(batch.target)) return true;
+		const settings = batch.settings;
+		return (
+			settings !== null &&
+			(count !== settings.count ||
+				selected.length !== settings.variants.length ||
+				!selected.every((id) => settings.variants.includes(id)))
+		);
+	});
 	const batchTarget = $derived(
 		batch?.target.chain === 'bitcoin'
 			? `Bitcoin · ${batch.target.type.toUpperCase()} · ${batch.target.network}`
@@ -133,12 +137,13 @@
 
 	onMount(() => {
 		batch = readTabResult('address', decodeAddressBatch);
-		if (!batch?.settings) return;
+		if (!batch) return;
 		chain = batch.target.chain;
 		if (batch.target.chain === 'bitcoin') {
 			bitcoinType = batch.target.type;
 			bitcoinNetwork = batch.target.network;
 		}
+		if (!batch.settings) return;
 		countText = String(batch.settings.count);
 		const variants = batch.settings.variants;
 		invalid = invalidVariantsFor(batch.target)
@@ -404,7 +409,7 @@
 
 	{#if batch && (batch.settings === null || settingsChanged)}
 		<div class="failure" data-testid="address-result-context">
-			{#if batch.settings === null}
+			{#if batch.settings === null && !settingsChanged}
 				<Callout
 					variant="info"
 					title={$uiText('Saved addresses · {1}', 'Alamat tersimpan · {1}', [batchTarget])}
