@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-21: Match saved results to their inputs
+
+* Restore the form settings that produced the current address and amount batch. Keep copy and download disabled while current inputs differ. Older address batches lack the original count and variant selection. Show them as saved addresses and identify their recorded chain and network where applicable.
+* Clear output values and disable copy when a unit value or custom decimals are invalid. Restore the invalid draft with its validation message when the user returns.
+
 ### 2026-12-11: T-098 Tab-scoped Blockchain tool results
 
 * Reuse session storage for Unit converter, Tx lookup, and Calldata decoder. Store the exact local inputs needed to reproduce conversions and decodes. For transaction lookups, store the last successful response and its check time, without endpoint URLs or a new request on restoration.

@@ -1,4 +1,14 @@
-import { CHAIN_NAMES, type AddressRow } from '#lib/core/chains/catalog.ts';
+import {
+	CHAIN_NAMES,
+	MAX_COUNT,
+	TARGETS,
+	describeTarget,
+	invalidVariantsFor,
+	riskySamplesFor,
+	type AddressRow,
+	type AddressTarget,
+	type GenerateOptions
+} from '#lib/core/chains/catalog.ts';
 import { isRecord } from '#lib/state/tab-result.ts';
 
 interface SavedRow extends AddressRow {
@@ -8,6 +18,8 @@ interface SavedRow extends AddressRow {
 export interface AddressBatch {
 	rows: SavedRow[];
 	filename: string;
+	target: AddressTarget;
+	settings: Pick<GenerateOptions, 'count' | 'variants'> | null;
 }
 
 function isSavedRow(value: unknown): value is SavedRow {
@@ -40,5 +52,37 @@ export function decodeAddressBatch(value: unknown): AddressBatch | null {
 		new Set(value.rows.map((row) => row.index)).size !== value.rows.length
 	)
 		return null;
-	return { rows: value.rows, filename: value.filename };
+	const rows = value.rows;
+	const first = rows[0];
+	const target = TARGETS.find((candidate) => {
+		const { type, network } = describeTarget(candidate);
+		return candidate.chain === first.chain && type === first.type && network === first.network;
+	});
+	if (
+		!target ||
+		rows.some(
+			(row) => row.chain !== first.chain || row.type !== first.type || row.network !== first.network
+		)
+	)
+		return null;
+
+	// Older batches contain the target on every row, but deletions make the original count unknown.
+	const settings = value.settings;
+	if (settings === undefined || settings === null) {
+		return { rows, filename: value.filename, target, settings: null };
+	}
+	if (
+		!isRecord(settings) ||
+		typeof settings.count !== 'number' ||
+		!Number.isInteger(settings.count) ||
+		settings.count < 1 ||
+		settings.count > MAX_COUNT ||
+		!Array.isArray(settings.variants)
+	)
+		return null;
+	const offered = [...invalidVariantsFor(target), ...riskySamplesFor(target)].map(({ id }) => id);
+	const savedVariants = settings.variants;
+	const variants = offered.filter((id) => savedVariants.includes(id));
+	if (variants.length !== savedVariants.length) return null;
+	return { rows, filename: value.filename, target, settings: { count: settings.count, variants } };
 }

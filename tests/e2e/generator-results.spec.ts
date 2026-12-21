@@ -114,6 +114,8 @@ test('restores exact amount inputs and replaces the previous batch on Generate (
 	await page.reload();
 	expect(await downloadJson(page, 'amounts')).toEqual(initial);
 
+	await expect(maximum).toHaveValue('1234567890123456789012.345678');
+	await maximum.fill('');
 	await decimals.fill('2');
 	await generate(page).click();
 	expect(await downloadJson(page, 'amounts')).not.toEqual(initial);

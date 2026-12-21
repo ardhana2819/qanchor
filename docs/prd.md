@@ -244,7 +244,7 @@ Decided units: wei/gwei/ether, sats (and BTC), lamports (and SOL). Also sun/TRX.
 
 **FR-031: Converter input validation** (US-004)
 
-* AC-1: Given a value with more decimal places than the unit allows (for example `0.5` wei), When entered, Then the other fields are not updated and an error states the unit's maximum decimal places.
+* AC-1: Given an invalid amount or invalid custom decimals, When entered, Then any converted values clear, copy controls are disabled, and the invalid entry remains available for correction with its field error.
 * AC-2: Given empty input, When the field is cleared, Then all fields clear and no error is shown.
 * AC-3: Given non-numeric text, a negative number, or scientific notation, When entered, Then an error is shown and no conversion happens.
 * AC-4: Given a value containing `,` (for example `1,5` or `1,000`), When entered, Then it is rejected with a hint to use `.` as the decimal separator and no thousands separators. The tool never guesses which one a comma means.
@@ -1076,6 +1076,7 @@ Scope approved by the owner on 2026-12-03. See design section 15 for the journey
 * AC-1: Given a successful Address generator, Amount edge cases, or Dummy data batch, When I leave the page and return or reload the tab, Then the same batch is available to view, copy, and download. A successful Generate replaces that tool's previous batch. An independent tab starts without those results.
 * AC-2: Given a batch, When I activate Clear results, Then the selected tool's batch is removed, its export controls are disabled, and current form inputs stay in place. The cleared batch does not return after navigation or reload.
 * AC-3: Given multiple address rows, When I activate a row's remove button, Then only that row is removed from the table, saved batch, and exports. Removing the last row returns to the empty state.
+* AC-4: Given an Address generator or Amount edge cases batch with its generation settings, When I return to the tool or reload, Then the form restores the settings associated with that batch. When the current inputs differ, the tool labels the previous results and disables their copy and download controls.
 
 **FR-182: Restore conversion, lookup, and decoding results in the current tab**
 
