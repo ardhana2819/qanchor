@@ -105,7 +105,7 @@ const INVALID: [string, string, string][] = [
 ];
 
 for (const [unit, input, message] of INVALID) {
-	test(`${input} in ${unit} shows "${message}" and changes no other field (FR-031)`, async ({
+	test(`${input} in ${unit} shows "${message}" and clears outdated conversions (FR-031)`, async ({
 		page
 	}) => {
 		await openConverter(page);
@@ -116,13 +116,9 @@ for (const [unit, input, message] of INVALID) {
 		await expect(field(page, unit)).toHaveAttribute('aria-invalid', 'true');
 		await expect(field(page, unit)).toHaveAccessibleDescription(message);
 		const others = ['ether', 'gwei', 'wei'].filter((u) => u !== unit);
-		const before: Record<string, string> = {
-			ether: '2',
-			gwei: '2000000000',
-			wei: '2000000000000000000'
-		};
+		await expect(field(page, unit)).toHaveValue(input);
 		for (const other of others) {
-			await expect(field(page, other)).toHaveValue(before[other]);
+			await expect(field(page, other)).toHaveValue('');
 			await expect(field(page, other)).not.toHaveAttribute('aria-invalid');
 		}
 	});
@@ -217,7 +213,8 @@ test('invalid decimals show an error and convert nothing (FR-032, EC-012)', asyn
 		/Decimals must be a whole number from 0 to 36\./
 	);
 	await field(page, 'token').fill('2');
-	await expect(field(page, 'base units')).toHaveValue('1000000');
+	await expect(field(page, 'base units')).toHaveValue('');
+	await expect(page.getByRole('button', { name: 'Copy token', exact: true })).toBeDisabled();
 
 	await decimals.fill('0');
 	await expect(field(page, 'base units')).toHaveValue('2');

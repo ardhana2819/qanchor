@@ -45,7 +45,7 @@
 	let resultsHeading: HTMLHeadingElement | undefined = $state();
 
 	onMount(() => {
-		const params = readTabResult('amounts', (stored) => {
+		const saved = readTabResult('amounts', (stored) => {
 			if (
 				!isRecord(stored) ||
 				typeof stored.decimals !== 'string' ||
@@ -55,20 +55,43 @@
 				typeof stored.max !== 'string'
 			)
 				return null;
-			const parsed = readForm({
+			const savedValues = {
 				decimals: stored.decimals,
 				balance: stored.balance,
 				fee: stored.fee,
 				min: stored.min,
 				max: stored.max
-			});
-			return parsed.ok ? parsed.params : null;
+			};
+			const parsed = readForm(savedValues);
+			if (!parsed.ok) return null;
+			const savedPreset = PRESET_OPTIONS.find(({ value }) => value === stored.preset)?.value;
+			return {
+				values: savedValues,
+				params: parsed.params,
+				preset:
+					savedPreset && presetDecimals(savedPreset) === parsed.params.decimals
+						? savedPreset
+						: ('custom' as const)
+			};
 		});
-		if (params) result = { ...generateAmountCases(params), params, run: runs };
+		if (!saved) return;
+		values = saved.values;
+		preset = saved.preset;
+		result = { ...generateAmountCases(saved.params), params: saved.params, run: runs };
 	});
 
 	const form = $derived(readForm(values));
 	const errors = $derived(form.ok ? {} : form.errors);
+	const settingsChanged = $derived.by(() => {
+		if (!result) return false;
+		if (!form.ok) return true;
+		const generated = result.params;
+		const current = form.params;
+		return (
+			current.decimals !== generated.decimals ||
+			OPTIONAL_FIELDS.some(({ key }) => current[key] !== generated[key])
+		);
+	});
 
 	const displayed = $derived(
 		result && ($uiLanguage === 'id' ? generateAmountCases(result.params, 'id') : result)
@@ -122,7 +145,7 @@
 		if (!form.ok) return;
 		runs += 1;
 		result = { ...generateAmountCases(form.params), params: form.params, run: runs };
-		writeTabResult('amounts', $state.snapshot(values));
+		writeTabResult('amounts', { ...$state.snapshot(values), preset });
 		const n = result.cases.length;
 		notify.announce($uiText('{1} generated', '{1} dihasilkan', [cases(n)]));
 	}
@@ -214,6 +237,17 @@
 		{$uiText('Results', 'Hasil')}
 	</h2>
 
+	{#if settingsChanged}
+		<div class="omitted" data-testid="amounts-previous-results">
+			<Callout variant="warning" title={$uiText('Previous results', 'Hasil sebelumnya')}>
+				{$uiText(
+					'Generate with the current inputs to copy or download matching cases.',
+					'Buat kasus dengan input saat ini agar bisa menyalin atau mengunduh hasil yang sesuai.'
+				)}
+			</Callout>
+		</div>
+	{/if}
+
 	{#if result && result.omitted.length > 0}
 		<div class="omitted" data-testid="amounts-omitted">
 			<Callout variant="info" title={$uiText('{1} omitted', '{1} dilewati', [cases(omittedCount)])}>
@@ -233,6 +267,7 @@
 		filename={result ? `amount-cases-d${result.params.decimals}` : 'amount-cases'}
 		testIdPrefix="amounts"
 		onclear={clearResults}
+		exportDisabled={settingsChanged}
 	/>
 	{#if rows.length > 0}
 		<DataTable
@@ -246,6 +281,7 @@
 				<CopyButton
 					label={$uiText('Copy input {1}', 'Salin input {1}', [row.index])}
 					value={row.input}
+					disabled={settingsChanged}
 					size="sm"
 					data-testid="amounts-copy"
 				/>

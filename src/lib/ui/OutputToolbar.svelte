@@ -24,6 +24,7 @@
 		testIdPrefix: string;
 		onclear?: () => void;
 		clearDisabled?: boolean;
+		exportDisabled?: boolean;
 	}
 
 	let {
@@ -33,12 +34,14 @@
 		filename,
 		testIdPrefix,
 		onclear,
-		clearDisabled = false
+		clearDisabled = false,
+		exportDisabled = false
 	}: Props = $props();
 
 	let format: ExportFormat = $state('csv');
 	// Disabled until there is output (FR-012 AC-2, FR-083 AC-5).
 	const empty = $derived(records.length === 0);
+	const blocked = $derived(empty || exportDisabled);
 	const mime = $derived(EXPORT_FORMATS.find((f) => f.value === format)!.mime);
 
 	function copyAll(): void {
@@ -58,19 +61,19 @@
 				{$uiText('Clear results', 'Hapus hasil')}
 			</Button>
 		{/if}
-		<Button size="sm" disabled={empty} onclick={copyAll} data-testid="{testIdPrefix}-copy-all">
+		<Button size="sm" disabled={blocked} onclick={copyAll} data-testid="{testIdPrefix}-copy-all">
 			{$uiText('Copy all', 'Salin semua')}
 		</Button>
 		<span class="format">
 			<Select
 				aria-label={$uiText('Export format', 'Format ekspor')}
 				options={EXPORT_FORMATS}
-				disabled={empty}
+				disabled={blocked}
 				data-testid="{testIdPrefix}-export-format"
 				bind:value={format}
 			/>
 		</span>
-		<Button size="sm" disabled={empty} onclick={download} data-testid="{testIdPrefix}-download">
+		<Button size="sm" disabled={blocked} onclick={download} data-testid="{testIdPrefix}-download">
 			{$uiText('Download', 'Unduh')}
 		</Button>
 	</div>

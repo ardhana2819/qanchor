@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import type { AmountError } from '#lib/core/amount/decimal.ts';
 	import NextToolLink from '#lib/tools/learn/NextToolLink.svelte';
 	import { uiText } from '#lib/state/language.ts';
 	import {
@@ -34,7 +35,7 @@
 	let decimalsText = $state(DEFAULT_DECIMALS);
 	let values: Record<string, string> = $state({});
 	let edited: string | null = $state(null);
-	let error: string | null = $state(null);
+	let error: AmountError | null = $state(null);
 	let inputRows: HTMLDivElement | undefined = $state();
 
 	const decimals = $derived(parseDecimals(decimalsText));
@@ -57,29 +58,22 @@
 			)
 				return null;
 			const chosen = FAMILIES.find((item) => item.id === stored.family);
-			const scale = parseDecimals(stored.decimals);
+			const scale =
+				parseDecimals(stored.decimals) ??
+				(typeof stored.scale === 'number' ? parseDecimals(String(stored.scale)) : null);
 			if (!chosen || scale === null) return null;
 			const restored = chosen.id === 'custom' ? customFamily(scale) : chosen;
 			const unit = restored.units.find(({ id }) => id === stored.unit);
 			if (!unit) return null;
-			const result = convert(stored.text, unit, restored);
-			return result.ok
-				? {
-						chosen,
-						scale,
-						decimals: stored.decimals,
-						unit,
-						text: stored.text,
-						values: result.value
-					}
-				: null;
+			return { chosen, scale, decimals: stored.decimals, unit, text: stored.text };
 		});
 		if (!saved) return;
 		familyId = saved.chosen.id;
 		decimalsText = saved.decimals;
 		customDecimals = saved.scale;
 		edited = saved.unit.id;
-		values = { ...saved.values, [edited]: saved.text };
+		values = { [edited]: saved.text };
+		recompute();
 	});
 
 	function clearValues(): void {
@@ -104,24 +98,27 @@
 			clearValues();
 			return;
 		}
+		writeTabResult('units', {
+			family: familyId,
+			decimals: familyId === 'custom' ? decimalsText : String(customDecimals),
+			scale: customDecimals,
+			unit: unit.id,
+			text
+		});
 		if (decimalsInvalid) {
+			values = { [unit.id]: text };
 			error = null;
 			return;
 		}
 		const result = convert(text, unit, family);
-		// An invalid value leaves the other fields as they were (FR-031 AC-1).
+		// Keep the entered value visible so it can be corrected without exposing stale conversions.
 		if (!result.ok) {
-			error = describeAmountError(result.error, unit.name);
+			values = { [unit.id]: text };
+			error = result.error;
 			return;
 		}
 		error = null;
 		values = { ...result.value, [unit.id]: text };
-		writeTabResult('units', {
-			family: familyId,
-			decimals: familyId === 'custom' ? decimalsText : String(customDecimals),
-			unit: unit.id,
-			text
-		});
 	}
 
 	function onUnitInput(unitId: string, text: string): void {
@@ -212,12 +209,12 @@
 					<CopyButton
 						value={values[unit.id] ?? ''}
 						label={$uiText('Copy {1}', 'Salin {1}', [unit.name])}
-						disabled={!values[unit.id]}
+						disabled={decimalsInvalid || error !== null || !values[unit.id]}
 						data-testid="units-copy-{unit.id}"
 					/>
-					{#if showError}
+					{#if showError && error}
 						<p class="error" id="{inputId}-error" data-testid="units-error">
-							<Icon name="warning" size={14} />{error}
+							<Icon name="warning" size={14} />{describeAmountError(error, unit.name)}
 						</p>
 					{/if}
 				</div>

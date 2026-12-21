@@ -4,6 +4,7 @@
 	import { uiLanguage, uiText } from '#lib/state/language.ts';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import {
+		CHAIN_NAMES,
 		invalidVariantsFor,
 		riskySamplesFor,
 		type AddressRow,
@@ -115,9 +116,37 @@
 	const rows: Row[] = $derived(
 		(batch?.rows ?? []).map((row) => ({ ...row, id: `${runs}-${row.index}` }))
 	);
+	const settingsChanged = $derived(
+		batch?.settings != null &&
+			(JSON.stringify(target) !== JSON.stringify(batch.target) ||
+				count !== batch.settings.count ||
+				selected.length !== batch.settings.variants.length ||
+				!selected.every((id) => batch?.settings?.variants.includes(id)))
+	);
+	const batchTarget = $derived(
+		batch?.target.chain === 'bitcoin'
+			? `Bitcoin · ${batch.target.type.toUpperCase()} · ${batch.target.network}`
+			: batch
+				? CHAIN_NAMES[batch.target.chain]
+				: ''
+	);
 
 	onMount(() => {
 		batch = readTabResult('address', decodeAddressBatch);
+		if (!batch?.settings) return;
+		chain = batch.target.chain;
+		if (batch.target.chain === 'bitcoin') {
+			bitcoinType = batch.target.type;
+			bitcoinNetwork = batch.target.network;
+		}
+		countText = String(batch.settings.count);
+		const variants = batch.settings.variants;
+		invalid = invalidVariantsFor(batch.target)
+			.filter(({ id }) => variants.includes(id))
+			.map(({ id }) => id);
+		risky = riskySamplesFor(batch.target)
+			.filter(({ id }) => variants.includes(id))
+			.map(({ id }) => id);
 	});
 
 	const tally = $derived({
@@ -139,6 +168,8 @@
 			const generatedFor = options.target;
 			batch = {
 				rows: result.map((row, i) => ({ ...row, index: i + 1 })),
+				target: generatedFor,
+				settings: { count: options.count, variants: options.variants },
 				filename:
 					generatedFor.chain === 'bitcoin'
 						? `addresses-bitcoin-${generatedFor.type}-${generatedFor.network}`
@@ -371,6 +402,32 @@
 		</div>
 	{/if}
 
+	{#if batch && (batch.settings === null || settingsChanged)}
+		<div class="failure" data-testid="address-result-context">
+			{#if batch.settings === null}
+				<Callout
+					variant="info"
+					title={$uiText('Saved addresses · {1}', 'Alamat tersimpan · {1}', [batchTarget])}
+				>
+					{$uiText(
+						'These addresses came from an earlier generation. The original options are unavailable.',
+						'Alamat ini berasal dari hasil sebelumnya. Opsi awalnya tidak tersedia.'
+					)}
+				</Callout>
+			{:else}
+				<Callout
+					variant="warning"
+					title={$uiText('Previous results · {1}', 'Hasil sebelumnya · {1}', [batchTarget])}
+				>
+					{$uiText(
+						'Generate with the current options to copy or download matching addresses.',
+						'Buat alamat dengan opsi saat ini agar bisa menyalin atau mengunduh hasil yang sesuai.'
+					)}
+				</Callout>
+			{/if}
+		</div>
+	{/if}
+
 	<OutputToolbar
 		summary={rows.length > 0 ? plural(rows.length, 'address', 'addresses') : 'No addresses yet'}
 		records={rows.map((row) => ({
@@ -387,6 +444,7 @@
 		testIdPrefix="address"
 		onclear={clearResults}
 		clearDisabled={generating}
+		exportDisabled={settingsChanged}
 	/>
 	{#if rows.length > 0}
 		<DataTable
@@ -400,6 +458,7 @@
 				<CopyButton
 					label={$uiText('Copy address {1}', 'Salin alamat {1}', [row.index])}
 					value={row.address}
+					disabled={settingsChanged}
 					size="sm"
 					data-testid="address-copy"
 				/>
