@@ -131,7 +131,20 @@ test('keeps Bitcoin options after a row removal and identifies older saved batch
 	await expect(page.getByTestId('address-result-context')).toContainText(
 		'Bitcoin · P2PKH · testnet'
 	);
-	await expect(page.getByTestId('address-copy-all')).toBeEnabled();
+	await expect(type).toHaveValue('p2pkh');
+	await expect(network).toHaveValue('testnet');
+	const copyRow = page.getByTestId('address-copy').first();
+	const copyAll = page.getByTestId('address-copy-all');
+	const download = page.getByTestId('address-download');
+	await expect(copyAll).toBeEnabled();
+
+	await network.selectOption('mainnet');
+	await expect(copyRow).toBeDisabled();
+	await expect(copyAll).toBeDisabled();
+	await expect(download).toBeDisabled();
+	await expect(page.getByTestId('address-result-context')).toContainText('Previous results');
+	await network.selectOption('testnet');
+	await expect(copyRow).toBeEnabled();
 });
 
 test('restores amount parameters and gates old outputs when an input is invalid (FR-181)', async ({
