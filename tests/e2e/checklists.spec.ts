@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CHECKLISTS, itemCount } from '#lib/content/checklists/index.ts';
-import { appOpened, scanA11y } from './helpers.ts';
+import { appOpened, scanA11y, tabKeyFor } from './helpers.ts';
 
 // Checklists pages (T-033): FR-060, FR-061, US-007. Filtering and the Markdown format are
 // unit-tested in src/lib/tools/checklists; this checks the pages, navigation, and copying.
@@ -148,13 +148,13 @@ test('Copy as Markdown copies a task list with headings (FR-061 AC-1)', async ({
 	);
 });
 
-test('keyboard only: filter, open a checklist, and copy it', async ({ page }) => {
+test('keyboard only: filter, open a checklist, and copy it', async ({ page, browserName }) => {
 	await recordClipboard(page);
 	await open(page);
 
 	await filter(page).focus();
 	await page.keyboard.type('withdraw');
-	await page.keyboard.press('Tab');
+	await page.keyboard.press(tabKeyFor(browserName));
 	await expect(rows(page).getByRole('link', { name: 'Withdraw' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL('/checklists/withdraw');

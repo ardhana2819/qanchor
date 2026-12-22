@@ -35,7 +35,13 @@ test('scientific notation cannot copy a stale conversion after navigation or ref
 	const copyWei = page.getByTestId('units-copy-wei');
 	await ether.fill('1');
 	await expect(gwei).toHaveValue('1000000000');
-	await copyWei.click();
+	await expect(copyWei).toHaveAccessibleName('Copy wei');
+	await expect(copyWei).toHaveAttribute('title', 'Copy wei');
+	const copyTarget = await copyWei.boundingBox();
+	expect(copyTarget?.width).toBeGreaterThanOrEqual(32);
+	expect(copyTarget?.height).toBeGreaterThanOrEqual(32);
+	await copyWei.focus();
+	await page.keyboard.press('Enter');
 	await expect(page.locator('body')).toHaveAttribute('data-clipboard', '1000000000000000000');
 	await ether.fill('1e3');
 
@@ -58,6 +64,23 @@ test('scientific notation cannot copy a stale conversion after navigation or ref
 	await ether.fill('1000');
 	await copyWei.click();
 	await expect(page.locator('body')).toHaveAttribute('data-clipboard', '1000000000000000000000');
+});
+
+test('the selected chain family has a non-color cue and follows keyboard focus', async ({
+	page
+}) => {
+	await page.goto('/units');
+	await expect(page.getByRole('button', { name: 'How to use' })).toBeEnabled();
+	const eth = page.getByRole('radio', { name: 'Ethereum' });
+	const bitcoin = page.getByRole('radio', { name: 'Bitcoin' });
+	await expect(eth).toBeChecked();
+	await expect(eth.locator('+ .option')).toHaveCSS('text-decoration-line', 'underline');
+	await eth.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(bitcoin).toBeChecked();
+	await expect(bitcoin).toBeFocused();
+	await expect(bitcoin.locator('+ .option')).toHaveCSS('text-decoration-line', 'underline');
+	await expect(eth.locator('+ .option')).toHaveCSS('text-decoration-line', 'none');
 });
 
 test('restores Tron options with the same rows and blocks copying with edited options', async ({

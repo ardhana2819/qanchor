@@ -34,12 +34,12 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
-		height: 24px;
-		padding: 0 var(--space-2);
+		min-height: 24px;
+		padding: 2px var(--space-2);
 		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		font-weight: 500;
-		line-height: var(--leading-xs);
+		line-height: var(--leading-sm);
 		white-space: nowrap;
 	}
 

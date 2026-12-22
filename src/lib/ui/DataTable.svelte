@@ -37,6 +37,7 @@
 		/** Last column, e.g. a copy button whose name includes the row ("Copy address 3"). */
 		actions?: Snippet<[Row, number]>;
 		actionsLabel?: string;
+		scrollHintId?: string;
 		/** `data-testid` on every body row, for owner-written automation (decisions 2026-11-16). */
 		rowTestId?: string;
 		/**
@@ -60,6 +61,7 @@
 		rowKey,
 		actions,
 		actionsLabel,
+		scrollHintId,
 		rowTestId,
 		enter = true,
 		hidden
@@ -100,6 +102,17 @@
 		});
 		return () => cancelAnimationFrame(frame);
 	});
+
+	function scrollWithArrow(event: KeyboardEvent): void {
+		const region = event.currentTarget as HTMLDivElement;
+		if (event.target !== region || event.altKey || event.metaKey || event.ctrlKey) return;
+		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+		if (region.scrollWidth <= region.clientWidth) return;
+
+		// WebKit does not consistently scroll a focused region with the horizontal arrow keys.
+		event.preventDefault();
+		region.scrollLeft += event.key === 'ArrowRight' ? 48 : -48;
+	}
 </script>
 
 {#snippet row(item: Row, index: number, staggered: boolean, isHidden = hidden?.(item))}
@@ -121,8 +134,15 @@
 
 <!-- Scrolls on its own, so a wide or long table never makes the page scroll sideways. It is
      focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="scroll" role="region" aria-label={caption} tabindex="0">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+	class="scroll"
+	role="region"
+	aria-label={caption}
+	aria-describedby={scrollHintId}
+	tabindex="0"
+	onkeydown={scrollWithArrow}
+>
 	<table>
 		<caption class="visually-hidden">{caption}</caption>
 		<thead>
@@ -165,10 +185,15 @@
 
 <style>
 	.scroll {
+		position: relative;
 		max-height: min(70vh, 640px);
 		overflow: auto;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
+	}
+
+	.scroll:focus-visible {
+		outline-offset: -2px;
 	}
 
 	table {

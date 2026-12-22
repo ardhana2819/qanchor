@@ -23,6 +23,7 @@
 	import DataTable, { type Column } from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import PriorityBadge from '#lib/ui/PriorityBadge.svelte';
 	import TagChip from '#lib/ui/TagChip.svelte';
 	import {
@@ -39,6 +40,9 @@
 	// Test cases (design 13.3 P2-01; FR-101, FR-102). The filter bar keeps the filter in the URL.
 
 	let { newHref }: { newHref?: string } = $props();
+	const id = $props.id();
+	const runHintId = `${id}-run-hint`;
+	const tableHintId = `${id}-table-hint`;
 
 	let filter: CaseFilter = $state(EMPTY_FILTER);
 	let filterBar: CaseFilterBar | undefined = $state();
@@ -84,7 +88,9 @@
 		void goto(resolve(editCasePath(created.value.id, filter)));
 	}
 
-	function confirmDelete(item: TestCase): void {
+	function confirmDelete(item: TestCase, trigger: HTMLButtonElement): void {
+		// Safari does not focus buttons on click, so set the dialog's return target explicitly.
+		trigger.focus();
 		deleting = item;
 		deleteOpen = true;
 	}
@@ -205,15 +211,26 @@
 			{countText(matches.length, testCases.list.length)}
 		</p>
 		{#if matches.length > 0}
-			<!-- Opens New run with the same filter (design 13.3 P2-01). -->
-			<Button
-				size="sm"
-				href={newRunFromCasesHref(filter)}
-				data-testid="cases-new-run"
-				data-qa-tour="cases-run"
-			>
-				{$uiText('New run with these', 'Buat run dari hasil ini')}
-			</Button>
+			<div class="run-action">
+				<Button
+					size="sm"
+					href={newRunFromCasesHref(filter)}
+					aria-describedby={runHintId}
+					data-testid="cases-new-run"
+					data-qa-tour="cases-run"
+				>
+					{$uiText('New run with these', 'Buat run dari hasil ini')}
+				</Button>
+				<p id={runHintId} class="muted hint">
+					{$uiText(
+						matches.length === 1
+							? 'Opens the picker with your current filters. One test case matches.'
+							: 'Opens the picker with your current filters. Choose from {1} matching test cases.',
+						'Membuka pemilih dengan filter saat ini. Pilih dari {1} test case yang cocok.',
+						[matches.length]
+					)}
+				</p>
+			</div>
 		{/if}
 	</div>
 
@@ -238,8 +255,15 @@
 		</div>
 	{:else}
 		<div class="table">
+			<p class="muted hint scroll-hint" id={tableHintId}>
+				{$uiText(
+					'Scroll the table sideways for more columns and actions.',
+					'Gulir tabel ke samping untuk melihat kolom dan tindakan lainnya.'
+				)}
+			</p>
 			<DataTable
 				caption={$uiText('Test cases', 'Test Cases')}
+				scrollHintId={tableHintId}
 				{columns}
 				rows={testCases.list}
 				rowKey={(c) => c.id}
@@ -254,7 +278,13 @@
 								{formatKey(item.number)}</span
 							>
 						</Button>
-						<Button size="sm" onclick={() => confirmDelete(item)} data-testid="cases-delete">
+						<Button
+							variant="danger"
+							size="sm"
+							onclick={(event) => confirmDelete(item, event.currentTarget)}
+							data-testid="cases-delete"
+						>
+							<Icon name="trash" size={14} />
 							{$uiText('Delete', 'Hapus')}<span class="visually-hidden">
 								{formatKey(item.number)}</span
 							>
@@ -300,36 +330,60 @@
 	.count {
 		margin: 0;
 		color: var(--color-text-muted);
-		font-size: var(--text-xs);
+	}
+
+	.run-action {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.hint {
+		margin: 0;
+	}
+
+	.table {
+		container-type: inline-size;
+	}
+
+	.scroll-hint {
+		display: none;
+		margin-bottom: var(--space-2);
+	}
+
+	@container (width < 60.125rem) {
+		.scroll-hint {
+			display: block;
+		}
 	}
 
 	.table :global(table) {
 		table-layout: fixed;
-		min-width: 760px;
+		min-width: 60rem;
 	}
 
 	.table :global(th:nth-child(1)) {
-		width: 80px;
+		width: 5rem;
 	}
 	.table :global(th:nth-child(3)) {
-		width: 100px;
+		width: 6.75rem;
 	}
 	.table :global(th:nth-child(4)) {
-		width: 26%;
+		width: 12rem;
 	}
 	.table :global(th:nth-child(5)) {
-		width: 64px;
+		width: 5rem;
 	}
 	.table :global(th:nth-child(6)) {
-		width: 120px;
+		width: 7.5rem;
 	}
 	.table :global(th:nth-child(7)) {
-		width: 196px;
+		width: 12rem;
 	}
 
 	.title {
 		display: block;
-		min-width: 16ch;
 		color: var(--color-accent);
 		font-weight: 500;
 		text-decoration: none;
@@ -350,13 +404,13 @@
 	.more,
 	.updated {
 		color: var(--color-text-muted);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		white-space: nowrap;
 	}
 
 	.actions {
 		display: flex;
-		gap: var(--space-1);
+		gap: var(--space-2);
 	}
 
 	.empty-actions {

@@ -36,8 +36,8 @@
 	}
 
 	.sm {
-		width: var(--control-sm);
-		height: var(--control-sm);
+		width: 32px;
+		height: 32px;
 	}
 
 	.outline {

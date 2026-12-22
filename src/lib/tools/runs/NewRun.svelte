@@ -174,6 +174,7 @@
 		id="{uid}-{item.id}"
 		checked={selected.has(item.id)}
 		aria-label={$uiText('Select {1}', 'Pilih {1}', [formatKey(item.number)])}
+		title={$uiText('Select {1}', 'Pilih {1}', [formatKey(item.number)])}
 		onchange={(event) => toggle(item, event.currentTarget.checked)}
 		data-testid="new-run-select"
 	/>
@@ -394,7 +395,7 @@
 	}
 
 	.table :global(th:nth-child(1)) {
-		width: 48px;
+		width: 56px;
 	}
 	.table :global(th:nth-child(2)) {
 		width: 80px;
@@ -407,8 +408,10 @@
 	}
 
 	input[type='checkbox'] {
-		width: 16px;
-		height: 16px;
+		width: 24px;
+		height: 24px;
+		vertical-align: middle;
+		cursor: pointer;
 		margin: 0;
 		accent-color: var(--color-accent);
 	}

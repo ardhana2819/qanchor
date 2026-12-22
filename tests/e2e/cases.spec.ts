@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { appOpened, putRecords, scanA11y, seedCases, testCase } from './helpers.ts';
+import { appOpened, putRecords, scanA11y, seedCases, tabKeyFor, testCase } from './helpers.ts';
 
 // Test cases list (T-052; design 13.3 P2-01; FR-090, FR-101, FR-102).
 
@@ -83,6 +83,56 @@ test('each row shows key, title, priority, tags, steps, and update, sorted by ke
 	await expect(first.locator('td').nth(4)).toHaveText('2');
 	await expect(first.locator('time')).toHaveAttribute('datetime', '2026-11-01T00:00:00.000Z');
 });
+
+for (const width of [320, 640]) {
+	test(`the test cases table scrolls independently and its actions work by keyboard at ${width}px`, async ({
+		page,
+		browserName
+	}) => {
+		const tab = tabKeyFor(browserName);
+		await page.setViewportSize({ width, height: 800 });
+		const title = 'VeryLongUnbrokenTitleForAnExploratoryTestCase'.repeat(3);
+		await openWith(page, [
+			testCase(1, { title, priority: 'critical', tags: ['smoke', 'deposit'] })
+		]);
+
+		const table = page.getByRole('region', { name: 'Test cases' });
+		const row = rows(page).first();
+		const duplicate = row.getByRole('button', { name: 'Duplicate TC-1' });
+		const remove = row.getByRole('button', { name: 'Delete TC-1' });
+		await expect(page.getByTestId('cases-new-run')).toHaveAccessibleDescription(
+			/One test case matches/
+		);
+		await expect(table).toHaveAccessibleDescription(/Scroll the table sideways/);
+		await expect(page.getByText(/Scroll the table sideways/)).toBeVisible();
+		await expect(row.getByRole('link', { name: title })).toBeVisible();
+		await expect(row.getByText('Critical', { exact: true })).toBeVisible();
+		await expect(row.getByText('smoke', { exact: true })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+		await table.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+		await page.keyboard.press(tab);
+		await expect(row.getByRole('link', { name: title })).toBeFocused();
+		await page.keyboard.press(tab);
+		await expect(duplicate).toBeFocused();
+		await page.keyboard.press(tab);
+		await expect(remove).toBeFocused();
+		await expect(remove).toBeInViewport({ ratio: 1 });
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('dialog', { name: 'Delete TC-1?' });
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(remove).toBeFocused();
+		await expect(row).toBeVisible();
+
+		await page.keyboard.press(`Shift+${tab}`);
+		await expect(duplicate).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/cases\/edit/);
+	});
+}
 
 test('text, tags (all), and priorities (any) filter the list and stay in the URL (FR-101 AC-2)', async ({
 	page

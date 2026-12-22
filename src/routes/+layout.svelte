@@ -368,6 +368,14 @@
 		}
 	}
 
+	@media (max-width: 420px) {
+		nav {
+			min-width: 0;
+			flex-wrap: wrap;
+			gap: var(--space-1);
+		}
+	}
+
 	@keyframes menu-open {
 		from {
 			opacity: 0;

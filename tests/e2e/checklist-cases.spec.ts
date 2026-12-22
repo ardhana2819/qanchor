@@ -47,6 +47,8 @@ async function createAllButTwo(page: Page): Promise<void> {
 test.describe('Create test cases from a checklist (FR-150)', () => {
 	test('offers every item, ticked and grouped by section (AC-1)', async ({ page }) => {
 		await openChecklist(page);
+		await expect(page.getByTestId('checklists-section').first().getByRole('list')).toBeVisible();
+		await expect(page.getByRole('checkbox')).toHaveCount(0);
 		// Focus and Enter: a click does not focus a button in WebKit on macOS, and focus returns here.
 		await openButton(page).focus();
 		await page.keyboard.press('Enter');
@@ -63,6 +65,15 @@ test.describe('Create test cases from a checklist (FR-150)', () => {
 			`${TOTAL} of ${TOTAL} selected`
 		);
 		await expect(confirm(page)).toHaveText(`Create ${TOTAL} test cases`);
+		const firstItem = dialog(page).getByRole('checkbox', { name: first.items[0], exact: true });
+		const targetHeight = await firstItem.evaluate(
+			(input) => input.closest('label')?.offsetHeight ?? 0
+		);
+		expect(targetHeight).toBeGreaterThanOrEqual(32);
+		await firstItem.focus();
+		await page.keyboard.press('Space');
+		await expect(firstItem).not.toBeChecked();
+		await expect(dialog(page).getByRole('status')).toHaveText(`${TOTAL - 1} of ${TOTAL} selected`);
 
 		await page.getByTestId('checklists-create-none').click();
 		await expect(confirm(page)).toBeDisabled();

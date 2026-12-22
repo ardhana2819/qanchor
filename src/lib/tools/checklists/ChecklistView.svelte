@@ -94,6 +94,7 @@
 	.toolbar {
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: var(--space-4);
 		margin-bottom: var(--space-6);
@@ -126,7 +127,7 @@
 
 	.count {
 		color: var(--color-text-subtle);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -145,24 +146,15 @@
 		margin: 0;
 		padding: 0;
 		border-top: 1px solid var(--color-border);
-		list-style: none;
 	}
 
 	li {
-		position: relative;
-		padding: var(--space-2) 0 var(--space-2) var(--space-6);
+		padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6);
+		list-style-position: inside;
 		border-bottom: 1px solid var(--color-border);
 	}
 
-	/* An empty box, as in the Markdown task list it exports to; read-only in Phase 1. */
-	li::before {
-		position: absolute;
-		top: calc(var(--space-2) + 4px);
-		left: 2px;
-		width: 14px;
-		height: 14px;
-		border: 1.5px solid var(--color-border-strong);
-		border-radius: 3px;
-		content: '';
+	li::marker {
+		color: var(--color-text-muted);
 	}
 </style>

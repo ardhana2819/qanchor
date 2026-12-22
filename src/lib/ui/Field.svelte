@@ -54,15 +54,15 @@
 
 	label {
 		color: var(--color-text-muted);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		font-weight: 500;
-		line-height: var(--leading-xs);
+		line-height: var(--leading-sm);
 	}
 
 	p {
 		margin: 0;
-		font-size: var(--text-xs);
-		line-height: var(--leading-xs);
+		font-size: var(--text-sm);
+		line-height: var(--leading-sm);
 	}
 
 	.hint {
