@@ -29,6 +29,7 @@ for (const tool of tools) {
 		await expect(help).toBeFocused();
 		await page.reload();
 		await expect(help).toBeVisible();
+		await expect(help).toBeEnabled();
 		await expect(dialog).toHaveCount(0);
 		await help.press('Enter');
 		await expect(dialog.getByText(`Step 1 of ${tool.steps}`)).toBeVisible();

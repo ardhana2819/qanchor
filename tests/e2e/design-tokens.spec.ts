@@ -68,3 +68,49 @@ test('Inter is loaded from the same origin', async ({ page }) => {
 	expect(fontRequests.length).toBeGreaterThan(0);
 	expect(new Set(fontRequests)).toEqual(new Set([new URL(page.url()).origin]));
 });
+
+test('label, helper, and status text tokens meet 4.5:1 in both themes', async ({ page }) => {
+	await page.goto('/');
+	const ratios = await page.evaluate(() => {
+		const pairs = [
+			['text-muted', 'surface'],
+			['text-subtle', 'surface-raised'],
+			['danger', 'bg'],
+			['danger', 'surface-raised'],
+			['danger', 'danger-bg'],
+			['success', 'success-bg'],
+			['warning', 'warning-bg'],
+			['info', 'info-bg']
+		];
+		const luminance = (color: string) =>
+			(color.match(/\d+/g) ?? [])
+				.map((channel) => Number(channel) / 255)
+				.map((channel) =>
+					channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+				)
+				.reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+
+		const sample = document.createElement('span');
+		document.body.append(sample);
+		try {
+			return ['light', 'dark'].flatMap((theme) => {
+				sample.style.colorScheme = theme;
+				return pairs.map(([foreground, background]) => {
+					sample.style.color = `var(--color-${foreground})`;
+					sample.style.backgroundColor = `var(--color-${background})`;
+					const style = getComputedStyle(sample);
+					const text = luminance(style.color);
+					const surface = luminance(style.backgroundColor);
+					const ratio = (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05);
+					return { theme, foreground, background, ratio };
+				});
+			});
+		} finally {
+			sample.remove();
+		}
+	});
+
+	for (const { theme, foreground, background, ratio } of ratios) {
+		expect(ratio, `${theme}: ${foreground} on ${background}`).toBeGreaterThanOrEqual(4.5);
+	}
+});

@@ -186,6 +186,11 @@ export function testResult(runId: string, caseNumber: number, status: string): o
 	};
 }
 
+/** Use the macOS WebKit shortcut that includes links and controls in keyboard navigation. */
+export function tabKeyFor(browserName: string): 'Tab' | 'Alt+Tab' {
+	return browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+}
+
 /** Presses Tab (or Shift+Tab) until `target` has focus; fails after `limit` presses. */
 export async function tabTo(page: Page, target: Locator, limit = 60, key = 'Tab'): Promise<void> {
 	for (let i = 0; i < limit; i++) {

@@ -23,6 +23,11 @@ Not another TestRail/Qase clone. The unique value is the blockchain toolkit and 
 
 ## Decision log
 
+### 2026-12-22: Reflow and control affordances
+
+* Keep the Test cases comparison table at narrow widths and zoom. Scroll within the named table region, show a visible hint when it overflows, and keep row actions reachable by keyboard. The run picker starts with the current filter and lets the user choose the matching cases.
+* Show checklist reference items as bullets. Reserve interactive checkboxes for the Create test cases dialog and keep the Markdown task-list export.
+
 ### 2026-12-21: Match saved results to their inputs
 
 * Restore the form settings that produced the current address and amount batch. Keep copy and download disabled while current inputs differ. For older address batches, restore the recorded chain, address type, and network where applicable. Label these batches and gate exports against that recorded target.

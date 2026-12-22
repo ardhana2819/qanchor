@@ -142,7 +142,7 @@
 			)}
 		</p>
 		<div class="bulk">
-			<span class="count" data-testid="checklists-create-selected"
+			<span class="count" role="status" data-testid="checklists-create-selected"
 				>{selectedText(chosen.size, items.length)}</span
 			>
 			<Button size="sm" onclick={selectAll} data-testid="checklists-create-all"
@@ -224,7 +224,7 @@
 	.count {
 		margin-right: auto;
 		color: var(--color-text-muted);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -241,7 +241,7 @@
 	.hint,
 	.error {
 		margin: 0 auto 0 0;
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 	}
 
 	.hint {

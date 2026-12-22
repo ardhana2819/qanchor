@@ -5,6 +5,7 @@ import {
 	readStore,
 	scanA11y,
 	seedCases,
+	tabKeyFor,
 	tabTo,
 	testCase,
 	testResult,
@@ -387,12 +388,17 @@ test.describe('New run (FR-110)', () => {
 	}) => {
 		await seed(page, {});
 		await page.goto('/cases?q=deposit');
-		await page.getByTestId('cases-new-run').click();
+		const newRun = page.getByTestId('cases-new-run');
+		await expect(newRun).toHaveAccessibleDescription(/current filters.*2 matching test cases/);
+		await newRun.click();
 		await expect(page).toHaveURL(
 			(url) => url.pathname === '/runs/new' && url.searchParams.get('q') === 'deposit'
 		);
 		await expect(page.getByTestId('new-run-loading')).toHaveCount(0);
 		await expect(pickerRows(page)).toHaveCount(2);
+		await expect(
+			page.getByTestId('new-run-select').filter({ visible: true }).first()
+		).not.toBeChecked();
 
 		await page.getByRole('textbox', { name: 'Filter' }).fill('different');
 		await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'different');
@@ -458,17 +464,18 @@ test.describe('New run (FR-110)', () => {
 		expect(run.cases).toHaveLength(500);
 	});
 
-	test('a run can be created with the keyboard only (NFR-008)', async ({ page }) => {
+	test('a run can be created with the keyboard only (NFR-008)', async ({ page, browserName }) => {
+		const tab = tabKeyFor(browserName);
 		await seed(page, {});
 		await openNewRun(page);
 		await page.getByRole('textbox', { name: 'Name' }).focus();
 		await page.keyboard.press('ControlOrMeta+a');
 		await page.keyboard.type('Keyboard run');
 
-		await tabTo(page, selectAll(page));
+		await tabTo(page, selectAll(page), 60, tab);
 		await page.keyboard.press('Space');
 		await expect(page.getByTestId('new-run-selected')).toHaveText('3 selected');
-		await tabTo(page, create(page));
+		await tabTo(page, create(page), 60, tab);
 		await page.keyboard.press('Enter');
 
 		await expect(toast(page)).toHaveText('Created run "Keyboard run".');

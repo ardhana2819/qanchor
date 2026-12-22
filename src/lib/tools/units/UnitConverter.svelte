@@ -268,8 +268,8 @@
 	.note,
 	.unit-name span {
 		color: var(--color-text-subtle);
-		font-size: var(--text-xs);
-		line-height: var(--leading-xs);
+		font-size: var(--text-sm);
+		line-height: var(--leading-sm);
 	}
 
 	.decimals {
@@ -310,8 +310,8 @@
 		gap: var(--space-1);
 		margin: 0;
 		color: var(--color-danger);
-		font-size: var(--text-xs);
-		line-height: var(--leading-xs);
+		font-size: var(--text-sm);
+		line-height: var(--leading-sm);
 	}
 
 	.note {

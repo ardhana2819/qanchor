@@ -43,14 +43,14 @@
 		margin-bottom: var(--space-2);
 		padding: 0;
 		color: var(--color-text-muted);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		font-weight: 500;
-		line-height: var(--leading-xs);
+		line-height: var(--leading-sm);
 	}
 
 	.options {
 		display: grid;
-		gap: 10px var(--space-4);
+		gap: var(--space-1) var(--space-4);
 	}
 
 	.two {
@@ -67,6 +67,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
+		min-height: 32px;
 		cursor: pointer;
 	}
 
@@ -76,8 +77,9 @@
 	}
 
 	input {
-		width: 16px;
-		height: 16px;
+		flex: none;
+		width: 18px;
+		height: 18px;
 		margin: 0;
 		accent-color: var(--color-accent);
 	}
@@ -85,7 +87,7 @@
 	.error {
 		margin: var(--space-2) 0 0;
 		color: var(--color-danger);
-		font-size: var(--text-xs);
-		line-height: var(--leading-xs);
+		font-size: var(--text-sm);
+		line-height: var(--leading-sm);
 	}
 </style>

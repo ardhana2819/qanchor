@@ -116,6 +116,11 @@
 		color: var(--color-text);
 	}
 
+	input:checked + .option {
+		text-decoration: underline 2px;
+		text-underline-offset: 4px;
+	}
+
 	input:disabled {
 		cursor: default;
 	}
